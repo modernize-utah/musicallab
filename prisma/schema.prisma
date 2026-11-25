@@ -1,0 +1,409 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String           @id @default(cuid())
+  name             String?
+  email            String?          @unique
+  emailVerified    DateTime?        @map("email_verified")
+  image            String?
+  accounts         Account[]
+  sessions         Session[]
+  profile          UserProfile?
+  memberships      Membership[]
+  roleAssignments  RoleAssignment[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+  @@map("verification_tokens")
+}
+
+model UserProfile {
+  userId         String    @id @map("user_id")
+  displayName    String    @default("") @map("display_name")
+  birthDate      DateTime? @map("birth_date") @db.Date
+  phone          String    @default("")
+  emailOptIn     Boolean   @default(false) @map("email_opt_in")
+  smsOptIn       Boolean   @default(false) @map("sms_opt_in")
+  activeTenantId String?   @map("active_tenant_id")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model GuardianLink {
+  id             String   @id
+  studentUserId  String   @map("student_user_id")
+  guardianEmail  String   @map("guardian_email")
+  guardianUserId String?  @map("guardian_user_id")
+  status         String   @default("invited")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([studentUserId, guardianEmail])
+  @@index([guardianEmail])
+  @@map("guardian_links")
+}
+
+model Tenant {
+  id                     String             @id
+  slug                   String             @unique
+  name                   String
+  description            String             @default("")
+  brandPrimary           String             @default("#18181b") @map("brand_primary")
+  brandPrimaryForeground String             @default("#fafafa") @map("brand_primary_foreground")
+  logoUrl                String?            @map("logo_url")
+  radius                 String             @default("0.625rem")
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+  memberships            Membership[]
+  apiKeys                ApiKey[]
+  notes                  Note[]
+  files                  FileAsset[]
+  organizations          Organization[]
+  roleAssignments        RoleAssignment[]
+  invites                CommunityInvite[]
+  projects               Project[]
+
+  @@map("tenants")
+}
+
+model Membership {
+  id        String   @id
+  tenantId  String   @map("tenant_id")
+  userId    String   @map("user_id")
+  role      String   @default("member")
+  createdAt DateTime @default(now()) @map("created_at")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([tenantId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model ApiKey {
+  id         String    @id
+  tenantId   String    @map("tenant_id")
+  name       String
+  prefix     String
+  hash       String    @unique
+  createdAt  DateTime  @default(now()) @map("created_at")
+  revokedAt  DateTime? @map("revoked_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("api_keys")
+}
+
+model Note {
+  id        String   @id
+  tenantId  String   @map("tenant_id")
+  title     String
+  body      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@map("notes")
+}
+
+model Organization {
+  id        String   @id
+  tenantId  String   @map("tenant_id")
+  name      String
+  slug      String
+  createdAt DateTime @default(now()) @map("created_at")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@map("organizations")
+}
+
+model RoleAssignment {
+  id             String   @id
+  tenantId       String   @map("tenant_id")
+  userId         String   @map("user_id")
+  role           String
+  organizationId String?  @map("organization_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@map("role_assignments")
+}
+
+model CommunityInvite {
+  id         String    @id
+  tenantId   String    @map("tenant_id")
+  email      String
+  role       String
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  acceptedAt DateTime? @map("accepted_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("community_invites")
+}
+
+model Project {
+  id             String   @id
+  tenantId       String   @map("tenant_id")
+  organizationId String?  @map("organization_id")
+  title          String
+  summary        String   @default("")
+  slug           String   @unique
+  status         String   @default("draft")
+  visibility     String   @default("unlisted")
+  publicToken    String   @unique @map("public_token")
+  createdBy      String   @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status, visibility])
+  @@map("projects")
+}
+
+model ProjectMembership {
+  id        String   @id
+  tenantId  String   @map("tenant_id")
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  role      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([projectId, userId, role])
+  @@index([tenantId])
+  @@map("project_memberships")
+}
+
+model FileAsset {
+  id          String   @id
+  tenantId    String   @map("tenant_id")
+  pathname    String
+  contentType String   @map("content_type")
+  size        Int
+  projectId   String?  @map("project_id")
+  proposalId  String?  @map("proposal_id")
+  label       String   @default("")
+  uploadedBy  String   @default("") @map("uploaded_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, pathname])
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("file_assets")
+}
+
+model ProjectLink {
+  id         String   @id
+  tenantId   String   @map("tenant_id")
+  projectId  String   @map("project_id")
+  proposalId String?  @map("proposal_id")
+  url        String
+  label      String   @default("")
+  embeddable Boolean  @default(false)
+  provider   String   @default("")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("project_links")
+}
+
+model ProjectPage {
+  id        String   @id
+  tenantId  String   @map("tenant_id")
+  projectId String   @map("project_id")
+  title     String
+  slug      String
+  doc       Json
+  status    String   @default("draft")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([projectId, slug])
+  @@index([tenantId])
+  @@map("project_pages")
+}
+
+model ProjectEvent {
+  id        String   @id
+  tenantId  String   @map("tenant_id")
+  projectId String   @map("project_id")
+  title     String
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  location  String   @default("")
+  kind      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("project_events")
+}
+
+model ProjectNeed {
+  id          String   @id
+  tenantId    String   @map("tenant_id")
+  projectId   String   @map("project_id")
+  title       String
+  description String   @default("")
+  capacity    Int?
+  vocalRange  String   @default("") @map("vocal_range")
+  gender      String   @default("")
+  minAge      Int?     @map("min_age")
+  maxAge      Int?     @map("max_age")
+  skills      String   @default("")
+  ready       Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("project_needs")
+}
+
+model NeedEvent {
+  id        String @id
+  tenantId  String @map("tenant_id")
+  projectId String @map("project_id")
+  needId    String @map("need_id")
+  eventId   String @map("event_id")
+
+  @@unique([needId, eventId])
+  @@index([tenantId])
+  @@map("need_events")
+}
+
+model PageNeed {
+  id        String @id
+  tenantId  String @map("tenant_id")
+  projectId String @map("project_id")
+  pageId    String @map("page_id")
+  needId    String @map("need_id")
+  position  Int    @default(0)
+
+  @@unique([pageId, needId])
+  @@index([tenantId])
+  @@map("page_needs")
+}
+
+model VolunteerProposal {
+  id              String   @id
+  tenantId        String   @map("tenant_id")
+  projectId       String   @map("project_id")
+  needId          String   @map("need_id")
+  applicantId     String   @map("applicant_id")
+  source          String
+  description     String   @default("")
+  vocalRange      String   @default("") @map("vocal_range")
+  gender          String   @default("")
+  status          String   @default("submitted")
+  decisionComment String   @default("") @map("decision_comment")
+  guardianEmail   String   @default("") @map("guardian_email")
+  guardianStatus  String   @default("not_required") @map("guardian_status")
+  createdById     String   @default("") @map("created_by_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@index([applicantId])
+  @@index([needId])
+  @@index([guardianEmail])
+  @@map("volunteer_proposals")
+}
+
+model ProposalAvailability {
+  id          String  @id
+  tenantId    String  @map("tenant_id")
+  projectId   String  @map("project_id")
+  proposalId  String  @map("proposal_id")
+  applicantId String  @map("applicant_id")
+  eventId     String  @map("event_id")
+  canAttend   Boolean @map("can_attend")
+
+  @@unique([proposalId, eventId])
+  @@index([tenantId])
+  @@map("proposal_availability")
+}
+
+model ProjectMessage {
+  id        String   @id
+  tenantId  String   @map("tenant_id")
+  projectId String   @map("project_id")
+  authorId  String   @map("author_id")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("project_messages")
+}
+
+model MessageRecipient {
+  id        String    @id
+  tenantId  String    @map("tenant_id")
+  messageId String    @map("message_id")
+  projectId String    @map("project_id")
+  userId    String    @map("user_id")
+  authorId  String    @map("author_id")
+  body      String
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@index([userId])
+  @@map("message_recipients")
+}
