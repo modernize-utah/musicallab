@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { io } from "next/cache";
 import { applyScope, type ScopeMode } from "@/server/tenancy/apply-scope";
 import { getPrisma } from "@/server/db/client";
 
@@ -142,6 +143,7 @@ export async function withScope<T>(mode: ScopeMode, run: (db: ScopedClient) => P
     },
   });
 
+  await io();
   return prisma.$transaction(async (tx) => {
     const db = tx as unknown as ScopedClient;
     await applySessionSettings(db, mode);
