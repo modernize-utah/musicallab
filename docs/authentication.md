@@ -1,14 +1,14 @@
 # Authentication
 
-People sign in with Auth.js and a Resend magic link. Machines call the API or MCP with a `wak_` API key.
+People sign in with Auth.js through Modernize Utah (`https://mu-auth.org`). Machines call the API or MCP with a `wak_` API key. Resend still sends community invites, guardian notices, and optional message mail.
 
 ## People
 
-`/sign-in` asks for an email address. Resend sends one link. There is no password, Google, or passkey provider.
+`/sign-in` sends the browser to `https://mu-auth.org/oauth/authorize` when `MU_AUTH_CLIENT_ID` and `MU_AUTH_CLIENT_SECRET` are set. The flow is the authorization code with PKCE S256. The callback is `{origin}/api/auth/callback/mu-auth`, and that exact URL has to be saved on the Modernize Utah account. The client secret is sent as `client_secret_post`. Auth.js reads the person from `GET /oauth/userinfo` because the access token is signed with a secret this app does not hold. Resend is not a sign-in method. It still sends community invites, guardian notices, and optional message mail.
 
-Auth.js owns `User`, `Account`, `Session`, and `VerificationToken`. Sessions are stored in the database. `AUTH_SECRET` signs the session cookie. The same Resend key sends magic links, community invites, guardian notices, and optional message mail.
+Auth.js owns `User`, `Account`, `Session`, and `VerificationToken`. Sessions are stored in the database. `AUTH_SECRET` signs the session cookie. `AUTH_URL` fixes the callback origin so it matches the saved redirect.
 
-Those Auth.js lookup tables do not use row-level security, so the magic-link callback can find a user by email before a session exists. Birth date, phone, contact preferences, and the active community live on `UserProfile`, which uses forced user-scoped row-level security. The first successful sign-in creates that profile.
+Those Auth.js lookup tables do not use row-level security, so the sign-in callback can find a user by email before a session exists. Birth date, phone, contact preferences, and the active community live on `UserProfile`, which uses forced user-scoped row-level security. The first successful sign-in creates that profile.
 
 `src/proxy.ts` checks for the Auth.js session cookie and sends unsigned visitors away from `/app`. The app layout calls `auth()` and redirects to `/sign-in` when the session is missing. Each `/api/bff` handler calls `auth()` again. Missing `AUTH_SECRET` still lets public pages render, and `/app` shows the setup card.
 

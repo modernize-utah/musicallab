@@ -8,5 +8,11 @@ metadata:
     backstage.io/techdocs-ref: dir:.
 spec:
   type: website
-  lifecycle: experimental
+  lifecycle: production
   owner: modernize-utah
+  links:
+    - url: https://musicallab.org
+      title: Musical beta
+    - url: https://github.com/modernize-utah/musicallab
+      title: GitHub
+      icon: github

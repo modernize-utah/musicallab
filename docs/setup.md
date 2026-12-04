@@ -39,15 +39,25 @@ The demo community slug is `demo`.
 
 ## Authentication
 
-People sign in with a Resend magic link. Create a Resend API key, then set:
+People sign in with Modernize Utah. Set:
 
 ```bash
 AUTH_SECRET=<output of npx auth secret>
+AUTH_URL=https://your-domain
+MU_AUTH_CLIENT_ID=muc_...
+MU_AUTH_CLIENT_SECRET=mus_...
+```
+
+Register `https://your-domain/api/auth/callback/mu-auth` as a callback on the Modernize Utah account. The host must be an approved domain. `/sign-in` stays on the setup card until `AUTH_SECRET`, `DATABASE_URL`, `MU_AUTH_CLIENT_ID`, and `MU_AUTH_CLIENT_SECRET` are set.
+
+Resend is still used for community invites, guardian notices, and optional message mail:
+
+```bash
 AUTH_RESEND_KEY=re_...
 EMAIL_FROM="Musical beta <you@your-domain>"
 ```
 
-`/sign-in` stays on the setup card until `AUTH_SECRET`, `DATABASE_URL`, `AUTH_RESEND_KEY`, and `EMAIL_FROM` are all set. A signed-in person creates a community from `/app`. That inserts the tenant row, an owner membership, and an owner role. There is no identity webhook.
+A signed-in person creates a community from `/app`. That inserts the tenant row, an owner membership, and an owner role. There is no identity webhook.
 
 ## Blob
 

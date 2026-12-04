@@ -1,13 +1,10 @@
-import { requestMagicLink } from "@/server/auth/actions";
+import { signInWithMuAuth } from "@/server/auth/actions";
+import { muAuthConfigured } from "@/server/auth/mu-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 export function authConfigured() {
-  return Boolean(
-    process.env.AUTH_SECRET && process.env.DATABASE_URL && process.env.AUTH_RESEND_KEY && process.env.EMAIL_FROM,
-  );
+  return muAuthConfigured();
 }
 
 export function SignInPanel() {
@@ -19,8 +16,8 @@ export function SignInPanel() {
             <h1 className="text-base leading-snug font-medium">Sign-in is not configured</h1>
           </CardTitle>
           <CardDescription>
-            Add AUTH_SECRET, DATABASE_URL, AUTH_RESEND_KEY, and EMAIL_FROM from .env.example. Sign-in sends a
-            magic link with Resend.
+            Add AUTH_SECRET, DATABASE_URL, MU_AUTH_CLIENT_ID, and MU_AUTH_CLIENT_SECRET. Sign-in continues at
+            Modernize Utah.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -33,15 +30,11 @@ export function SignInPanel() {
         <CardTitle>
           <h1 className="text-base leading-snug font-medium">Sign in</h1>
         </CardTitle>
-        <CardDescription>We will email you a link. No password is stored.</CardDescription>
+        <CardDescription>Continue with your Modernize Utah account.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={requestMagicLink} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" autoComplete="email" required />
-          </div>
-          <Button type="submit">Email me a link</Button>
+        <form action={signInWithMuAuth}>
+          <Button type="submit">Continue with Modernize Utah</Button>
         </form>
       </CardContent>
     </Card>

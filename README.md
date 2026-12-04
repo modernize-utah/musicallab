@@ -26,5 +26,5 @@ The app runs without credentials. Public pages render, and `/app` explains which
 - Neon Postgres, Prisma, and forced row-level security
 - Vercel Blob for private tenant files
 - Tailwind CSS, shadcn/ui, and Lucide
-- Auth.js database sessions and Resend magic links
+- Auth.js database sessions and Modernize Utah sign-in
 - Jest and Playwright

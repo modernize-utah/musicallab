@@ -17,8 +17,8 @@ export function SetupRequired() {
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             <li>AUTH_SECRET</li>
             <li>DATABASE_URL</li>
-            <li>AUTH_RESEND_KEY</li>
-            <li>EMAIL_FROM</li>
+            <li>MU_AUTH_CLIENT_ID</li>
+            <li>MU_AUTH_CLIENT_SECRET</li>
           </ul>
         </CardContent>
       </Card>

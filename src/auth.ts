@@ -1,23 +1,23 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth, { type Session } from "next-auth";
-import Resend from "next-auth/providers/resend";
+import type { Provider } from "next-auth/providers";
+import { muAuth, muAuthConfigured } from "@/server/auth/mu-auth";
 import { getPrisma, hasDatabase } from "@/server/db/client";
 import { profileRepository } from "@/server/db/product-repository";
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => {
-  const email = Resend({
-    apiKey: process.env.AUTH_RESEND_KEY,
-    from: process.env.EMAIL_FROM ?? "Musical beta <no-reply@example.com>",
-  });
+  const providers: Provider[] = [];
+  if (muAuthConfigured()) {
+    providers.push(muAuth());
+  }
   const base = {
     secret: process.env.AUTH_SECRET,
     trustHost: true,
     session: { strategy: "database" as const },
     pages: {
       signIn: "/sign-in",
-      verifyRequest: "/sign-in/sent",
     },
-    providers: [email],
+    providers,
     callbacks: {
       session({ session, user }: { session: Session; user: { id: string } }) {
         session.user.id = user.id;

@@ -26,4 +26,4 @@ The target is WCAG 2.2 AA.
 
 ## Playwright
 
-`e2e/public.spec.ts` loads `/` on a desktop project and a Pixel 5 project, focuses the skip link, and runs axe. The sign-in spec expects the setup message when Auth.js and Resend are not configured.
+`e2e/public.spec.ts` loads `/` on a desktop project and a Pixel 5 project, focuses the skip link, and runs axe. The sign-in spec expects the setup message when Modernize Utah sign-in is not configured.

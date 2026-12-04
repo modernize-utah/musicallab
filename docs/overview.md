@@ -16,7 +16,7 @@ This repository is a template, not a finished product. Copy it when a new app ne
 | Database | Neon Postgres through Prisma |
 | Files | Vercel Blob, private, prefixed by tenant |
 | UI | Tailwind CSS, shadcn/ui, Lucide |
-| Auth for people | Auth.js magic links sent by Resend |
+| Auth for people | Auth.js with Modernize Utah sign-in |
 | Auth for API and MCP | `wak_` API key |
 | Tests | Jest for units, Playwright plus axe for the browser |
 
