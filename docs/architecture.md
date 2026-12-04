@@ -34,7 +34,7 @@ Cache Components are on. The home page is a Server Component. The tenant brand, 
 
 ## Data
 
-Prisma talks to Neon through the WebSocket adapter. Every repository call runs inside `withScope`, which:
+Prisma talks to Postgres through the `pg` driver. Every repository call runs inside `withScope`, which:
 
 1. Opens a transaction.
 2. Sets a transaction-local Postgres setting such as `app.tenant_id`.
