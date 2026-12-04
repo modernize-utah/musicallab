@@ -47,7 +47,7 @@ export function muAuth(): OAuthConfig<MuAuthProfile> {
     },
     token: {
       url: `${muAuthIssuer}/oauth/token`,
-      async conform(response) {
+      async conform(response: Response) {
         const text = await response.text();
         try {
           const body = JSON.parse(text) as Record<string, unknown>;
