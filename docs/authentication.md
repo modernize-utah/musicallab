@@ -4,7 +4,7 @@ People sign in with Auth.js through Modernize Utah (`https://mu-auth.org`). Mach
 
 ## People
 
-`/sign-in` sends the browser to `https://mu-auth.org/oauth/authorize` when `MU_AUTH_CLIENT_ID` and `MU_AUTH_CLIENT_SECRET` are set. The flow is the authorization code with PKCE S256. The callback is `{origin}/api/auth/callback/mu-auth`, and that exact URL has to be saved on the Modernize Utah account. The client secret is sent as `client_secret_post`. Auth.js reads the person from `GET /oauth/userinfo` because the access token is signed with a secret this app does not hold. Resend is not a sign-in method. It still sends community invites, guardian notices, and optional message mail.
+`/sign-in` sends the browser to `https://mu-auth.org/oauth/authorize` when `MU_AUTH_CLIENT_ID` and `MU_AUTH_CLIENT_SECRET` are set. The flow is the authorization code with PKCE S256. The callback is `{origin}/api/auth/callback/mu-auth`, and that exact URL has to be saved on the Modernize Utah account. The client secret is sent as `client_secret_post`. Auth.js reads the person from `GET /oauth/userinfo` because the access token is signed with a secret this app does not hold. The token response also includes an HS256 ID token, which is dropped before Auth.js accepts the response so it is not checked as an RS256 token. Resend is not a sign-in method. It still sends community invites, guardian notices, and optional message mail.
 
 Auth.js owns `User`, `Account`, `Session`, and `VerificationToken`. Sessions are stored in the database. `AUTH_SECRET` signs the session cookie. `AUTH_URL` fixes the callback origin so it matches the saved redirect.
 

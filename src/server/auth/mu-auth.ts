@@ -26,9 +26,11 @@ export function muAuthConfigured() {
  *
  * Access tokens are HS256 and the server publishes no public key, so this is
  * an OAuth client rather than an OIDC client that would verify an ID token.
- * The person is read from GET /oauth/userinfo. PKCE S256 and state are
- * required. The confidential client authenticates with client_secret_post.
- * The callback path is /api/auth/callback/mu-auth.
+ * The token response still includes an HS256 ID token. Auth.js would check
+ * that token as RS256 and reject the callback, so the ID token is removed
+ * before the response is accepted. The person is read from GET /oauth/userinfo.
+ * PKCE S256 and state are required. The confidential client authenticates with
+ * client_secret_post. The callback path is /api/auth/callback/mu-auth.
  */
 export function muAuth(): OAuthConfig<MuAuthProfile> {
   return {
@@ -43,7 +45,29 @@ export function muAuth(): OAuthConfig<MuAuthProfile> {
       url: `${muAuthIssuer}/oauth/authorize`,
       params: { scope: "openid profile email" },
     },
-    token: `${muAuthIssuer}/oauth/token`,
+    token: {
+      url: `${muAuthIssuer}/oauth/token`,
+      async conform(response) {
+        const text = await response.text();
+        try {
+          const body = JSON.parse(text) as Record<string, unknown>;
+          if (body && typeof body === "object" && "id_token" in body) {
+            delete body.id_token;
+            return Response.json(body, {
+              status: response.status,
+              statusText: response.statusText,
+            });
+          }
+        } catch {
+          // Keep a non-JSON body so the token error still surfaces.
+        }
+        return new Response(text, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        });
+      },
+    },
     userinfo: `${muAuthIssuer}/oauth/userinfo`,
     client: {
       token_endpoint_auth_method: "client_secret_post",

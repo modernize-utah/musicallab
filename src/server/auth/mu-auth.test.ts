@@ -1,7 +1,7 @@
 import { muAuth, muAuthIssuer, muAuthProviderId } from "@/server/auth/mu-auth";
 
 describe("mu-auth provider", () => {
-  it("follows the Modernize Utah authorization-code flow", () => {
+  it("follows the Modernize Utah authorization-code flow", async () => {
     process.env.MU_AUTH_CLIENT_ID = "muc_test";
     process.env.MU_AUTH_CLIENT_SECRET = "mus_test";
     const provider = muAuth();
@@ -14,7 +14,18 @@ describe("mu-auth provider", () => {
       url: "https://mu-auth.org/oauth/authorize",
       params: { scope: "openid profile email" },
     });
-    expect(provider.token).toBe("https://mu-auth.org/oauth/token");
+    expect(provider.token).toMatchObject({ url: "https://mu-auth.org/oauth/token" });
+    if (typeof provider.token === "string" || !provider.token?.conform) {
+      throw new Error("token response conform is missing");
+    }
+    const accepted = await provider.token.conform(
+      Response.json({
+        access_token: "access",
+        token_type: "Bearer",
+        id_token: "header.payload.sig",
+      }),
+    );
+    expect(await accepted?.json()).toEqual({ access_token: "access", token_type: "Bearer" });
     expect(provider.userinfo).toBe("https://mu-auth.org/oauth/userinfo");
     expect(provider.client?.token_endpoint_auth_method).toBe("client_secret_post");
     expect(provider.profile?.({ sub: "user_1", email: "person@example.org", name: "Person" }, {})).toMatchObject({
