@@ -1,4 +1,13 @@
-import { muAuth, muAuthIssuer, muAuthProviderId } from "@/server/auth/mu-auth";
+import { muAuth, muAuthIssuer, muAuthProviderId, signInRedirectPath } from "@/server/auth/mu-auth";
+
+describe("sign-in return path", () => {
+  it("keeps a local path and drops anything else", () => {
+    expect(signInRedirectPath("/app/projects")).toBe("/app/projects");
+    expect(signInRedirectPath("https://mu-auth.org")).toBe("/app");
+    expect(signInRedirectPath("//mu-auth.org")).toBe("/app");
+    expect(signInRedirectPath(undefined)).toBe("/app");
+  });
+});
 
 describe("mu-auth provider", () => {
   it("follows the Modernize Utah authorization-code flow", async () => {

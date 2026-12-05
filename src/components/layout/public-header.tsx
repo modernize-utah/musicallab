@@ -2,14 +2,12 @@
 
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
+import { SignInForm } from "@/components/auth/sign-in-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-const links = [
-  { href: "/projects", label: "Projects" },
-  { href: "/sign-in", label: "Sign in" },
-];
+const links = [{ href: "/projects", label: "Projects" }];
 
 export function PublicHeader() {
   return (
@@ -24,6 +22,7 @@ export function PublicHeader() {
               <Link href={link.href}>{link.label}</Link>
             </Button>
           ))}
+          <SignInForm />
           <ThemeToggle />
         </nav>
         <div className="flex items-center gap-2 md:hidden">
@@ -44,6 +43,7 @@ export function PublicHeader() {
                     <Link href={link.href}>{link.label}</Link>
                   </Button>
                 ))}
+                <SignInForm className="justify-start" />
               </nav>
             </SheetContent>
           </Sheet>

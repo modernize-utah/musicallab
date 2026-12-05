@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { SignInForm } from "@/components/auth/sign-in-form";
 import { PublicHeader } from "@/components/layout/public-header";
 import { TenantBrandStyle } from "@/components/tenant-brand";
 import { Badge } from "@/components/ui/badge";
@@ -33,9 +34,7 @@ export default function HomePage() {
             <Button asChild>
               <Link href="/projects">Browse projects</Link>
             </Button>
-            <Button variant="outline" asChild>
-              <Link href="/sign-in">Sign in</Link>
-            </Button>
+            <SignInForm variant="outline" />
           </div>
         </section>
         <section className="grid gap-4 sm:grid-cols-3" aria-labelledby="steps-heading">

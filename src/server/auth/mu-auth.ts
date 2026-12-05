@@ -11,6 +11,13 @@ type MuAuthProfile = {
   authenticator?: string;
 };
 
+export function signInRedirectPath(value: string | null | undefined) {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return "/app";
+  }
+  return value;
+}
+
 export function muAuthConfigured() {
   return Boolean(
     process.env.AUTH_SECRET &&
