@@ -10,6 +10,8 @@ import { createContentService } from "@/server/content/content-service";
 import { sendAppEmail } from "@/server/mail";
 import { createMessageService } from "@/server/messages/message-service";
 import { createNotesService } from "@/server/notes/notes-service";
+import { platformRepository } from "@/server/db/platform-repository";
+import { createPlatformService } from "@/server/platform/platform-service";
 import { createProfileService } from "@/server/profile/profile-service";
 import { createProjectService } from "@/server/projects/project-service";
 import type { TenantBrand } from "@/lib/brand";
@@ -47,6 +49,10 @@ export function getMessageService() {
 
 export function getProfileService() {
   return createProfileService(profileRepository());
+}
+
+export function getPlatformService() {
+  return createPlatformService(platformRepository());
 }
 
 export async function getBrand(tenantId: string) {

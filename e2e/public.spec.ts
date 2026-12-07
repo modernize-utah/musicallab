@@ -3,7 +3,10 @@ import { expect, test } from "@playwright/test";
 
 test("public home is reachable and accessible", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Beta test a musical with your community" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Musical Lab" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Modernize Utah" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Creator" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Producer" })).toBeVisible();
   await page.getByRole("link", { name: "Skip to content" }).focus();
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 

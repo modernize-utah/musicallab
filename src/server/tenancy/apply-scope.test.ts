@@ -44,6 +44,19 @@ describe("applyScope", () => {
     expect(scoped.select).not.toHaveProperty("clerkOrganizationId");
   });
 
+  it("keeps a producer query off the platform tenant memberships", () => {
+    const scoped = applyScope({ type: "tenant", tenantId: "tenant_school" }, "Membership", "findMany", {});
+    expect(scoped.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(scoped.where)).not.toContain("tenant_musical_lab");
+  });
+
+  it("limits the public platform read to name, slug, and description", () => {
+    const scoped = applyScope({ type: "public-platform" }, "Tenant", "findFirst", {});
+    expect(scoped.select).toEqual({ name: true, slug: true, description: true });
+    expect(scoped.select).not.toHaveProperty("memberships");
+    expect(() => applyScope({ type: "public-platform" }, "Membership", "findMany", {})).toThrow(TenantScopeError);
+  });
+
   it("refuses to use a slug lookup for notes", () => {
     expect(() => applyScope({ type: "slug", slug: "acme" }, "Note", "findMany", {})).toThrow(
       TenantScopeError,

@@ -115,6 +115,10 @@ async function applySessionSettings(tx: ScopedClient, mode: ScopeMode) {
     }
     return;
   }
+  if (mode.type === "public-platform") {
+    await tx.$executeRaw`SELECT set_config('app.public_platform', ${"1"}, true)`;
+    return;
+  }
   if (mode.type === "invite") {
     await tx.$executeRaw`SELECT set_config('app.invite_hash', ${mode.tokenHash}, true)`;
     return;

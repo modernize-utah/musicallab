@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Actor } from "@/server/auth/actor";
 import type { CastingService } from "@/server/casting/casting-service";
 import type { NotesService } from "@/server/notes/notes-service";
+import type { PlatformService } from "@/server/platform/platform-service";
 import type { ProjectService } from "@/server/projects/project-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
 
@@ -34,11 +35,16 @@ function fail(error: unknown): Response | null {
   return null;
 }
 
+const staffInput = z.object({
+  userId: z.string().min(1),
+});
+
 export function createApi(deps: {
   authenticate: (request: Request) => Promise<Actor | null>;
   notes: NotesService;
   projects: ProjectService;
   casting: CastingService;
+  platform: PlatformService;
 }) {
   const app = new Hono<ApiEnv>().basePath("/api/v1");
 
@@ -49,6 +55,35 @@ export function createApi(deps: {
     }
     c.set("actor", actor);
     await next();
+  });
+
+  app.get("/platform/me", async (c) => {
+    try {
+      return c.json(await deps.platform.me(c.get("actor")));
+    } catch (error) {
+      const response = fail(error);
+      if (response) {
+        return response;
+      }
+      throw error;
+    }
+  });
+
+  app.post("/platform/staff", async (c) => {
+    const parsed = staffInput.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return c.json({ error: "invalid request" }, 400);
+    }
+    try {
+      const granted = await deps.platform.grantStaff(c.get("actor"), parsed.data.userId);
+      return c.json(granted, 201);
+    } catch (error) {
+      const response = fail(error);
+      if (response) {
+        return response;
+      }
+      throw error;
+    }
   });
 
   app.get("/notes", async (c) => c.json({ notes: await deps.notes.list(c.get("actor")) }));

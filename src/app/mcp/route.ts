@@ -1,5 +1,5 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
-import { authenticateProduction, getCastingService, getNotesService, getProjectService } from "@/server/composition";
+import { authenticateProduction, getCastingService, getNotesService, getPlatformService, getProjectService } from "@/server/composition";
 import { createNotesServer } from "@/server/mcp/create-notes-server";
 
 async function handle(request: Request) {
@@ -12,7 +12,7 @@ async function handle(request: Request) {
   }
 
   const handler = createMcpHandler(() =>
-    createNotesServer(actor, getNotesService(), getProjectService(), getCastingService()),
+    createNotesServer(actor, getNotesService(), getProjectService(), getCastingService(), getPlatformService()),
   );
   return handler.fetch(request, {
     authInfo: {

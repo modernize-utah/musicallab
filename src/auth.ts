@@ -3,7 +3,9 @@ import NextAuth, { type Session } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import { muAuth, muAuthConfigured } from "@/server/auth/mu-auth";
 import { getPrisma, hasDatabase } from "@/server/db/client";
+import { platformRepository } from "@/server/db/platform-repository";
 import { profileRepository } from "@/server/db/product-repository";
+import { createPlatformService } from "@/server/platform/platform-service";
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => {
   const providers: Provider[] = [];
@@ -13,6 +15,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
   const base = {
     secret: process.env.AUTH_SECRET,
     trustHost: true,
+    useSecureCookies: process.env.NODE_ENV === "production",
     session: { strategy: "database" as const },
     pages: {
       signIn: "/sign-in",
@@ -41,17 +44,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
         }
         const profiles = profileRepository();
         const existing = await profiles.get(user.id);
-        if (existing) {
-          return;
+        if (!existing) {
+          await profiles.save({
+            userId: user.id,
+            displayName: user.name ?? "",
+            birthDate: null,
+            phone: "",
+            emailOptIn: false,
+            smsOptIn: false,
+            activeTenantId: null,
+          });
         }
-        await profiles.save({
+        await createPlatformService(platformRepository()).ensureMember({
           userId: user.id,
-          displayName: user.name ?? "",
-          birthDate: null,
-          phone: "",
-          emailOptIn: false,
-          smsOptIn: false,
-          activeTenantId: null,
+          tenantId: null,
+          email: null,
+          method: "session",
         });
       },
     },

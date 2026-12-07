@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-full flex-1">
       <aside className="hidden w-60 shrink-0 border-r border-border p-4 md:block">
-        <p className="px-2.5 pb-4 text-sm font-semibold">Workspace</p>
+        <p className="px-2.5 pb-4 text-sm font-semibold">Musical Lab</p>
         <NavLinks />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -64,14 +64,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </SheetTrigger>
               <SheetContent side="left">
                 <SheetHeader>
-                  <SheetTitle>Workspace</SheetTitle>
+                  <SheetTitle>Musical Lab</SheetTitle>
                 </SheetHeader>
                 <div className="px-4">
                   <NavLinks onNavigate={() => setOpen(false)} />
                 </div>
               </SheetContent>
             </Sheet>
-            <p className="text-sm font-semibold">Workspace</p>
+            <p className="text-sm font-semibold">Musical Lab</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />

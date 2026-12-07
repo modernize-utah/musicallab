@@ -91,6 +91,7 @@ model Tenant {
   slug                   String             @unique
   name                   String
   description            String             @default("")
+  kind                   String             @default("producer")
   brandPrimary           String             @default("#18181b") @map("brand_primary")
   brandPrimaryForeground String             @default("#fafafa") @map("brand_primary_foreground")
   logoUrl                String?            @map("logo_url")

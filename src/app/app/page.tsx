@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { DashboardView } from "@/components/views/dashboard-view";
+import { LabHome } from "@/components/views/lab-home";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata: Metadata = { title: "Musical Lab" };
 export const instant = false;
 
 export default function OverviewPage() {
-  return <DashboardView />;
+  return <LabHome />;
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Actor } from "@/server/auth/actor";
 import type { CastingService } from "@/server/casting/casting-service";
 import type { NotesService } from "@/server/notes/notes-service";
+import type { PlatformService } from "@/server/platform/platform-service";
 import type { ProjectService } from "@/server/projects/project-service";
 
 const noteInput = z.object({
@@ -15,11 +16,38 @@ export function createNotesServer(
   notes: NotesService,
   projects: ProjectService,
   casting: CastingService,
+  platform: PlatformService,
 ) {
   const server = new McpServer({
     name: "web-app-template",
     version: "0.1.0",
   });
+
+  server.registerTool(
+    "platform_me",
+    {
+      title: "Platform membership",
+      description: "Read the credential's platform role and tenant kind. Does not accept a tenant id.",
+      inputSchema: z.object({}),
+    },
+    async () => {
+      const me = await platform.me(actor);
+      return { content: [{ type: "text", text: JSON.stringify(me) }], structuredContent: me };
+    },
+  );
+
+  server.registerTool(
+    "platform_grant_staff",
+    {
+      title: "Grant platform staff",
+      description: "Grant the staff role on Musical Lab. Takes a user id and no tenant id.",
+      inputSchema: z.object({ userId: z.string() }),
+    },
+    async ({ userId }) => {
+      const granted = await platform.grantStaff(actor, userId);
+      return { content: [{ type: "text", text: JSON.stringify(granted) }], structuredContent: granted };
+    },
+  );
 
   server.registerTool(
     "notes_list",

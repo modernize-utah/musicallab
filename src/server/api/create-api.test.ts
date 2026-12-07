@@ -2,6 +2,7 @@ import { createApi } from "@/server/api/create-api";
 import type { Actor } from "@/server/auth/actor";
 import type { CastingService } from "@/server/casting/casting-service";
 import { createNotesService, type NotesRepository, type Note } from "@/server/notes/notes-service";
+import type { PlatformService } from "@/server/platform/platform-service";
 import type { ProjectService } from "@/server/projects/project-service";
 
 function appFor(store: Map<string, Note[]>) {
@@ -54,6 +55,12 @@ function appFor(store: Map<string, Note[]>) {
     getPublicBySlug: async () => null,
     getPublicByToken: async () => null,
   };
+  const platform: PlatformService = {
+    ensureMember: async () => ({ role: "member" }),
+    grantStaff: async (_actor, userId) => ({ userId }),
+    requireStaff: async () => {},
+    me: async () => ({ role: null, tenantKind: "producer" }),
+  };
   const casting = {
     listNeeds: async () => [],
     listProposals: async (actor: Actor) => (actor.tenantId === "tenant_acme" ? [{ id: "proposal_1", tenantId: "tenant_acme" }] : []),
@@ -64,6 +71,7 @@ function appFor(store: Map<string, Note[]>) {
     notes: createNotesService(repository),
     projects,
     casting,
+    platform,
     authenticate: async (request) => {
       const key = request.headers.get("x-api-key");
       const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");

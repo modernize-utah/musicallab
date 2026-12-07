@@ -1,16 +1,18 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { PublicHeader } from "@/components/layout/public-header";
 import { TenantBrandStyle } from "@/components/tenant-brand";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-const steps = [
-  { title: "Publish a project", body: "A community drafts a musical, then lists it or shares an unlisted link." },
-  { title: "Ask for a cast", body: "Each need records vocal range, age, schedule, and the evidence a volunteer should bring." },
-  { title: "Choose the company", body: "Staff accept proposals after a guardian approves anyone under 18." },
+const personas = [
+  {
+    title: "Creator",
+    body: "Develop an original musical. After Musical Lab sponsors the pitch, you become the project owner.",
+  },
+  {
+    title: "Producer",
+    body: "A school or company accepts terms and receives a frozen copy of one project version.",
+  },
 ];
 
 export default function HomePage() {
@@ -22,30 +24,29 @@ export default function HomePage() {
       <PublicHeader />
       <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-12 px-4 py-12 md:px-6 md:py-16">
         <section className="flex flex-col gap-4">
-          <Badge variant="secondary">Communities · Musicals · Volunteers</Badge>
-          <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance md:text-5xl">
-            Beta test a musical with your community
-          </h1>
+          <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance md:text-5xl">Musical Lab</h1>
           <p className="max-w-2xl text-base leading-7 text-muted-foreground">
-            Publish a show, describe the roles you need filled, and let singers apply with recordings,
-            files, or a recommendation from the creative team.
+            Musical Lab is a nonprofit subsidiary of{" "}
+            <a className="underline underline-offset-4" href="https://modernizeutah.org">
+              Modernize Utah
+            </a>
+            .
           </p>
-          <div className="flex gap-2">
-            <Button asChild>
-              <Link href="/projects">Browse projects</Link>
-            </Button>
+          <div>
             <SignInForm variant="outline" />
           </div>
         </section>
-        <section className="grid gap-4 sm:grid-cols-3" aria-labelledby="steps-heading">
-          <h2 id="steps-heading" className="sr-only">
-            How it works
+        <section className="grid gap-4 sm:grid-cols-2" aria-labelledby="personas-heading">
+          <h2 id="personas-heading" className="sr-only">
+            Who Musical Lab is for
           </h2>
-          {steps.map((step) => (
-            <Card key={step.title}>
+          {personas.map((persona) => (
+            <Card key={persona.title}>
               <CardHeader>
-                <CardTitle>{step.title}</CardTitle>
-                <CardDescription>{step.body}</CardDescription>
+                <CardTitle>
+                  <h2>{persona.title}</h2>
+                </CardTitle>
+                <CardDescription>{persona.body}</CardDescription>
               </CardHeader>
             </Card>
           ))}

@@ -1,11 +1,12 @@
 import { Suspense } from "react";
-
-export const instant = false;
-import { auth } from "@/auth";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { SetupRequired } from "@/components/setup-required";
 import { Skeleton } from "@/components/ui/skeleton";
+
+export const instant = false;
 
 export default function ProductLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export default function ProductLayout({ children }: { children: React.ReactNode 
 }
 
 async function Gate({ children }: { children: React.ReactNode }) {
+  await io();
   if (!process.env.AUTH_SECRET || !process.env.DATABASE_URL) {
     return <SetupRequired />;
   }

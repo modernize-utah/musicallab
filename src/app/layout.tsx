@@ -15,10 +15,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Musical beta",
-    template: "%s · Musical beta",
+    default: "Musical Lab",
+    template: "%s · Musical Lab",
   },
-  description: "Communities publish musicals for beta tests and volunteers apply to fill the cast.",
+  description: "Musical Lab is a nonprofit subsidiary of Modernize Utah.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

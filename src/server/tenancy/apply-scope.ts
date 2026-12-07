@@ -11,7 +11,8 @@ export type ScopeMode =
   | { type: "public-token"; token: string }
   | { type: "public-project"; projectId: string; access: "listed" | { token: string } }
   | { type: "invite"; tokenHash: string }
-  | { type: "asset"; assetId: string };
+  | { type: "asset"; assetId: string }
+  | { type: "public-platform" };
 
 export type ScopeArgs = {
   where?: Record<string, unknown>;
@@ -283,6 +284,17 @@ export function applyScope(
       extra.proposalId = null;
     }
     return { ...args, where: mergeWhere(extra, args.where) };
+  }
+
+  if (mode.type === "public-platform") {
+    if (model !== "Tenant" || operation !== "findFirst") {
+      throw new TenantScopeError("The public platform read can only read the platform tenant");
+    }
+    return {
+      ...args,
+      where: mergeWhere({ kind: "platform" }, args.where),
+      select: { name: true, slug: true, description: true },
+    };
   }
 
   if (mode.type === "invite") {

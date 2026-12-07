@@ -1,5 +1,5 @@
 import { createApi } from "@/server/api/create-api";
-import { authenticateProduction, getCastingService, getNotesService, getProjectService } from "@/server/composition";
+import { authenticateProduction, getCastingService, getNotesService, getPlatformService, getProjectService } from "@/server/composition";
 
 async function handle(request: Request) {
   const actor = await authenticateProduction(request);
@@ -12,6 +12,7 @@ async function handle(request: Request) {
     notes: getNotesService(),
     projects: getProjectService(),
     casting: getCastingService(),
+    platform: getPlatformService(),
   });
   return app.fetch(request);
 }
