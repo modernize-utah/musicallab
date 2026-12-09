@@ -22,6 +22,8 @@ import type { BetaService } from "@/server/beta/beta-package-service";
 import type { CatalogService } from "@/server/catalog/catalog-service";
 import type { LicenseService } from "@/server/license/license-service";
 import type { ScriptDeliveryService } from "@/server/productions/script-delivery-service";
+import type { createPeopleService } from "@/server/productions/people-service";
+import type { createAuditionService } from "@/server/productions/audition-service";
 import type { VettingService } from "@/server/vetting/vetting-service";
 import type { ProjectService } from "@/server/projects/project-service";
 
@@ -55,6 +57,8 @@ export function createNotesServer(
   catalogs: CatalogService,
   licenses: LicenseService,
   deliveries: ScriptDeliveryService,
+  people: ReturnType<typeof createPeopleService>,
+  auditions: ReturnType<typeof createAuditionService>,
 ) {
   const server = new McpServer({
     name: "web-app-template",
@@ -978,6 +982,105 @@ export function createNotesServer(
     async ({ licenseId, quantity, recipientName, address }) => {
       const order = await deliveries.orderScripts(actor, licenseId, { quantity, recipientName, address });
       return { content: [{ type: "text", text: JSON.stringify({ order }) }] };
+    },
+  );
+
+  server.registerTool(
+    "production_invite",
+    {
+      title: "Invite someone to a production",
+      description: "Invite a person by email onto a licensed production with the positions they will receive. Takes no tenant id.",
+      inputSchema: z.object({
+        licenseId: z.string(),
+        email: z.string(),
+        positions: z.array(z.enum(["staff", "cast", "volunteer", "parent", "crew"])),
+      }),
+    },
+    async ({ licenseId, email, positions }) => {
+      const invite = await people.invite(actor, licenseId, { email, positions });
+      return { content: [{ type: "text", text: JSON.stringify({ invite }) }] };
+    },
+  );
+
+  server.registerTool(
+    "production_link_guardian",
+    {
+      title: "Link a guardian",
+      description: "Link a parent or guardian to a youth on a licensed production. Takes no tenant id.",
+      inputSchema: z.object({
+        licenseId: z.string(),
+        fromUserId: z.string(),
+        toUserId: z.string(),
+        kind: z.enum(["parent", "guardian"]).default("guardian"),
+      }),
+    },
+    async ({ licenseId, fromUserId, toUserId, kind }) => {
+      const relationship = await people.link(actor, licenseId, { kind, fromUserId, toUserId });
+      return { content: [{ type: "text", text: JSON.stringify({ relationship }) }] };
+    },
+  );
+
+  server.registerTool(
+    "performer_profile_update",
+    {
+      title: "Update a performer profile",
+      description: "Update the caller's vocal range, training, and interests. Takes no tenant id.",
+      inputSchema: z.object({ vocalRange: z.string(), training: z.string(), interests: z.string() }),
+    },
+    async ({ vocalRange, training, interests }) => {
+      await people.updateProfile(actor, { vocalRange, training, interests });
+      return { content: [{ type: "text", text: JSON.stringify({ vocalRange, training, interests }) }] };
+    },
+  );
+
+  server.registerTool(
+    "audition_publish",
+    {
+      title: "Publish an audition",
+      description: "Publish an audition for a licensed production. Takes no tenant id.",
+      inputSchema: z.object({
+        licenseId: z.string(),
+        title: z.string(),
+        opensAt: z.string(),
+        closesAt: z.string(),
+        videoAllowed: z.boolean(),
+        questions: z.array(z.object({ prompt: z.string(), required: z.boolean() })),
+      }),
+    },
+    async ({ licenseId, title, opensAt, closesAt, videoAllowed, questions }) => {
+      const audition = await auditions.publish(actor, licenseId, { title, opensAt, closesAt, videoAllowed, questions });
+      return { content: [{ type: "text", text: JSON.stringify({ audition }) }] };
+    },
+  );
+
+  server.registerTool(
+    "audition_add_note",
+    {
+      title: "Write an audition note",
+      description: "Write a staff note on an application. Takes no tenant id.",
+      inputSchema: z.object({ applicationId: z.string(), body: z.string() }),
+    },
+    async ({ applicationId, body }) => {
+      const note = await auditions.addNote(actor, applicationId, body);
+      return { content: [{ type: "text", text: JSON.stringify({ note }) }] };
+    },
+  );
+
+  server.registerTool(
+    "cast_place",
+    {
+      title: "Place a person in a cast",
+      description: "Place a person as a character in a cast, as principal or understudy. Takes no tenant id.",
+      inputSchema: z.object({
+        castId: z.string(),
+        userId: z.string(),
+        characterId: z.string(),
+        understudy: z.boolean(),
+      }),
+    },
+    async ({ castId, userId, characterId, understudy }) => {
+      const placement = await auditions.place(actor, castId, { userId, characterId, understudy });
+      return { content: [{ type: "text", text: JSON.stringify({ placement }) }] };
     },
   );
 

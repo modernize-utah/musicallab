@@ -30,8 +30,12 @@ import { catalogRepository } from "@/server/db/catalog-repository";
 import { createCatalogService } from "@/server/catalog/catalog-service";
 import { licenseRepository } from "@/server/db/license-repository";
 import { scriptDeliveryRepository } from "@/server/db/script-delivery-repository";
+import { peopleRepository } from "@/server/db/people-repository";
+import { auditionRepository } from "@/server/db/audition-repository";
 import { createLicenseService } from "@/server/license/license-service";
 import { createScriptDeliveryService } from "@/server/productions/script-delivery-service";
+import { createPeopleService } from "@/server/productions/people-service";
+import { createAuditionService } from "@/server/productions/audition-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
 import { vettingRepository } from "@/server/db/vetting-repository";
 import { createVettingService } from "@/server/vetting/vetting-service";
@@ -173,6 +177,14 @@ export function getLicenseService() {
 
 export function getScriptDeliveryService() {
   return createScriptDeliveryService(scriptDeliveryRepository(), actorIsStaff);
+}
+
+export function getPeopleService() {
+  return createPeopleService(peopleRepository(), actorIsStaff);
+}
+
+export function getAuditionService() {
+  return createAuditionService(auditionRepository(), actorIsStaff);
 }
 
 export function getVettingService() {

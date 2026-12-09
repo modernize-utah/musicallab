@@ -31,6 +31,7 @@ model User {
   labContributions      LabContribution[]
   labVettingReviews     LabVettingReview[]
   roleAssignments       RoleAssignment[]
+  profileMedia          ProfileMedia[]
 
   @@map("users")
 }
@@ -80,6 +81,9 @@ model UserProfile {
   phone          String    @default("")
   emailOptIn     Boolean   @default(false) @map("email_opt_in")
   smsOptIn       Boolean   @default(false) @map("sms_opt_in")
+  vocalRange     String    @default("") @map("vocal_range")
+  training       String    @default("")
+  interests      String    @default("")
   activeTenantId String?   @map("active_tenant_id")
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -105,6 +109,7 @@ model Tenant {
   name                   String
   description            String             @default("")
   kind                   String             @default("producer")
+  state                  String?
   pitchMinRatings        Int                @default(100) @map("pitch_min_ratings")
   pitchMinAverage        Int                @default(4) @map("pitch_min_average")
   brandPrimary           String             @default("#18181b") @map("brand_primary")
@@ -195,6 +200,17 @@ model Tenant {
   prodSongCharacters     ProdSongCharacter[]
   prodSongEnsembles      ProdSongEnsemble[]
   prodScriptOrders       ProdScriptOrder[]
+  prodAssignments        ProdAssignment[]
+  prodInvites            ProdInvite[]
+  prodRelationships      ProdRelationship[]
+  minorPolicies          MinorPolicy[]
+  prodAuditions          ProdAudition[]
+  prodAuditionQuestions  ProdAuditionQuestion[]
+  prodApplications       ProdApplication[]
+  prodApplicationAnswers ProdApplicationAnswer[]
+  prodAuditionNotes      ProdAuditionNote[]
+  prodCasts              ProdCast[]
+  prodPlacements         ProdPlacement[]
 
   @@map("tenants")
 }
@@ -1043,6 +1059,10 @@ model LabLicense {
   songCharacters   ProdSongCharacter[]
   songEnsembles    ProdSongEnsemble[]
   scriptOrders     ProdScriptOrder[]
+  assignments      ProdAssignment[]
+  invites          ProdInvite[]
+  auditions        ProdAudition[]
+  casts            ProdCast[]
 
   @@index([tenantId])
   @@index([producerTenantId])
@@ -1124,6 +1144,7 @@ model ProdCharacter {
   description String     @default("") @db.Text
   tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  placements  ProdPlacement[]
 
   @@index([tenantId])
   @@index([licenseId])
@@ -1309,6 +1330,192 @@ model ProdScriptOrder {
   @@index([tenantId])
   @@index([licenseId])
   @@map("prod_script_orders")
+}
+
+model ProdAssignment {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  licenseId String     @map("license_id")
+  userId    String     @map("user_id")
+  position  String
+  createdAt DateTime   @default(now()) @map("created_at")
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license   LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@unique([licenseId, userId, position])
+  @@index([tenantId])
+  @@map("prod_assignments")
+}
+
+model ProdInvite {
+  id         String    @id
+  tenantId   String    @map("tenant_id")
+  licenseId  String    @map("license_id")
+  email      String
+  positions  String[]
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  acceptedAt DateTime? @map("accepted_at")
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license    LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("prod_invites")
+}
+
+model ProdRelationship {
+  id         String   @id
+  tenantId   String   @map("tenant_id")
+  kind       String
+  fromUserId String   @map("from_user_id")
+  toUserId   String   @map("to_user_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, fromUserId, toUserId])
+  @@index([tenantId])
+  @@map("prod_relationships")
+}
+
+model MinorPolicy {
+  id                     String  @id
+  tenantId               String  @map("tenant_id")
+  state                  String  @unique
+  guardianRequiredUnder  Int     @map("guardian_required_under")
+  chatLimited            Boolean @default(true) @map("chat_limited")
+  tenant                 Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("minor_policies")
+}
+
+model ProfileMedia {
+  id          String   @id
+  userId      String   @map("user_id")
+  kind        String
+  url         String   @default("") @db.Text
+  pathname    String   @default("")
+  contentType String   @default("") @map("content_type")
+  createdAt   DateTime @default(now()) @map("created_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("profile_media")
+}
+
+model ProdAudition {
+  id           String                 @id
+  tenantId     String                 @map("tenant_id")
+  licenseId    String                 @map("license_id")
+  title        String
+  opensAt      DateTime               @map("opens_at")
+  closesAt     DateTime               @map("closes_at")
+  videoAllowed Boolean                @default(false) @map("video_allowed")
+  createdAt    DateTime               @default(now()) @map("created_at")
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license      LabLicense             @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  questions    ProdAuditionQuestion[]
+  applications ProdApplication[]
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_auditions")
+}
+
+model ProdAuditionQuestion {
+  id         String                   @id
+  tenantId   String                   @map("tenant_id")
+  auditionId String                   @map("audition_id")
+  prompt     String                   @db.Text
+  required   Boolean                  @default(false)
+  position   Int                      @default(0)
+  tenant     Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  audition   ProdAudition             @relation(fields: [auditionId], references: [id], onDelete: Cascade)
+  answers    ProdApplicationAnswer[]
+
+  @@index([tenantId])
+  @@index([auditionId])
+  @@map("prod_audition_questions")
+}
+
+model ProdApplication {
+  id            String                   @id
+  tenantId      String                   @map("tenant_id")
+  auditionId    String                   @map("audition_id")
+  userId        String                   @map("user_id")
+  status        String                   @default("submitted")
+  videoPathname String                   @default("") @map("video_pathname")
+  createdAt     DateTime                 @default(now()) @map("created_at")
+  tenant        Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  audition      ProdAudition             @relation(fields: [auditionId], references: [id], onDelete: Cascade)
+  answers       ProdApplicationAnswer[]
+  notes         ProdAuditionNote[]
+
+  @@unique([auditionId, userId])
+  @@index([tenantId])
+  @@map("prod_applications")
+}
+
+model ProdApplicationAnswer {
+  id            String               @id
+  tenantId      String               @map("tenant_id")
+  applicationId String               @map("application_id")
+  questionId    String               @map("question_id")
+  body          String               @default("") @db.Text
+  tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  application   ProdApplication      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  question      ProdAuditionQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([applicationId])
+  @@map("prod_application_answers")
+}
+
+model ProdAuditionNote {
+  id            String          @id
+  tenantId      String          @map("tenant_id")
+  applicationId String          @map("application_id")
+  authorUserId  String          @map("author_user_id")
+  body          String          @db.Text
+  createdAt     DateTime        @default(now()) @map("created_at")
+  tenant        Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  application   ProdApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([applicationId])
+  @@map("prod_audition_notes")
+}
+
+model ProdCast {
+  id         String          @id
+  tenantId   String          @map("tenant_id")
+  licenseId  String          @map("license_id")
+  name       String
+  position   Int             @default(0)
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license    LabLicense      @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  placements ProdPlacement[]
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_casts")
+}
+
+model ProdPlacement {
+  id          String        @id
+  tenantId    String        @map("tenant_id")
+  castId      String        @map("cast_id")
+  userId      String        @map("user_id")
+  characterId String        @map("character_id")
+  understudy  Boolean       @default(false)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cast        ProdCast      @relation(fields: [castId], references: [id], onDelete: Cascade)
+  character   ProdCharacter @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([castId, userId, characterId, understudy])
+  @@index([tenantId])
+  @@map("prod_placements")
 }
 
 model LabBetaPackage {

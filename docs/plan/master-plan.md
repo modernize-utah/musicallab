@@ -6,9 +6,9 @@ Last updated: 2026-12-09.
 
 ## Now
 
-**Phase 19 — [People and minors](19-production-people-and-minors.md).** Not started.
+**Phase 20 — [Auditions](20-auditions.md).** Not started.
 
-A company can open one licensed scene, download it, and order printed scripts at the terms price. It cannot invite a crew member, link a guardian, or block a minor from the cast yet.
+A company admin can invite crew, that person can accept and save a vocal range, and a minor cannot be cast until a guardian is linked. Auditions are not started.
 
 ## Already shipped, outside the phases
 
@@ -55,7 +55,7 @@ Status is `Not started`, `In progress`, or `Done`. The current phase is the lowe
 | 16 | [Catalog and terms](16-catalog-and-terms.md) | Done | The owner and the project manager confirm beta terms on a frozen version. The beta price is stored as free. After the show is marked public, the catalog lists it with the premise, price, and restrictions, and a project left non-public is absent. The show page has no license control. |
 | 17 | [Producer license](17-producer-license.md) | Done | A signed-in member names a company and accepts public beta terms. The company can read the copied character name, and a person outside that company cannot open the script. |
 | 18 | [Script delivery](18-script-delivery.md) | Done | A company member can open one scene, read the interpolated line and the production notes, and download that scene. The owner can place a script order stored at the terms price. |
-| 19 | [People and minors](19-production-people-and-minors.md) | Not started | |
+| 19 | [People and minors](19-production-people-and-minors.md) | Done | A company admin can invite a crew member, that person can accept and save a vocal range, and a minor cannot be cast until a guardian is linked. |
 | 20 | [Auditions](20-auditions.md) | Not started | |
 | 21 | [Schedule](21-schedule.md) | Not started | |
 | 22 | [Announcements](22-announcements.md) | Not started | |

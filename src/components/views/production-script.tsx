@@ -24,6 +24,9 @@ export function ProductionScript({ licenseId }: { licenseId: string }) {
   return (
     <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
       <h1 className="text-3xl font-semibold">{script.data.title}</h1>
+      <Link href={`/app/productions/${licenseId}/people`}>People</Link>
+      <Link href={`/app/productions/${licenseId}/auditions/new`}>Auditions</Link>
+      <Link href={`/app/productions/${licenseId}/casts`}>Casts</Link>
       <ul>
         {script.data.characters.map((character) => (
           <li key={character.sourceId}>{character.name}</li>

@@ -1,4 +1,4 @@
-import { SignInForm } from "@/components/auth/sign-in-form";
+import { EmbeddedSignIn } from "@/components/auth/embedded-sign-in";
 import { SignInPanel } from "@/components/auth/sign-in-panel";
 import { muAuthConfigured, signInRedirectPath } from "@/server/auth/mu-auth";
 
@@ -21,12 +21,7 @@ export default async function SignInPage({
   return (
     <main id="main" className="flex flex-1 items-center justify-center p-6">
       <h1 className="sr-only">Sign in</h1>
-      <SignInForm
-        auto
-        label="Continue with Modernize Utah"
-        redirectTo={signInRedirectPath(callbackUrl)}
-        variant="default"
-      />
+      <EmbeddedSignIn clientId={process.env.MU_AUTH_CLIENT_ID ?? ""} redirectTo={signInRedirectPath(callbackUrl)} />
     </main>
   );
 }

@@ -43,6 +43,7 @@ export function ProfileView() {
   }
 
   return (
+    <>
     <form onSubmit={onSubmit} className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
       <p className="text-sm text-muted-foreground">
@@ -67,6 +68,65 @@ export function ProfileView() {
       {save.isSuccess ? <p>Saved.</p> : null}
       <SkillFields />
     </form>
+    <PerformerFields />
+    </>
+  );
+}
+
+function PerformerFields() {
+  const [fields, setFields] = useState({ vocalRange: "", training: "", interests: "" });
+  const save = useMutation({
+    mutationFn: async () =>
+      readJson(
+        await fetch("/api/bff/me/performer-profile", {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(fields),
+        }),
+      ),
+  });
+  return (
+    <form
+      className="mx-auto flex w-full max-w-xl flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate();
+      }}
+    >
+      <h2 className="text-xl font-semibold">Performer profile</h2>
+      <Label htmlFor="vocal-range">Vocal range</Label>
+      <Input id="vocal-range" value={fields.vocalRange} onChange={(event) => setFields({ ...fields, vocalRange: event.target.value })} />
+      <Label htmlFor="training">Training</Label>
+      <Input id="training" value={fields.training} onChange={(event) => setFields({ ...fields, training: event.target.value })} />
+      <Label htmlFor="interests">Interests</Label>
+      <Input id="interests" value={fields.interests} onChange={(event) => setFields({ ...fields, interests: event.target.value })} />
+      <Button type="submit">Save performer profile</Button>
+      {save.isError ? <p role="alert">{save.error.message}</p> : null}
+      {save.isSuccess ? <p>Saved vocal range.</p> : null}
+      <MediaField />
+    </form>
+  );
+}
+
+function MediaField() {
+  const [file, setFile] = useState<File | null>(null);
+  const upload = useMutation({
+    mutationFn: async () => {
+      if (!file) throw new Error("Choose a photo or audio file");
+      const body = new FormData();
+      body.set("file", file);
+      body.set("kind", file.type.startsWith("audio/") ? "audio" : "image");
+      return readJson(await fetch("/api/bff/me/profile-media", { method: "POST", body }));
+    },
+  });
+  return (
+    <>
+      <Label htmlFor="profile-media">Photo or audio</Label>
+      <Input id="profile-media" type="file" accept="image/*,audio/*" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+      <Button type="button" onClick={() => upload.mutate()}>Add media</Button>
+      {upload.isError ? <p role="alert">{upload.error.message}</p> : null}
+      {upload.isSuccess ? <p>Media saved.</p> : null}
+    </>
   );
 }
 

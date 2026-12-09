@@ -107,6 +107,8 @@ function app() {
     catalogs: { listCatalog: async () => [] } as never,
     licenses: { accept: async () => null } as never,
     deliveries: { readScene: async () => null } as never,
+    people: { list: async () => null } as never,
+    auditions: { publish: async () => null } as never,
   });
 }
 
@@ -244,5 +246,7 @@ function linesApi() {
     catalogs: { listCatalog: async () => [] } as never,
     licenses: { accept: async () => null } as never,
     deliveries: { readScene: async () => null } as never,
+    people: { list: async () => null } as never,
+    auditions: { publish: async () => null } as never,
   });
 }

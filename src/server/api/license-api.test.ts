@@ -128,6 +128,8 @@ function api(listed: ListedShow = show()) {
     catalogs: { listCatalog: async () => [] } as never,
     licenses: createLicenseService(repository, async () => undefined, async () => false),
     deliveries: { readScene: async () => null } as never,
+    people: { list: async () => null } as never,
+    auditions: { publish: async () => null } as never,
   });
   return { app, copied, licenses };
 }

@@ -78,6 +78,8 @@ function api(price = 1800) {
     catalogs: { listCatalog: async () => [] } as never,
     licenses: { accept: async () => null } as never,
     deliveries: createScriptDeliveryService(repository, async () => false),
+    people: { list: async () => null } as never,
+    auditions: { publish: async () => null } as never,
   });
   return { app, orders };
 }

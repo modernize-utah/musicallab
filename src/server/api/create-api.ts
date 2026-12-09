@@ -19,12 +19,16 @@ import { registerBetaRoutes } from "@/server/api/beta-routes";
 import { registerCatalogRoutes, registerPublicCatalogRoutes } from "@/server/api/catalog-routes";
 import { registerLicenseRoutes } from "@/server/api/license-routes";
 import { registerDeliveryRoutes } from "@/server/api/delivery-routes";
+import { registerPeopleRoutes } from "@/server/api/people-routes";
+import { registerAuditionRoutes } from "@/server/api/audition-routes";
 import { registerVettingRoutes } from "@/server/api/vetting-routes";
 import type { DemoService } from "@/server/demo/demo-package-service";
 import type { BetaService } from "@/server/beta/beta-package-service";
 import type { CatalogService } from "@/server/catalog/catalog-service";
 import type { LicenseService } from "@/server/license/license-service";
 import type { ScriptDeliveryService } from "@/server/productions/script-delivery-service";
+import type { createPeopleService } from "@/server/productions/people-service";
+import type { createAuditionService } from "@/server/productions/audition-service";
 import type { VettingService } from "@/server/vetting/vetting-service";
 import type { PlanService } from "@/server/planning/plan-service";
 import type { CampaignService } from "@/server/planning/campaign-service";
@@ -120,6 +124,8 @@ export function createApi(deps: {
   catalogs: CatalogService;
   licenses: LicenseService;
   deliveries: ScriptDeliveryService;
+  people: ReturnType<typeof createPeopleService>;
+  auditions: ReturnType<typeof createAuditionService>;
 }) {
   const app = new Hono<ApiEnv>().basePath("/api/v1");
 
@@ -614,6 +620,8 @@ export function createApi(deps: {
   registerCatalogRoutes(app, deps.catalogs);
   registerLicenseRoutes(app, deps.licenses);
   registerDeliveryRoutes(app, deps.deliveries);
+  registerPeopleRoutes(app, deps.people);
+  registerAuditionRoutes(app, deps.auditions);
 
   return app;
 }

@@ -116,6 +116,17 @@ const TENANT_MODELS = new Set([
   "ProdSongCharacter",
   "ProdSongEnsemble",
   "ProdScriptOrder",
+  "ProdAssignment",
+  "ProdInvite",
+  "ProdRelationship",
+  "MinorPolicy",
+  "ProdAudition",
+  "ProdAuditionQuestion",
+  "ProdApplication",
+  "ProdApplicationAnswer",
+  "ProdAuditionNote",
+  "ProdCast",
+  "ProdPlacement",
 ]);
 
 const PUBLIC_BRAND_SELECT = {
@@ -303,7 +314,7 @@ export function applyScope(
     if (model === "ProposalAvailability") {
       return scopeOwner("applicantId", mode.userId, operation, args);
     }
-    if (model === "MessageRecipient") {
+    if (model === "MessageRecipient" || model === "ProfileMedia") {
       return scopeOwner("userId", mode.userId, operation, args);
     }
     throw new TenantScopeError(`Model ${model} is not user scoped`);
@@ -534,7 +545,7 @@ export function applyScope(
     if (!HASH.test(mode.tokenHash)) {
       throw new TenantScopeError("Invalid invite hash");
     }
-    if (model !== "CommunityInvite" || operation !== "findFirst") {
+    if ((model !== "CommunityInvite" && model !== "ProdInvite") || operation !== "findFirst") {
       throw new TenantScopeError("Invite lookup can only read an invite");
     }
     return { ...args, where: mergeWhere({ tokenHash: mode.tokenHash }, args.where) };

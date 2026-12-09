@@ -1,0 +1,63 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { readJson } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+type Audition = {
+  audition: {
+    title: string;
+    videoAllowed: boolean;
+    questions: Array<{ id: string; prompt: string; required: boolean }>;
+  };
+};
+
+export function ApplyForm({ auditionId }: { auditionId: string }) {
+  const audition = useQuery({
+    queryKey: ["audition", auditionId],
+    queryFn: async () => readJson<Audition>(await fetch(`/api/bff/auditions/${auditionId}`)),
+  });
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [video, setVideo] = useState<File | null>(null);
+  const submit = useMutation({
+    mutationFn: async () => {
+      const questions = audition.data?.audition.questions ?? [];
+      const body = new FormData();
+      body.set("answers", JSON.stringify(questions.map((question) => ({ questionId: question.id, body: answers[question.id] ?? "" }))));
+      if (video) body.set("video", video);
+      return readJson(await fetch(`/api/bff/auditions/${auditionId}/applications`, { method: "POST", body }));
+    },
+  });
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    submit.mutate();
+  }
+
+  if (!audition.data) return <p>{audition.isError ? audition.error.message : "Loading audition…"}</p>;
+  return (
+    <main id="main" className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-6">
+      <h1 className="text-3xl font-semibold">{audition.data.audition.title}</h1>
+      <form className="flex flex-col gap-3" onSubmit={onSubmit}>
+        {audition.data.audition.questions.map((question) => (
+          <div key={question.id} className="flex flex-col gap-2">
+            <Label htmlFor={question.id}>{question.prompt}</Label>
+            <Input id={question.id} value={answers[question.id] ?? ""} onChange={(event) => setAnswers({ ...answers, [question.id]: event.target.value })} />
+          </div>
+        ))}
+        {audition.data.audition.videoAllowed ? (
+          <>
+            <Label htmlFor="audition-video">Video</Label>
+            <Input id="audition-video" type="file" accept="video/*" onChange={(event) => setVideo(event.target.files?.[0] ?? null)} />
+          </>
+        ) : null}
+        <Button type="submit">Submit application</Button>
+        {submit.isError ? <p role="alert">{submit.error.message}</p> : null}
+        {submit.isSuccess ? <p>Application submitted.</p> : null}
+      </form>
+    </main>
+  );
+}

@@ -92,8 +92,19 @@ export const TENANT_TABLES = [
   "prod_song_characters",
   "prod_song_ensembles",
   "prod_script_orders",
+  "prod_assignments",
+  "prod_invites",
+  "prod_relationships",
+  "minor_policies",
+  "prod_auditions",
+  "prod_audition_questions",
+  "prod_applications",
+  "prod_application_answers",
+  "prod_audition_notes",
+  "prod_casts",
+  "prod_placements",
 ] as const;
 
-export const USER_TABLES = ["user_profiles", "guardian_links"] as const;
+export const USER_TABLES = ["user_profiles", "guardian_links", "profile_media"] as const;
 
 export const AUTH_TABLES = ["users", "accounts", "sessions", "verification_tokens"] as const;

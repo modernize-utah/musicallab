@@ -599,18 +599,25 @@ export function profileRepository(): ProfileRepository {
       return row ? profileFrom(row) : null;
     },
     async save(profile) {
-      const saved = await withScope({ type: "user", userId: profile.userId }, async (db) => {
-        const existing = await db.userProfile.findFirst();
-        const data = {
-          ...profile,
-          birthDate: profile.birthDate ? new Date(`${profile.birthDate}T00:00:00.000Z`) : null,
-        };
-        if (!existing) {
-          return db.userProfile.create({ data });
-        }
-        await db.userProfile.updateMany({ where: {}, data });
-        return db.userProfile.findFirst();
-      });
+      const data = {
+        ...profile,
+        birthDate: profile.birthDate ? new Date(`${profile.birthDate}T00:00:00.000Z`) : null,
+      };
+      const write = () =>
+        withScope({ type: "user", userId: profile.userId }, async (db) => {
+          const existing = await db.userProfile.findFirst();
+          if (!existing) return db.userProfile.create({ data });
+          await db.userProfile.updateMany({ where: {}, data });
+          return db.userProfile.findFirst();
+        });
+      let saved: Record<string, unknown> | null;
+      try {
+        saved = await write();
+      } catch (error) {
+        const code = typeof error === "object" && error && "code" in error ? error.code : "";
+        if (code !== "P2002") throw error;
+        saved = await write();
+      }
       return profileFrom(saved ?? profile);
     },
   };
