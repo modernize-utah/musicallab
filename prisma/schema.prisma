@@ -221,6 +221,11 @@ model Tenant {
   prodChannels           ProdChannel[]
   prodChannelMembers     ProdChannelMember[]
   prodChatMessages       ProdChatMessage[]
+  prodOffers             ProdOffer[]
+  prodReferralCodes      ProdReferralCode[]
+  prodDiscountCodes      ProdDiscountCode[]
+  prodOrders             ProdOrder[]
+  prodTickets            ProdTicket[]
 
   @@map("tenants")
 }
@@ -1078,6 +1083,10 @@ model LabLicense {
   announcements    ProdAnnouncement[]
   reminderPrefs    ProdReminderPref[]
   channels         ProdChannel[]
+  offers           ProdOffer[]
+  referralCodes    ProdReferralCode[]
+  discountCodes    ProdDiscountCode[]
+  orders           ProdOrder[]
 
   @@index([tenantId])
   @@index([producerTenantId])
@@ -1550,8 +1559,9 @@ model ProdEvent {
   tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   license   LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
   scene     ProdScene? @relation(fields: [sceneId], references: [id], onDelete: SetNull)
-  song      ProdSong?  @relation(fields: [songId], references: [id], onDelete: SetNull)
+  song      ProdSong?          @relation(fields: [songId], references: [id], onDelete: SetNull)
   reminders ProdReminderSend[]
+  offers    ProdOffer[]
 
   @@index([tenantId])
   @@index([licenseId])
@@ -1680,6 +1690,98 @@ model ProdChatMessage {
   @@index([tenantId])
   @@index([channelId, createdAt])
   @@map("prod_chat_messages")
+}
+
+model ProdOffer {
+  id         String       @id
+  tenantId   String       @map("tenant_id")
+  licenseId  String       @map("license_id")
+  eventId    String?      @map("event_id")
+  name       String
+  priceCents Int          @map("price_cents")
+  quantity   Int
+  createdAt  DateTime     @default(now()) @map("created_at")
+  tenant     Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license    LabLicense   @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  event      ProdEvent?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  tickets    ProdTicket[]
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_offers")
+}
+
+model ProdReferralCode {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  licenseId String     @map("license_id")
+  userId    String     @map("user_id")
+  code      String
+  createdAt DateTime   @default(now()) @map("created_at")
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license   LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  orders    ProdOrder[]
+
+  @@unique([licenseId, code])
+  @@index([tenantId])
+  @@map("prod_referral_codes")
+}
+
+model ProdDiscountCode {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  code        String
+  amountCents Int?       @map("amount_cents")
+  percent     Int?
+  createdAt   DateTime   @default(now()) @map("created_at")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  orders      ProdOrder[]
+
+  @@unique([licenseId, code])
+  @@index([tenantId])
+  @@map("prod_discount_codes")
+}
+
+model ProdOrder {
+  id              String            @id
+  tenantId        String            @map("tenant_id")
+  licenseId       String            @map("license_id")
+  buyerUserId     String?           @map("buyer_user_id")
+  referralCodeId  String?           @map("referral_code_id")
+  discountCodeId  String?           @map("discount_code_id")
+  subtotalCents   Int               @map("subtotal_cents")
+  discountCents   Int               @map("discount_cents")
+  totalCents      Int               @map("total_cents")
+  status          String
+  zeffyReference  String            @default("") @map("zeffy_reference")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license         LabLicense        @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  referralCode    ProdReferralCode? @relation(fields: [referralCodeId], references: [id], onDelete: SetNull)
+  discountCode    ProdDiscountCode? @relation(fields: [discountCodeId], references: [id], onDelete: SetNull)
+  tickets         ProdTicket[]
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_orders")
+}
+
+model ProdTicket {
+  id        String    @id
+  tenantId  String    @map("tenant_id")
+  orderId   String    @map("order_id")
+  offerId   String    @map("offer_id")
+  status    String
+  createdAt DateTime  @default(now()) @map("created_at")
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order     ProdOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  offer     ProdOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([orderId])
+  @@map("prod_tickets")
 }
 
 model LabBetaPackage {

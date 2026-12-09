@@ -1,5 +1,5 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
-import { authenticateProduction, getAssetService, getBetaService, getCampaignService, getCastingService, getCatalogService, getCompanyService, getCreditService, getDemoService, getLabProjectService, getLicenseService, getNoteService, getNotesService, getPitchService, getPlanService, getPlatformService, getProjectService, getRatingService, getAuditionService, getPeopleService, getAnnouncementService, getChatService, getScheduleService, getScriptDeliveryService, getScriptService, getSongService, getStaffDecisionService, getVersionService, getVettingService } from "@/server/composition";
+import { authenticateProduction, getAssetService, getBetaService, getCampaignService, getCastingService, getCatalogService, getCompanyService, getCreditService, getDemoService, getLabProjectService, getLicenseService, getNoteService, getNotesService, getPitchService, getPlanService, getPlatformService, getProjectService, getRatingService, getAuditionService, getPeopleService, getAnnouncementService, getChatService, getScheduleService, getTicketService, getScriptDeliveryService, getScriptService, getSongService, getStaffDecisionService, getVersionService, getVettingService } from "@/server/composition";
 import { createNotesServer } from "@/server/mcp/create-notes-server";
 
 async function handle(request: Request) {
@@ -12,7 +12,7 @@ async function handle(request: Request) {
   }
 
   const handler = createMcpHandler(() =>
-    createNotesServer(actor, getNotesService(), getProjectService(), getCastingService(), getPlatformService(), getPitchService(), getRatingService(), getStaffDecisionService(), getLabProjectService(), getCreditService(), getCompanyService(), getScriptService(), getSongService(), getNoteService(), getAssetService(), getVersionService(), getPlanService(), getCampaignService(), getDemoService(), getVettingService(), getBetaService(), getCatalogService(), getLicenseService(), getScriptDeliveryService(), getPeopleService(), getAuditionService(), getScheduleService(), getAnnouncementService(), getChatService()),
+    createNotesServer(actor, getNotesService(), getProjectService(), getCastingService(), getPlatformService(), getPitchService(), getRatingService(), getStaffDecisionService(), getLabProjectService(), getCreditService(), getCompanyService(), getScriptService(), getSongService(), getNoteService(), getAssetService(), getVersionService(), getPlanService(), getCampaignService(), getDemoService(), getVettingService(), getBetaService(), getCatalogService(), getLicenseService(), getScriptDeliveryService(), getPeopleService(), getAuditionService(), getScheduleService(), getAnnouncementService(), getChatService(), getTicketService()),
   );
   return handler.fetch(request, {
     authInfo: {

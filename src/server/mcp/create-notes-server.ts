@@ -27,6 +27,7 @@ import type { createAuditionService } from "@/server/productions/audition-servic
 import type { createScheduleService } from "@/server/productions/schedule-service";
 import type { Audience, createAnnouncementService } from "@/server/productions/announcement-service";
 import type { createChatService } from "@/server/productions/chat-service";
+import type { createTicketService } from "@/server/tickets/ticket-service";
 import type { VettingService } from "@/server/vetting/vetting-service";
 import type { ProjectService } from "@/server/projects/project-service";
 
@@ -65,6 +66,7 @@ export function createNotesServer(
   schedule: ReturnType<typeof createScheduleService>,
   announcements: ReturnType<typeof createAnnouncementService>,
   chat: ReturnType<typeof createChatService>,
+  tickets: ReturnType<typeof createTicketService>,
 ) {
   const server = new McpServer({
     name: "web-app-template",
@@ -1209,6 +1211,45 @@ export function createNotesServer(
     async ({ channelId }) => {
       const messages = await chat.listMessages(actor, channelId);
       return { content: [{ type: "text", text: JSON.stringify({ messages }) }] };
+    },
+  );
+
+  server.registerTool(
+    "ticket_offer_create",
+    {
+      title: "Create a ticket offer",
+      description: "Create a ticket offer for a production. Takes no tenant id.",
+      inputSchema: z.object({ licenseId: z.string(), name: z.string(), priceCents: z.number().int(), quantity: z.number().int() }),
+    },
+    async ({ licenseId, name, priceCents, quantity }) => {
+      const offer = await tickets.createOffer(actor, licenseId, { name, priceCents, quantity });
+      return { content: [{ type: "text", text: JSON.stringify({ offer }) }] };
+    },
+  );
+
+  server.registerTool(
+    "ticket_order_create",
+    {
+      title: "Start a ticket order",
+      description: "Start an unpaid ticket order. Takes no tenant id and no card.",
+      inputSchema: z.object({ licenseId: z.string(), offerId: z.string(), quantity: z.number().int(), referralCode: z.string().optional(), discountCode: z.string().optional() }),
+    },
+    async ({ licenseId, offerId, quantity, referralCode, discountCode }) => {
+      const order = await tickets.createOrder(actor, licenseId, { offerId, quantity, referralCode, discountCode });
+      return { content: [{ type: "text", text: JSON.stringify({ order }) }] };
+    },
+  );
+
+  server.registerTool(
+    "ticket_leaderboard",
+    {
+      title: "Ticket seller leaderboard",
+      description: "List paid ticket counts by referral code. Takes no tenant id.",
+      inputSchema: z.object({ licenseId: z.string() }),
+    },
+    async ({ licenseId }) => {
+      const leaderboard = await tickets.leaderboard(actor, licenseId);
+      return { content: [{ type: "text", text: JSON.stringify({ leaderboard }) }] };
     },
   );
 

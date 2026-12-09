@@ -8,7 +8,7 @@ Last updated: 2026-12-09.
 
 **Phase 22 — [Announcements](22-announcements.md).** In progress.
 
-A company admin can add a rehearsal and opening night, download a PDF, and subscribe with an iCal feed. Announcements can be sent by position. The announcement browser check has not been run.
+Staff can send an announcement by position. The announcement browser check has not been run, so this phase is not finished. Chat, tickets, and the later phases are started behind it.
 
 ## Already shipped, outside the phases
 
@@ -60,7 +60,7 @@ Status is `Not started`, `In progress`, or `Done`. The current phase is the lowe
 | 21 | [Schedule](21-schedule.md) | Done | A company admin can add a rehearsal and opening night, download a PDF, and open an iCal feed that lists both. |
 | 22 | [Announcements](22-announcements.md) | In progress | Staff can send an announcement by position, and opted-out email is recorded as skipped while the in-app notice is sent. The browser check has not been run. |
 | 23 | [Chat](23-chat.md) | In progress | Two opted-in adults can open one direct message, and a minor cannot chat with a cast peer. The browser check has not been run. |
-| 24 | [Tickets and codes](24-tickets-and-codes.md) | Not started | |
+| 24 | [Tickets and codes](24-tickets-and-codes.md) | In progress | A company can add a ticket offer and a buyer can start an unpaid order. The computed total ignores a client-supplied total. The browser check has not been run. |
 | 25 | [Seating and check-in](25-seating-and-check-in.md) | Not started | |
 | 26 | [Zeffy](26-zeffy.md) | Not started | |
 | 27 | [Program](27-program.md) | Not started | |

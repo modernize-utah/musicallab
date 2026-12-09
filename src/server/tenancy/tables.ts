@@ -112,6 +112,11 @@ export const TENANT_TABLES = [
   "prod_channels",
   "prod_channel_members",
   "prod_chat_messages",
+  "prod_offers",
+  "prod_referral_codes",
+  "prod_discount_codes",
+  "prod_orders",
+  "prod_tickets",
 ] as const;
 
 export const USER_TABLES = ["user_profiles", "guardian_links", "profile_media"] as const;

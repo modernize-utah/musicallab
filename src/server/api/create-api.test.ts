@@ -138,6 +138,7 @@ function appFor(store: Map<string, Note[]>) {
     schedule: { list: async () => null } as never,
     announcements: { send: async () => null } as never,
     chat: { listChannels: async () => null } as never,
+    tickets: { createOffer: async () => null } as never,
     authenticate: async (request) => {
       const key = request.headers.get("x-api-key");
       const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");

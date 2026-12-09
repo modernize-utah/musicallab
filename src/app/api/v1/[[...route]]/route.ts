@@ -1,5 +1,5 @@
 import { createApi } from "@/server/api/create-api";
-import { authenticateProduction, getCampaignService, getCastingService, getCatalogService, getCompanyService, getCreditService, getDemoService, getBetaService, getLabProjectService, getLicenseService, getNotesService, getPitchService, getPlanService, getPlatformService, getProjectService, getRatingService, getAssetService, getNoteService, getAuditionService, getPeopleService, getAnnouncementService, getChatService, getScheduleService, getScriptDeliveryService, getScriptService, getSongService, getStaffDecisionService, getVersionService, getVettingService } from "@/server/composition";
+import { authenticateProduction, getCampaignService, getCastingService, getCatalogService, getCompanyService, getCreditService, getDemoService, getBetaService, getLabProjectService, getLicenseService, getNotesService, getPitchService, getPlanService, getPlatformService, getProjectService, getRatingService, getAssetService, getNoteService, getAuditionService, getPeopleService, getAnnouncementService, getChatService, getScheduleService, getTicketService, getScriptDeliveryService, getScriptService, getSongService, getStaffDecisionService, getVersionService, getVettingService } from "@/server/composition";
 
 async function handle(request: Request) {
   const actor = await authenticateProduction(request);
@@ -37,6 +37,7 @@ async function handle(request: Request) {
     schedule: getScheduleService(),
     announcements: getAnnouncementService(),
     chat: getChatService(),
+    tickets: getTicketService(),
   });
   return app.fetch(request);
 }

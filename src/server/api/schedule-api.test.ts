@@ -56,6 +56,7 @@ function api() {
     schedule: createScheduleService(repository, { createId: () => "event_1" }),
     announcements: { send: async () => null } as never,
     chat: { listChannels: async () => null } as never,
+    tickets: { createOffer: async () => null } as never,
   });
   return app;
 }

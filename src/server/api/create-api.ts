@@ -24,6 +24,7 @@ import { registerAuditionRoutes } from "@/server/api/audition-routes";
 import { registerPublicScheduleRoute, registerScheduleRoutes } from "@/server/api/schedule-routes";
 import { registerAnnouncementRoutes } from "@/server/api/announcement-routes";
 import { registerChatRoutes } from "@/server/api/chat-routes";
+import { registerTicketRoutes } from "@/server/api/ticket-routes";
 import { registerVettingRoutes } from "@/server/api/vetting-routes";
 import type { DemoService } from "@/server/demo/demo-package-service";
 import type { BetaService } from "@/server/beta/beta-package-service";
@@ -35,6 +36,7 @@ import type { createAuditionService } from "@/server/productions/audition-servic
 import type { createScheduleService } from "@/server/productions/schedule-service";
 import type { createAnnouncementService } from "@/server/productions/announcement-service";
 import type { createChatService } from "@/server/productions/chat-service";
+import type { createTicketService } from "@/server/tickets/ticket-service";
 import type { VettingService } from "@/server/vetting/vetting-service";
 import type { PlanService } from "@/server/planning/plan-service";
 import type { CampaignService } from "@/server/planning/campaign-service";
@@ -135,6 +137,7 @@ export function createApi(deps: {
   schedule: ReturnType<typeof createScheduleService>;
   announcements: ReturnType<typeof createAnnouncementService>;
   chat: ReturnType<typeof createChatService>;
+  tickets: ReturnType<typeof createTicketService>;
 }) {
   const app = new Hono<ApiEnv>().basePath("/api/v1");
 
@@ -635,6 +638,7 @@ export function createApi(deps: {
   registerScheduleRoutes(app, deps.schedule);
   registerAnnouncementRoutes(app, deps.announcements);
   registerChatRoutes(app, deps.chat);
+  registerTicketRoutes(app, deps.tickets);
 
   return app;
 }

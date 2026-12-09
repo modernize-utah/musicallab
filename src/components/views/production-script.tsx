@@ -30,6 +30,7 @@ export function ProductionScript({ licenseId }: { licenseId: string }) {
       <Link href={`/app/productions/${licenseId}/schedule`}>Schedule</Link>
       <Link href={`/app/productions/${licenseId}/announce`}>Announcements</Link>
       <Link href={`/app/productions/${licenseId}/chat`}>Chat</Link>
+      <Link href={`/app/productions/${licenseId}/tickets`}>Tickets</Link>
       <ul>
         {script.data.characters.map((character) => (
           <li key={character.sourceId}>{character.name}</li>

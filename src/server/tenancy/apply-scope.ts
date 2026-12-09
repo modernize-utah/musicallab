@@ -137,6 +137,11 @@ const TENANT_MODELS = new Set([
   "ProdChannel",
   "ProdChannelMember",
   "ProdChatMessage",
+  "ProdOffer",
+  "ProdReferralCode",
+  "ProdDiscountCode",
+  "ProdOrder",
+  "ProdTicket",
 ]);
 
 const PUBLIC_BRAND_SELECT = {

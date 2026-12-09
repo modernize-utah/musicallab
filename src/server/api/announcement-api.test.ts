@@ -69,6 +69,7 @@ function api() {
     schedule: { list: async () => null } as never,
     announcements: createAnnouncementService(repository, { now: () => new Date("2026-12-09T12:00:00Z"), createId: () => "notice_1" }),
     chat: { listChannels: async () => null } as never,
+    tickets: { createOffer: async () => null } as never,
   });
   return { app, notices };
 }

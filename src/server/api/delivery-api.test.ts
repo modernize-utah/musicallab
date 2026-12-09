@@ -83,6 +83,7 @@ function api(price = 1800) {
     schedule: { list: async () => null } as never,
     announcements: { send: async () => null } as never,
     chat: { listChannels: async () => null } as never,
+    tickets: { createOffer: async () => null } as never,
   });
   return { app, orders };
 }

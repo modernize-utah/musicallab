@@ -162,6 +162,11 @@ export type ScopedClient = {
   prodChannel: ModelDelegate;
   prodChannelMember: ModelDelegate;
   prodChatMessage: ModelDelegate;
+  prodOffer: ModelDelegate;
+  prodReferralCode: ModelDelegate;
+  prodDiscountCode: ModelDelegate;
+  prodOrder: ModelDelegate;
+  prodTicket: ModelDelegate;
   $queryRaw: <T = unknown>(query: TemplateStringsArray, ...values: unknown[]) => Promise<T>;
 };
 

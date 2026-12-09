@@ -35,6 +35,7 @@ import { auditionRepository } from "@/server/db/audition-repository";
 import { scheduleRepository } from "@/server/db/schedule-repository";
 import { announcementRepository } from "@/server/db/announcement-repository";
 import { chatRepository } from "@/server/db/chat-repository";
+import { ticketRepository } from "@/server/db/ticket-repository";
 import { createLicenseService } from "@/server/license/license-service";
 import { createScriptDeliveryService } from "@/server/productions/script-delivery-service";
 import { createPeopleService } from "@/server/productions/people-service";
@@ -42,6 +43,7 @@ import { createAuditionService } from "@/server/productions/audition-service";
 import { createScheduleService } from "@/server/productions/schedule-service";
 import { createAnnouncementService } from "@/server/productions/announcement-service";
 import { createChatService } from "@/server/productions/chat-service";
+import { createTicketService } from "@/server/tickets/ticket-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
 import { vettingRepository } from "@/server/db/vetting-repository";
 import { createVettingService } from "@/server/vetting/vetting-service";
@@ -203,6 +205,10 @@ export function getAnnouncementService() {
 
 export function getChatService() {
   return createChatService(chatRepository());
+}
+
+export function getTicketService() {
+  return createTicketService(ticketRepository(actorIsStaff));
 }
 
 export function getVettingService() {
