@@ -335,13 +335,21 @@ export function licenseRepository(): LicenseRepository {
           songCharacters: songCharacters.map((row) => ({ id: text(row.sourceId), songId: text(row.songSourceId), characterId: text(row.characterSourceId) })),
           songEnsembles: songEnsembles.map((row) => ({ id: text(row.sourceId), songId: text(row.songSourceId), ensembleId: text(row.ensembleSourceId) })),
         };
-        const license = { title: "" };
-        return { head, title: license.title };
+        return {
+          head,
+          sceneIds: new Map(scenes.map((row) => [text(row.sourceId), text(row.id)])),
+        };
       });
       if (!script) return null;
       const record = await withScope(platform, async (db) => db.labLicense.findFirst({ where: { id: licenseId } }));
       const project = record ? await withScope(platform, async (db) => db.labProject.findFirst({ where: { id: text(record.projectId) } })) : null;
-      return renderProduction(licenseId, text(project?.title), script.head);
+      const rendered = renderProduction(licenseId, text(project?.title), script.head);
+      for (const act of rendered.acts) {
+        for (const scene of act.scenes) {
+          scene.id = script.sceneIds.get(scene.id) ?? scene.id;
+        }
+      }
+      return rendered;
     },
     async markVoid(id) {
       await withScope(platform, async (db) => {

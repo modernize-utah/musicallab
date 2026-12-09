@@ -40,7 +40,7 @@ export type ProductionScript = {
   licenseId: string;
   title: string;
   characters: Array<{ sourceId: string; name: string }>;
-  acts: Array<{ title: string; scenes: Array<{ title: string; lines: ProductionLine[] }> }>;
+  acts: Array<{ title: string; scenes: Array<{ id: string; title: string; lines: ProductionLine[] }> }>;
   assets: Array<{ id: string; pathname: string; contentType: string }>;
 };
 
@@ -91,6 +91,7 @@ export function renderProduction(licenseId: string, title: string, head: Head): 
           .filter((scene) => scene.actId === act.id)
           .sort((left, right) => left.position - right.position)
           .map((scene) => ({
+            id: scene.id,
             title: scene.title,
             lines: head.contents
               .filter((line) => line.sceneId === scene.id)

@@ -109,6 +109,7 @@ function api() {
     betas: { status: async () => null } as never,
     catalogs: createCatalogService(repository, gate, async (userId) => roles.get(userId) ?? []),
     licenses: { accept: async () => null } as never,
+    deliveries: { readScene: async () => null } as never,
   });
   return { app, state };
 }

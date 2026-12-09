@@ -6,9 +6,9 @@ Last updated: 2026-12-09.
 
 ## Now
 
-**Phase 18 — [Script delivery](18-script-delivery.md).** Not started.
+**Phase 19 — [People and minors](19-production-people-and-minors.md).** Not started.
 
-A signed-in member can accept the terms of a public Beta show, and that company can read the copied script. The reader still shows the whole copy at once. A member cannot open one scene, download it, or order physical scripts yet.
+A company can open one licensed scene, download it, and order printed scripts at the terms price. It cannot invite a crew member, link a guardian, or block a minor from the cast yet.
 
 ## Already shipped, outside the phases
 
@@ -54,7 +54,7 @@ Status is `Not started`, `In progress`, or `Done`. The current phase is the lowe
 | --- | --- | --- | --- |
 | 16 | [Catalog and terms](16-catalog-and-terms.md) | Done | The owner and the project manager confirm beta terms on a frozen version. The beta price is stored as free. After the show is marked public, the catalog lists it with the premise, price, and restrictions, and a project left non-public is absent. The show page has no license control. |
 | 17 | [Producer license](17-producer-license.md) | Done | A signed-in member names a company and accepts public beta terms. The company can read the copied character name, and a person outside that company cannot open the script. |
-| 18 | [Script delivery](18-script-delivery.md) | Not started | |
+| 18 | [Script delivery](18-script-delivery.md) | Done | A company member can open one scene, read the interpolated line and the production notes, and download that scene. The owner can place a script order stored at the terms price. |
 | 19 | [People and minors](19-production-people-and-minors.md) | Not started | |
 | 20 | [Auditions](20-auditions.md) | Not started | |
 | 21 | [Schedule](21-schedule.md) | Not started | |

@@ -127,6 +127,7 @@ function api(listed: ListedShow = show()) {
     betas: { status: async () => null } as never,
     catalogs: { listCatalog: async () => [] } as never,
     licenses: createLicenseService(repository, async () => undefined, async () => false),
+    deliveries: { readScene: async () => null } as never,
   });
   return { app, copied, licenses };
 }

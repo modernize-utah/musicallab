@@ -18,11 +18,13 @@ import { registerDemoRoutes } from "@/server/api/demo-routes";
 import { registerBetaRoutes } from "@/server/api/beta-routes";
 import { registerCatalogRoutes, registerPublicCatalogRoutes } from "@/server/api/catalog-routes";
 import { registerLicenseRoutes } from "@/server/api/license-routes";
+import { registerDeliveryRoutes } from "@/server/api/delivery-routes";
 import { registerVettingRoutes } from "@/server/api/vetting-routes";
 import type { DemoService } from "@/server/demo/demo-package-service";
 import type { BetaService } from "@/server/beta/beta-package-service";
 import type { CatalogService } from "@/server/catalog/catalog-service";
 import type { LicenseService } from "@/server/license/license-service";
+import type { ScriptDeliveryService } from "@/server/productions/script-delivery-service";
 import type { VettingService } from "@/server/vetting/vetting-service";
 import type { PlanService } from "@/server/planning/plan-service";
 import type { CampaignService } from "@/server/planning/campaign-service";
@@ -117,6 +119,7 @@ export function createApi(deps: {
   betas: BetaService;
   catalogs: CatalogService;
   licenses: LicenseService;
+  deliveries: ScriptDeliveryService;
 }) {
   const app = new Hono<ApiEnv>().basePath("/api/v1");
 
@@ -610,6 +613,7 @@ export function createApi(deps: {
   registerBetaRoutes(app, deps.betas);
   registerCatalogRoutes(app, deps.catalogs);
   registerLicenseRoutes(app, deps.licenses);
+  registerDeliveryRoutes(app, deps.deliveries);
 
   return app;
 }

@@ -88,6 +88,7 @@ function app() {
       betas: { status: async () => null } as never,
       catalogs: { listCatalog: async () => [] } as never,
       licenses: { accept: async () => null } as never,
+      deliveries: { readScene: async () => null } as never,
     }),
   };
 }

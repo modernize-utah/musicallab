@@ -21,6 +21,7 @@ import type { DemoService } from "@/server/demo/demo-package-service";
 import type { BetaService } from "@/server/beta/beta-package-service";
 import type { CatalogService } from "@/server/catalog/catalog-service";
 import type { LicenseService } from "@/server/license/license-service";
+import type { ScriptDeliveryService } from "@/server/productions/script-delivery-service";
 import type { VettingService } from "@/server/vetting/vetting-service";
 import type { ProjectService } from "@/server/projects/project-service";
 
@@ -53,6 +54,7 @@ export function createNotesServer(
   betas: BetaService,
   catalogs: CatalogService,
   licenses: LicenseService,
+  deliveries: ScriptDeliveryService,
 ) {
   const server = new McpServer({
     name: "web-app-template",
@@ -945,6 +947,37 @@ export function createNotesServer(
     async ({ slug, companyName }) => {
       const license = await licenses.accept(actor, { slug, companyName });
       return { content: [{ type: "text", text: JSON.stringify({ license }) }] };
+    },
+  );
+
+  server.registerTool(
+    "production_read_scene",
+    {
+      title: "Read one licensed scene",
+      description: "Read one copied scene with interpolated names. Takes a license id and a scene id, and no tenant id.",
+      inputSchema: z.object({ licenseId: z.string(), sceneId: z.string() }),
+    },
+    async ({ licenseId, sceneId }) => {
+      const scene = await deliveries.readScene(actor, licenseId, sceneId);
+      return { content: [{ type: "text", text: JSON.stringify({ scene }) }] };
+    },
+  );
+
+  server.registerTool(
+    "production_order_scripts",
+    {
+      title: "Order physical scripts",
+      description: "Order printed scripts for a licensed production. The price comes from the terms. Takes no tenant id.",
+      inputSchema: z.object({
+        licenseId: z.string(),
+        quantity: z.number(),
+        recipientName: z.string(),
+        address: z.string(),
+      }),
+    },
+    async ({ licenseId, quantity, recipientName, address }) => {
+      const order = await deliveries.orderScripts(actor, licenseId, { quantity, recipientName, address });
+      return { content: [{ type: "text", text: JSON.stringify({ order }) }] };
     },
   );
 

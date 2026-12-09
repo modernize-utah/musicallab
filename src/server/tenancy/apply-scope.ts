@@ -115,6 +115,7 @@ const TENANT_MODELS = new Set([
   "ProdSceneLocation",
   "ProdSongCharacter",
   "ProdSongEnsemble",
+  "ProdScriptOrder",
 ]);
 
 const PUBLIC_BRAND_SELECT = {

@@ -91,6 +91,7 @@ function api() {
     betas: createBetaPackageService(repository, gate, async (userId) => roles.get(userId) ?? [], async () => undefined),
     catalogs: { listCatalog: async () => [] } as never,
     licenses: { accept: async () => null } as never,
+    deliveries: { readScene: async () => null } as never,
   });
   return { app, state };
 }

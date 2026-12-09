@@ -132,6 +132,7 @@ function appFor(store: Map<string, Note[]>) {
     betas: { status: async () => null } as never,
     catalogs: { listCatalog: async () => [] } as never,
     licenses: { accept: async () => null } as never,
+    deliveries: { readScene: async () => null } as never,
     authenticate: async (request) => {
       const key = request.headers.get("x-api-key");
       const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");

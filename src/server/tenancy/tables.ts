@@ -91,6 +91,7 @@ export const TENANT_TABLES = [
   "prod_scene_locations",
   "prod_song_characters",
   "prod_song_ensembles",
+  "prod_script_orders",
 ] as const;
 
 export const USER_TABLES = ["user_profiles", "guardian_links"] as const;

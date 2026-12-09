@@ -194,6 +194,7 @@ model Tenant {
   prodSceneLocations     ProdSceneLocation[]
   prodSongCharacters     ProdSongCharacter[]
   prodSongEnsembles      ProdSongEnsemble[]
+  prodScriptOrders       ProdScriptOrder[]
 
   @@map("tenants")
 }
@@ -1041,6 +1042,7 @@ model LabLicense {
   sceneLocations   ProdSceneLocation[]
   songCharacters   ProdSongCharacter[]
   songEnsembles    ProdSongEnsemble[]
+  scriptOrders     ProdScriptOrder[]
 
   @@index([tenantId])
   @@index([producerTenantId])
@@ -1287,6 +1289,26 @@ model ProdSongEnsemble {
   @@index([tenantId])
   @@index([licenseId])
   @@map("prod_song_ensembles")
+}
+
+model ProdScriptOrder {
+  id             String     @id
+  tenantId       String     @map("tenant_id")
+  licenseId      String     @map("license_id")
+  quantity       Int
+  unitPriceCents Int        @map("unit_price_cents")
+  recipientName  String     @map("recipient_name")
+  address        String     @db.Text
+  status         String
+  vendor         String?
+  createdBy      String     @map("created_by")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  tenant         Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license        LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_script_orders")
 }
 
 model LabBetaPackage {

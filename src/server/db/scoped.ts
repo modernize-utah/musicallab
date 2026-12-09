@@ -140,6 +140,7 @@ export type ScopedClient = {
   prodSceneLocation: ModelDelegate;
   prodSongCharacter: ModelDelegate;
   prodSongEnsemble: ModelDelegate;
+  prodScriptOrder: ModelDelegate;
   $queryRaw: <T = unknown>(query: TemplateStringsArray, ...values: unknown[]) => Promise<T>;
 };
 

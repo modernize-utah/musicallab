@@ -128,6 +128,9 @@ describe("applyScope", () => {
     const producerBeta = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabBetaPackage", "findMany", {});
     expect(producerBeta.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
     expect(JSON.stringify(producerBeta.where)).not.toContain("tenant_musical_lab");
+    const producerOrders = applyScope({ type: "tenant", tenantId: "tenant_school_a" }, "ProdScriptOrder", "findMany", {});
+    expect(producerOrders.where).toEqual({ AND: [{}, { tenantId: "tenant_school_a" }] });
+    expect(JSON.stringify(producerOrders.where)).not.toContain("tenant_school_b");
     const producerScenes = applyScope({ type: "tenant", tenantId: "tenant_school_a" }, "ProdScene", "findMany", {});
     expect(producerScenes.where).toEqual({ AND: [{}, { tenantId: "tenant_school_a" }] });
     expect(JSON.stringify(producerScenes.where)).not.toContain("tenant_school_b");

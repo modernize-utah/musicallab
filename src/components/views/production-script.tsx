@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { readJson } from "@/lib/api";
 
 type Script = {
   title: string;
   characters: Array<{ sourceId: string; name: string }>;
-  acts: Array<{ title: string; scenes: Array<{ title: string; lines: Array<{ rendered: string }> }> }>;
+  acts: Array<{ title: string; scenes: Array<{ id: string; title: string; lines: Array<{ rendered: string }> }> }>;
 };
 
 export function ProductionScript({ licenseId }: { licenseId: string }) {
@@ -32,8 +33,10 @@ export function ProductionScript({ licenseId }: { licenseId: string }) {
         <section key={act.title}>
           <h2>{act.title}</h2>
           {act.scenes.map((scene) => (
-            <div key={scene.title}>
-              <h3>{scene.title}</h3>
+            <div key={scene.id}>
+              <h3>
+                <Link href={`/app/productions/${licenseId}/scenes/${scene.id}`}>{scene.title}</Link>
+              </h3>
               {scene.lines.map((line, index) => (
                 <p key={`${scene.title}-${index}`}>{line.rendered}</p>
               ))}
