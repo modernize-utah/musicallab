@@ -13,7 +13,7 @@ This repository is a template, not a finished product. Copy it when a new app ne
 | Client UI state | Zustand |
 | External HTTP API | Hono, mounted at `/api/v1` |
 | Agent tools | MCP Streamable HTTP at `/mcp` |
-| Database | Neon Postgres through Prisma |
+| Database | Prisma Postgres through Prisma |
 | Files | Vercel Blob, private, prefixed by tenant |
 | UI | Tailwind CSS, shadcn/ui, Lucide |
 | Auth for people | Auth.js with Modernize Utah sign-in |
@@ -39,7 +39,7 @@ The browser does not call `/api/v1`. External clients do not use the session coo
 
 ## Where to read next
 
-- [setup.md](setup.md) — install, link Vercel, provision Neon, Resend, and Blob
+- [setup.md](setup.md) — install, link Vercel, connect Prisma Postgres, Resend, and Blob
 - [development-rules.md](development-rules.md) — TDD and the order of work
 - [layers.md](layers.md) — what each folder is allowed to do
 - [tenancy-and-security.md](tenancy-and-security.md) — tenant isolation

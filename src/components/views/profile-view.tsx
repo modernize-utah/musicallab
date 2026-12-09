@@ -65,6 +65,53 @@ export function ProfileView() {
       <Button type="submit">Save profile</Button>
       {save.isError ? <p role="alert">{save.error.message}</p> : null}
       {save.isSuccess ? <p>Saved.</p> : null}
+      <SkillFields />
     </form>
+  );
+}
+
+function SkillFields() {
+  const skills = useQuery({
+    queryKey: ["skills"],
+    queryFn: async () =>
+      readJson<{ profile: { skills: string[]; availability: string; hourlyRateCents: number | null } | null }>(await fetch("/api/bff/me/skills")),
+  });
+  const [draft, setDraft] = useState<{ skills: string; availability: string; hourlyRate: string } | null>(null);
+  const loaded = skills.data?.profile;
+  const current = draft ?? {
+    skills: loaded?.skills.join(", ") ?? "",
+    availability: loaded?.availability ?? "",
+    hourlyRate: loaded?.hourlyRateCents === null || loaded?.hourlyRateCents === undefined ? "" : String(loaded.hourlyRateCents),
+  };
+  const save = useMutation({
+    mutationFn: async () =>
+      readJson(
+        await fetch("/api/bff/me/skills", {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            skills: current.skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+            availability: current.availability,
+            hourlyRateCents: current.hourlyRate.trim() ? Number(current.hourlyRate) : null,
+          }),
+        }),
+      ),
+  });
+  if (skills.isPending) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <Label htmlFor="skills">Skills</Label>
+      <Input id="skills" value={current.skills} onChange={(event) => setDraft({ ...current, skills: event.target.value })} />
+      <Label htmlFor="availability">Availability</Label>
+      <Input id="availability" value={current.availability} onChange={(event) => setDraft({ ...current, availability: event.target.value })} />
+      <Label htmlFor="hourly-rate">Hourly rate</Label>
+      <Input id="hourly-rate" value={current.hourlyRate} onChange={(event) => setDraft({ ...current, hourlyRate: event.target.value })} />
+      <Button type="button" onClick={() => save.mutate()}>
+        Save skills
+      </Button>
+      {save.isError ? <p role="alert">{save.error.message}</p> : null}
+    </div>
   );
 }

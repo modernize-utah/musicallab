@@ -68,6 +68,79 @@ export type ScopedClient = {
   proposalAvailability: ModelDelegate;
   projectMessage: ModelDelegate;
   messageRecipient: ModelDelegate;
+  pitch: ModelDelegate;
+  pitchMaterial: ModelDelegate;
+  pitchRating: ModelDelegate;
+  staffDecision: ModelDelegate;
+  staffDecisionEvent: ModelDelegate;
+  labProject: ModelDelegate;
+  labProjectRole: ModelDelegate;
+  labProjectInvite: ModelDelegate;
+  labCredit: ModelDelegate;
+  labCharacter: ModelDelegate;
+  labEnsemble: ModelDelegate;
+  labLocation: ModelDelegate;
+  labAct: ModelDelegate;
+  labScene: ModelDelegate;
+  labContent: ModelDelegate;
+  labSceneLocation: ModelDelegate;
+  labSceneCharacter: ModelDelegate;
+  labSceneEnsemble: ModelDelegate;
+  labSong: ModelDelegate;
+  labSongCharacter: ModelDelegate;
+  labSongEnsemble: ModelDelegate;
+  labNote: ModelDelegate;
+  labAsset: ModelDelegate;
+  labProjectVersion: ModelDelegate;
+  labSceneRevision: ModelDelegate;
+  labSongRevision: ModelDelegate;
+  labSnapAct: ModelDelegate;
+  labSnapScene: ModelDelegate;
+  labSnapContent: ModelDelegate;
+  labSnapSong: ModelDelegate;
+  labSnapCharacter: ModelDelegate;
+  labSnapEnsemble: ModelDelegate;
+  labSnapLocation: ModelDelegate;
+  labSnapCredit: ModelDelegate;
+  labSnapNote: ModelDelegate;
+  labSnapAsset: ModelDelegate;
+  labSnapSceneCharacter: ModelDelegate;
+  labSnapSceneEnsemble: ModelDelegate;
+  labSnapSceneLocation: ModelDelegate;
+  labSnapSongCharacter: ModelDelegate;
+  labSnapSongEnsemble: ModelDelegate;
+  labSkillProfile: ModelDelegate;
+  labPlan: ModelDelegate;
+  labNeed: ModelDelegate;
+  labMilestone: ModelDelegate;
+  labCampaign: ModelDelegate;
+  labPackage: ModelDelegate;
+  labPackagePerk: ModelDelegate;
+  labContribution: ModelDelegate;
+  labDemoPackage: ModelDelegate;
+  labBetaPackage: ModelDelegate;
+  labTerms: ModelDelegate;
+  labVettingRound: ModelDelegate;
+  labVettingRule: ModelDelegate;
+  labVettingReview: ModelDelegate;
+  labVettingApproval: ModelDelegate;
+  labLicense: ModelDelegate;
+  prodAct: ModelDelegate;
+  prodScene: ModelDelegate;
+  prodContent: ModelDelegate;
+  prodSong: ModelDelegate;
+  prodCharacter: ModelDelegate;
+  prodEnsemble: ModelDelegate;
+  prodLocation: ModelDelegate;
+  prodCredit: ModelDelegate;
+  prodNote: ModelDelegate;
+  prodAsset: ModelDelegate;
+  prodSceneCharacter: ModelDelegate;
+  prodSceneEnsemble: ModelDelegate;
+  prodSceneLocation: ModelDelegate;
+  prodSongCharacter: ModelDelegate;
+  prodSongEnsemble: ModelDelegate;
+  $queryRaw: <T = unknown>(query: TemplateStringsArray, ...values: unknown[]) => Promise<T>;
 };
 
 type ModelDelegate = {
@@ -119,6 +192,18 @@ async function applySessionSettings(tx: ScopedClient, mode: ScopeMode) {
     await tx.$executeRaw`SELECT set_config('app.public_platform', ${"1"}, true)`;
     return;
   }
+  if (mode.type === "public-pitch") {
+    await tx.$executeRaw`SELECT set_config('app.public_pitch', ${"1"}, true)`;
+    return;
+  }
+  if (mode.type === "public-campaign") {
+    await tx.$executeRaw`SELECT set_config('app.public_campaign', ${"1"}, true)`;
+    return;
+  }
+  if (mode.type === "public-catalog") {
+    await tx.$executeRaw`SELECT set_config('app.public_catalog', ${"1"}, true)`;
+    return;
+  }
   if (mode.type === "invite") {
     await tx.$executeRaw`SELECT set_config('app.invite_hash', ${mode.tokenHash}, true)`;
     return;
@@ -126,7 +211,11 @@ async function applySessionSettings(tx: ScopedClient, mode: ScopeMode) {
   await tx.$executeRaw`SELECT set_config('app.asset_id', ${mode.assetId}, true)`;
 }
 
-export async function withScope<T>(mode: ScopeMode, run: (db: ScopedClient) => Promise<T>): Promise<T> {
+export async function withScope<T>(
+  mode: ScopeMode,
+  run: (db: ScopedClient) => Promise<T>,
+  options?: { maxWait?: number; timeout?: number },
+): Promise<T> {
   const prisma = getPrisma().$extends({
     query: {
       $allModels: {
@@ -152,5 +241,5 @@ export async function withScope<T>(mode: ScopeMode, run: (db: ScopedClient) => P
     const db = tx as unknown as ScopedClient;
     await applySessionSettings(db, mode);
     return run(db);
-  });
+  }, options);
 }

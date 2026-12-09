@@ -8,10 +8,9 @@ From the team you chose in [setup.md](setup.md):
 
 ```bash
 vercel link --scope <team-slug> --yes
-vercel integration add neon --yes --no-claim
 ```
 
-Create a private Blob store in the project and connect it. Pull the variables locally with `vercel env pull .env.local --yes`. Production already receives them when the integrations are connected.
+The database is Prisma Postgres. Set `DATABASE_URL` to its connection string. Set `DATABASE_URL_UNPOOLED` when you have a direct connection string for migrations. Create a private Blob store in the project and connect it. Pull the variables locally with `vercel env pull .env.local --yes`. Production already receives the variables that are configured on the Vercel project.
 
 Set these yourself if the integration did not:
 

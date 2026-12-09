@@ -17,7 +17,20 @@ model User {
   sessions         Session[]
   profile          UserProfile?
   memberships      Membership[]
-  roleAssignments  RoleAssignment[]
+  pitches               Pitch[]
+  pitchRatings          PitchRating[]
+  staffDecisions        StaffDecision[]
+  staffDecisionEvents   StaffDecisionEvent[]
+  labProjectRoles       LabProjectRole[]
+  labCredits            LabCredit[]
+  labNotes              LabNote[]
+  labAssets             LabAsset[]
+  labProjectVersions    LabProjectVersion[]
+  labSkillProfile       LabSkillProfile?
+  labNeedsProvided      LabNeed[]          @relation("LabNeedProvider")
+  labContributions      LabContribution[]
+  labVettingReviews     LabVettingReview[]
+  roleAssignments       RoleAssignment[]
 
   @@map("users")
 }
@@ -92,6 +105,8 @@ model Tenant {
   name                   String
   description            String             @default("")
   kind                   String             @default("producer")
+  pitchMinRatings        Int                @default(100) @map("pitch_min_ratings")
+  pitchMinAverage        Int                @default(4) @map("pitch_min_average")
   brandPrimary           String             @default("#18181b") @map("brand_primary")
   brandPrimaryForeground String             @default("#fafafa") @map("brand_primary_foreground")
   logoUrl                String?            @map("logo_url")
@@ -106,6 +121,79 @@ model Tenant {
   roleAssignments        RoleAssignment[]
   invites                CommunityInvite[]
   projects               Project[]
+  pitches                Pitch[]
+  pitchMaterials         PitchMaterial[]
+  pitchRatings           PitchRating[]
+  staffDecisions         StaffDecision[]
+  staffDecisionEvents    StaffDecisionEvent[]
+  labProjects            LabProject[]
+  labProjectRoles        LabProjectRole[]
+  labProjectInvites      LabProjectInvite[]
+  labCredits             LabCredit[]
+  labCharacters          LabCharacter[]
+  labEnsembles           LabEnsemble[]
+  labLocations           LabLocation[]
+  labActs                LabAct[]
+  labScenes              LabScene[]
+  labContents            LabContent[]
+  labSceneLocations      LabSceneLocation[]
+  labSceneCharacters     LabSceneCharacter[]
+  labSceneEnsembles      LabSceneEnsemble[]
+  labSongs               LabSong[]
+  labSongCharacters      LabSongCharacter[]
+  labSongEnsembles       LabSongEnsemble[]
+  labNotes               LabNote[]
+  labAssets              LabAsset[]
+  labProjectVersions     LabProjectVersion[]
+  labSceneRevisions      LabSceneRevision[]
+  labSongRevisions       LabSongRevision[]
+  labSnapActs            LabSnapAct[]
+  labSnapScenes          LabSnapScene[]
+  labSnapContents        LabSnapContent[]
+  labSnapSongs           LabSnapSong[]
+  labSnapCharacters      LabSnapCharacter[]
+  labSnapEnsembles       LabSnapEnsemble[]
+  labSnapLocations       LabSnapLocation[]
+  labSnapCredits         LabSnapCredit[]
+  labSnapNotes           LabSnapNote[]
+  labSnapAssets          LabSnapAsset[]
+  labSnapSceneCharacters LabSnapSceneCharacter[]
+  labSnapSceneEnsembles  LabSnapSceneEnsemble[]
+  labSnapSceneLocations  LabSnapSceneLocation[]
+  labSnapSongCharacters  LabSnapSongCharacter[]
+  labSnapSongEnsembles   LabSnapSongEnsemble[]
+  labSkillProfiles       LabSkillProfile[]
+  labPlans               LabPlan[]
+  labNeeds               LabNeed[]
+  labMilestones          LabMilestone[]
+  labCampaigns           LabCampaign[]
+  labPackages            LabPackage[]
+  labPackagePerks        LabPackagePerk[]
+  labContributions       LabContribution[]
+  labDemoPackages        LabDemoPackage[]
+  labBetaPackages        LabBetaPackage[]
+  labTerms               LabTerms[]
+  labVettingRounds       LabVettingRound[]
+  labVettingRules        LabVettingRule[]
+  labVettingReviews      LabVettingReview[]
+  labVettingApprovals    LabVettingApproval[]
+  platformLicenses       LabLicense[]           @relation("PlatformLicenses")
+  producerLicenses       LabLicense[]           @relation("ProducerLicenses")
+  prodActs               ProdAct[]
+  prodScenes             ProdScene[]
+  prodContents           ProdContent[]
+  prodSongs              ProdSong[]
+  prodCharacters         ProdCharacter[]
+  prodEnsembles          ProdEnsemble[]
+  prodLocations          ProdLocation[]
+  prodCredits            ProdCredit[]
+  prodNotes              ProdNote[]
+  prodAssets             ProdAsset[]
+  prodSceneCharacters    ProdSceneCharacter[]
+  prodSceneEnsembles     ProdSceneEnsemble[]
+  prodSceneLocations     ProdSceneLocation[]
+  prodSongCharacters     ProdSongCharacter[]
+  prodSongEnsembles      ProdSongEnsemble[]
 
   @@map("tenants")
 }
@@ -391,6 +479,1368 @@ model ProjectMessage {
   @@index([tenantId])
   @@index([projectId])
   @@map("project_messages")
+}
+
+model Pitch {
+  id          String          @id
+  tenantId    String          @map("tenant_id")
+  ownerUserId String          @map("owner_user_id")
+  title       String
+  premise     String          @default("")
+  outline     String          @default("")
+  storyline   String          @default("")
+  slug        String?         @unique
+  status      String          @default("draft")
+  publishedAt DateTime?       @map("published_at")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner       User            @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  materials             PitchMaterial[]
+  ratings               PitchRating[]
+  staffDecision         StaffDecision?
+  staffDecisionEvents   StaffDecisionEvent[]
+  labProject            LabProject?
+
+  @@index([tenantId])
+  @@index([ownerUserId])
+  @@map("pitches")
+}
+
+model PitchMaterial {
+  id          String   @id
+  tenantId    String   @map("tenant_id")
+  pitchId     String   @map("pitch_id")
+  kind        String
+  title       String   @default("")
+  body        String   @default("") @db.Text
+  url         String   @default("")
+  pathname    String   @default("")
+  contentType String   @default("") @map("content_type")
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pitch       Pitch    @relation(fields: [pitchId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([pitchId, position])
+  @@map("pitch_materials")
+}
+
+model PitchRating {
+  id        String   @id
+  tenantId  String   @map("tenant_id")
+  pitchId   String   @map("pitch_id")
+  userId    String   @map("user_id")
+  score     Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pitch     Pitch    @relation(fields: [pitchId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pitchId, userId])
+  @@index([tenantId])
+  @@map("pitch_ratings")
+}
+
+model StaffDecision {
+  id           String   @id
+  tenantId     String   @map("tenant_id")
+  pitchId      String   @unique @map("pitch_id")
+  staffUserId  String   @map("staff_user_id")
+  score        Int
+  decision     String
+  tosCompliant Boolean  @map("tos_compliant")
+  comment      String   @default("") @db.Text
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pitch        Pitch    @relation(fields: [pitchId], references: [id], onDelete: Cascade)
+  staff        User     @relation(fields: [staffUserId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("staff_decisions")
+}
+
+model StaffDecisionEvent {
+  id           String   @id
+  tenantId     String   @map("tenant_id")
+  pitchId      String   @map("pitch_id")
+  staffUserId  String   @map("staff_user_id")
+  score        Int
+  decision     String
+  tosCompliant Boolean  @map("tos_compliant")
+  comment      String   @default("") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pitch        Pitch    @relation(fields: [pitchId], references: [id], onDelete: Cascade)
+  staff        User     @relation(fields: [staffUserId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([pitchId])
+  @@map("staff_decision_events")
+}
+
+enum LabProjectRoleName {
+  owner
+  project_manager
+  collaborator
+  voter
+  commenter
+  service_provider
+}
+
+enum LabInviteRole {
+  collaborator
+  voter
+  commenter
+}
+
+model LabProject {
+  id              String             @id
+  tenantId        String             @map("tenant_id")
+  pitchId         String             @unique @map("pitch_id")
+  title           String
+  slug            String             @unique
+  workflowPhase   String             @default("planning") @map("workflow_phase")
+  catalogStatus   String             @default("in_development") @map("catalog_status")
+  publicAvailable Boolean            @default(false) @map("public_available")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pitch           Pitch              @relation(fields: [pitchId], references: [id], onDelete: Cascade)
+  roles           LabProjectRole[]
+  invites         LabProjectInvite[]
+  credits         LabCredit[]
+  characters      LabCharacter[]
+  ensembles       LabEnsemble[]
+  locations       LabLocation[]
+  acts            LabAct[]
+  scenes          LabScene[]
+  contents        LabContent[]
+  songs           LabSong[]
+  notes           LabNote[]
+  assets          LabAsset[]
+  versions        LabProjectVersion[]
+  sceneRevisions  LabSceneRevision[]
+  songRevisions   LabSongRevision[]
+  plan            LabPlan?
+  needs           LabNeed[]
+  milestones      LabMilestone[]
+  campaign        LabCampaign?
+  demoPackage     LabDemoPackage?
+  betaPackage     LabBetaPackage?
+  terms           LabTerms[]
+  licenses        LabLicense[]
+  vettingRounds   LabVettingRound[]
+
+  @@index([tenantId])
+  @@map("lab_projects")
+}
+
+model LabProjectRole {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  projectId String     @map("project_id")
+  userId    String             @map("user_id")
+  role      LabProjectRoleName
+  createdAt DateTime           @default(now()) @map("created_at")
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId, role])
+  @@index([tenantId])
+  @@map("lab_project_roles")
+}
+
+model LabProjectInvite {
+  id         String     @id
+  tenantId   String     @map("tenant_id")
+  projectId  String     @map("project_id")
+  email      String
+  role       LabInviteRole
+  tokenHash  String         @unique @map("token_hash")
+  expiresAt  DateTime   @map("expires_at")
+  acceptedAt DateTime?  @map("accepted_at")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project    LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("lab_project_invites")
+}
+
+enum LabCreditKind {
+  book
+  lyrics
+  music
+  arrangement
+  other
+}
+
+model LabCredit {
+  id        String        @id
+  tenantId  String        @map("tenant_id")
+  projectId String        @map("project_id")
+  kind      LabCreditKind
+  name      String
+  userId    String?       @map("user_id")
+  detail    String        @default("") @db.Text
+  position  Int
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   LabProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([projectId, position])
+  @@map("lab_credits")
+}
+
+model LabCharacter {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  projectId   String     @map("project_id")
+  name        String
+  description String     @default("") @db.Text
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     LabProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sceneLinks  LabSceneCharacter[]
+  songLinks   LabSongCharacter[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("lab_characters")
+}
+
+model LabEnsemble {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  projectId   String     @map("project_id")
+  name        String
+  description String     @default("") @db.Text
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     LabProject         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sceneLinks  LabSceneEnsemble[]
+  songLinks   LabSongEnsemble[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("lab_ensembles")
+}
+
+model LabLocation {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  projectId   String     @map("project_id")
+  name        String
+  description String     @default("") @db.Text
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     LabProject         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sceneLinks  LabSceneLocation[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("lab_locations")
+}
+
+enum LabContentKind {
+  dialog
+  song
+}
+
+model LabAct {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  projectId String     @map("project_id")
+  title     String
+  position  Int
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scenes    LabScene[]
+
+  @@index([tenantId])
+  @@index([projectId, position])
+  @@map("lab_acts")
+}
+
+model LabScene {
+  id         String              @id
+  tenantId   String              @map("tenant_id")
+  projectId  String              @map("project_id")
+  actId      String              @map("act_id")
+  title      String
+  position   Int
+  createdAt  DateTime            @default(now()) @map("created_at")
+  updatedAt  DateTime            @updatedAt @map("updated_at")
+  tenant     Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project    LabProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  act        LabAct              @relation(fields: [actId], references: [id], onDelete: Cascade)
+  contents   LabContent[]
+  locations  LabSceneLocation[]
+  characters LabSceneCharacter[]
+  ensembles  LabSceneEnsemble[]
+  songs      LabSong[]
+  revisions  LabSceneRevision[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([actId, position])
+  @@map("lab_scenes")
+}
+
+model LabContent {
+  id        String         @id
+  tenantId  String         @map("tenant_id")
+  projectId String         @map("project_id")
+  sceneId   String         @map("scene_id")
+  kind      LabContentKind
+  body      String         @default("") @db.Text
+  position  Int
+  songId    String?        @unique @map("song_id")
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   LabProject     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scene     LabScene       @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  song      LabSong?       @relation(fields: [songId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([sceneId, position])
+  @@map("lab_contents")
+}
+
+model LabSceneLocation {
+  id         String      @id
+  tenantId   String      @map("tenant_id")
+  projectId  String      @map("project_id")
+  sceneId    String      @map("scene_id")
+  locationId String      @map("location_id")
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  scene      LabScene    @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  location   LabLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([sceneId, locationId])
+  @@index([tenantId])
+  @@map("lab_scene_locations")
+}
+
+model LabSceneCharacter {
+  id          String       @id
+  tenantId    String       @map("tenant_id")
+  projectId   String       @map("project_id")
+  sceneId     String       @map("scene_id")
+  characterId String       @map("character_id")
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  scene       LabScene     @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  character   LabCharacter @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([sceneId, characterId])
+  @@index([tenantId])
+  @@map("lab_scene_characters")
+}
+
+model LabSceneEnsemble {
+  id         String      @id
+  tenantId   String      @map("tenant_id")
+  projectId  String      @map("project_id")
+  sceneId    String      @map("scene_id")
+  ensembleId String      @map("ensemble_id")
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  scene      LabScene    @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  ensemble   LabEnsemble @relation(fields: [ensembleId], references: [id], onDelete: Cascade)
+
+  @@unique([sceneId, ensembleId])
+  @@index([tenantId])
+  @@map("lab_scene_ensembles")
+}
+
+model LabSong {
+  id          String             @id
+  tenantId    String             @map("tenant_id")
+  projectId   String             @map("project_id")
+  sceneId     String             @map("scene_id")
+  title       String
+  description String             @default("") @db.Text
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     LabProject         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scene       LabScene           @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  contents    LabContent[]
+  characters  LabSongCharacter[]
+  ensembles   LabSongEnsemble[]
+  revisions   LabSongRevision[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([sceneId])
+  @@map("lab_songs")
+}
+
+model LabSongCharacter {
+  id          String       @id
+  tenantId    String       @map("tenant_id")
+  projectId   String       @map("project_id")
+  songId      String       @map("song_id")
+  characterId String       @map("character_id")
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  song        LabSong      @relation(fields: [songId], references: [id], onDelete: Cascade)
+  character   LabCharacter @relation(fields: [characterId], references: [id], onDelete: Restrict)
+
+  @@unique([songId, characterId])
+  @@index([tenantId])
+  @@map("lab_song_characters")
+}
+
+model LabSongEnsemble {
+  id         String      @id
+  tenantId   String      @map("tenant_id")
+  projectId  String      @map("project_id")
+  songId     String      @map("song_id")
+  ensembleId String      @map("ensemble_id")
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  song       LabSong     @relation(fields: [songId], references: [id], onDelete: Cascade)
+  ensemble   LabEnsemble @relation(fields: [ensembleId], references: [id], onDelete: Restrict)
+
+  @@unique([songId, ensembleId])
+  @@index([tenantId])
+  @@map("lab_song_ensembles")
+}
+
+enum LabNoteTarget {
+  act
+  scene
+  content
+  character
+  ensemble
+  song
+}
+
+enum LabAssetAuthorship {
+  human
+  ai_demo
+}
+
+model LabNote {
+  id           String         @id
+  tenantId     String         @map("tenant_id")
+  projectId    String         @map("project_id")
+  targetType   LabNoteTarget  @map("target_type")
+  targetId     String         @map("target_id")
+  body         String         @db.Text
+  authorUserId String         @map("author_user_id")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  tenant       Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project      LabProject     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author       User           @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([projectId, targetType, targetId])
+  @@map("lab_notes")
+}
+
+model LabAsset {
+  id           String              @id
+  tenantId     String              @map("tenant_id")
+  projectId    String              @map("project_id")
+  label        String
+  tags         String[]            @default([])
+  pathname     String
+  contentType  String              @map("content_type")
+  size         Int
+  authorship   LabAssetAuthorship
+  uploadedBy   String              @map("uploaded_by")
+  slot         String?
+  songId       String?             @map("song_id")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  tenant       Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project      LabProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploader     User                @relation(fields: [uploadedBy], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([songId])
+  @@map("lab_assets")
+}
+
+model LabDemoPackage {
+  id            String     @id
+  tenantId      String     @map("tenant_id")
+  projectId     String     @unique @map("project_id")
+  ownerAccepted Boolean    @default(false) @map("owner_accepted")
+  pmAccepted    Boolean    @default(false) @map("pm_accepted")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project       LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("lab_demo_packages")
+}
+
+model LabTerms {
+  id                String            @id
+  tenantId          String            @map("tenant_id")
+  projectId         String            @map("project_id")
+  versionId         String            @unique @map("version_id")
+  kind              String
+  licensePriceCents Int               @map("license_price_cents")
+  restrictions      String            @default("") @db.Text
+  minProductions    Int?              @map("min_productions")
+  maxProductions    Int?              @map("max_productions")
+  ownerConfirmed    Boolean           @default(false) @map("owner_confirmed")
+  pmConfirmed       Boolean           @default(false) @map("pm_confirmed")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  tenant            Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project           LabProject        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version           LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  licenses          LabLicense[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("lab_terms")
+}
+
+model LabLicense {
+  id               String            @id
+  tenantId         String            @map("tenant_id")
+  producerTenantId String            @map("producer_tenant_id")
+  projectId        String            @map("project_id")
+  versionId        String            @map("version_id")
+  termsId          String            @map("terms_id")
+  acceptedBy       String            @map("accepted_by")
+  amountCents      Int               @map("amount_cents")
+  status           String
+  createdAt        DateTime          @default(now()) @map("created_at")
+  tenant           Tenant            @relation("PlatformLicenses", fields: [tenantId], references: [id], onDelete: Cascade)
+  producer         Tenant            @relation("ProducerLicenses", fields: [producerTenantId], references: [id], onDelete: Cascade)
+  project          LabProject        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version          LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  terms            LabTerms          @relation(fields: [termsId], references: [id], onDelete: Cascade)
+  acts             ProdAct[]
+  scenes           ProdScene[]
+  contents         ProdContent[]
+  songs            ProdSong[]
+  characters       ProdCharacter[]
+  ensembles        ProdEnsemble[]
+  locations        ProdLocation[]
+  credits          ProdCredit[]
+  notes            ProdNote[]
+  assets           ProdAsset[]
+  sceneCharacters  ProdSceneCharacter[]
+  sceneEnsembles   ProdSceneEnsemble[]
+  sceneLocations   ProdSceneLocation[]
+  songCharacters   ProdSongCharacter[]
+  songEnsembles    ProdSongEnsemble[]
+
+  @@index([tenantId])
+  @@index([producerTenantId])
+  @@index([versionId])
+  @@map("lab_licenses")
+}
+
+model ProdAct {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  licenseId String     @map("license_id")
+  sourceId  String     @map("source_id")
+  title     String
+  position  Int
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license   LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_acts")
+}
+
+model ProdScene {
+  id         String     @id
+  tenantId   String     @map("tenant_id")
+  licenseId  String     @map("license_id")
+  sourceId   String     @map("source_id")
+  actSourceId String    @map("act_source_id")
+  title      String
+  position   Int
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license    LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_scenes")
+}
+
+model ProdContent {
+  id            String     @id
+  tenantId      String     @map("tenant_id")
+  licenseId     String     @map("license_id")
+  sourceId      String     @map("source_id")
+  sceneSourceId String     @map("scene_source_id")
+  kind          String
+  body          String     @default("") @db.Text
+  position      Int
+  songSourceId  String?    @map("song_source_id")
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license       LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_contents")
+}
+
+model ProdSong {
+  id            String     @id
+  tenantId      String     @map("tenant_id")
+  licenseId     String     @map("license_id")
+  sourceId      String     @map("source_id")
+  sceneSourceId String     @map("scene_source_id")
+  title         String
+  description   String     @default("") @db.Text
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license       LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_songs")
+}
+
+model ProdCharacter {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  name        String
+  description String     @default("") @db.Text
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_characters")
+}
+
+model ProdEnsemble {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  name        String
+  description String     @default("") @db.Text
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_ensembles")
+}
+
+model ProdLocation {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  name        String
+  description String     @default("") @db.Text
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_locations")
+}
+
+model ProdCredit {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  licenseId String     @map("license_id")
+  sourceId  String     @map("source_id")
+  kind      String
+  name      String
+  userId    String?    @map("user_id")
+  detail    String     @default("") @db.Text
+  position  Int
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license   LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_credits")
+}
+
+model ProdNote {
+  id           String     @id
+  tenantId     String     @map("tenant_id")
+  licenseId    String     @map("license_id")
+  sourceId     String     @map("source_id")
+  targetType   String     @map("target_type")
+  targetId     String     @map("target_id")
+  body         String     @db.Text
+  authorUserId String     @map("author_user_id")
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license      LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_notes")
+}
+
+model ProdAsset {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  label       String
+  tags        String[]   @default([])
+  pathname    String
+  contentType String     @map("content_type")
+  size        Int
+  authorship  String
+  uploadedBy  String     @map("uploaded_by")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@index([pathname])
+  @@map("prod_assets")
+}
+
+model ProdSceneCharacter {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  sceneSourceId String   @map("scene_source_id")
+  characterSourceId String @map("character_source_id")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_scene_characters")
+}
+
+model ProdSceneEnsemble {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  sceneSourceId String   @map("scene_source_id")
+  ensembleSourceId String @map("ensemble_source_id")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_scene_ensembles")
+}
+
+model ProdSceneLocation {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  sceneSourceId String   @map("scene_source_id")
+  locationSourceId String @map("location_source_id")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_scene_locations")
+}
+
+model ProdSongCharacter {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  songSourceId String    @map("song_source_id")
+  characterSourceId String @map("character_source_id")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_song_characters")
+}
+
+model ProdSongEnsemble {
+  id          String     @id
+  tenantId    String     @map("tenant_id")
+  licenseId   String     @map("license_id")
+  sourceId    String     @map("source_id")
+  songSourceId String    @map("song_source_id")
+  ensembleSourceId String @map("ensemble_source_id")
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license     LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_song_ensembles")
+}
+
+model LabBetaPackage {
+  id            String     @id
+  tenantId      String     @map("tenant_id")
+  projectId     String     @unique @map("project_id")
+  ownerAccepted Boolean    @default(false) @map("owner_accepted")
+  pmAccepted    Boolean    @default(false) @map("pm_accepted")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project       LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("lab_beta_packages")
+}
+
+model LabVettingRound {
+  id        String                 @id
+  tenantId  String                 @map("tenant_id")
+  projectId String                 @map("project_id")
+  versionId String?                @map("version_id")
+  audience  String
+  status    String                 @default("open")
+  createdAt DateTime               @default(now()) @map("created_at")
+  tenant    Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   LabProject             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version   LabProjectVersion?     @relation(fields: [versionId], references: [id], onDelete: SetNull)
+  rules     LabVettingRule[]
+  reviews   LabVettingReview[]
+  approvals LabVettingApproval[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("lab_vetting_rounds")
+}
+
+model LabVettingRule {
+  id             String           @id
+  tenantId       String           @map("tenant_id")
+  roundId        String           @map("round_id")
+  targetType     String           @map("target_type")
+  songId         String?          @map("song_id")
+  minReviews     Int              @map("min_reviews")
+  minScore       Int?             @map("min_score")
+  requireComment Boolean          @map("require_comment")
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  round          LabVettingRound  @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([roundId])
+  @@map("lab_vetting_rules")
+}
+
+model LabVettingReview {
+  id         String          @id
+  tenantId   String          @map("tenant_id")
+  roundId    String          @map("round_id")
+  targetType String          @map("target_type")
+  songId     String?         @map("song_id")
+  userId     String          @map("user_id")
+  score      Int?
+  body       String          @default("")
+  createdAt  DateTime        @default(now()) @map("created_at")
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  round      LabVettingRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([roundId])
+  @@map("lab_vetting_reviews")
+}
+
+model LabVettingApproval {
+  id            String          @id
+  tenantId      String          @map("tenant_id")
+  roundId       String          @map("round_id")
+  targetType    String          @map("target_type")
+  songId        String?         @map("song_id")
+  ownerApproved Boolean         @default(false) @map("owner_approved")
+  pmApproved    Boolean         @default(false) @map("pm_approved")
+  tenant        Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  round         LabVettingRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([roundId])
+  @@map("lab_vetting_approvals")
+}
+
+model LabProjectVersion {
+  id               String   @id
+  tenantId         String   @map("tenant_id")
+  projectId        String   @map("project_id")
+  number           Int
+  label            String   @default("")
+  createdBy        String   @map("created_by")
+  sceneRevisionIds String[] @default([]) @map("scene_revision_ids")
+  songRevisionIds  String[] @default([]) @map("song_revision_ids")
+  createdAt        DateTime @default(now()) @map("created_at")
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project          LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author           User     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  acts             LabSnapAct[]
+  scenes           LabSnapScene[]
+  contents         LabSnapContent[]
+  songs            LabSnapSong[]
+  characters       LabSnapCharacter[]
+  ensembles        LabSnapEnsemble[]
+  locations        LabSnapLocation[]
+  credits          LabSnapCredit[]
+  notes            LabSnapNote[]
+  assets           LabSnapAsset[]
+  sceneCharacters  LabSnapSceneCharacter[]
+  sceneEnsembles   LabSnapSceneEnsemble[]
+  sceneLocations   LabSnapSceneLocation[]
+  songCharacters   LabSnapSongCharacter[]
+  songEnsembles    LabSnapSongEnsemble[]
+  vettingRounds    LabVettingRound[]
+  terms            LabTerms?
+  licenses         LabLicense[]
+
+  @@unique([projectId, number])
+  @@index([tenantId])
+  @@map("lab_project_versions")
+}
+
+model LabSceneRevision {
+  id          String   @id
+  tenantId    String   @map("tenant_id")
+  projectId   String   @map("project_id")
+  sceneId     String   @map("scene_id")
+  number      Int
+  title       String
+  contentJson Json     @map("content_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scene       LabScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  @@unique([sceneId, number])
+  @@index([tenantId])
+  @@map("lab_scene_revisions")
+}
+
+model LabSongRevision {
+  id          String   @id
+  tenantId    String   @map("tenant_id")
+  projectId   String   @map("project_id")
+  songId      String   @map("song_id")
+  number      Int
+  title       String
+  description String   @default("") @db.Text
+  singerJson  Json     @map("singer_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  song        LabSong  @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@unique([songId, number])
+  @@index([tenantId])
+  @@map("lab_song_revisions")
+}
+
+model LabSnapAct {
+  id          String            @id
+  tenantId    String            @map("tenant_id")
+  projectId   String            @map("project_id")
+  versionId   String            @map("version_id")
+  sourceActId String            @map("source_act_id")
+  title       String
+  position    Int
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version     LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_acts")
+}
+
+model LabSnapScene {
+  id            String            @id
+  tenantId      String            @map("tenant_id")
+  projectId     String            @map("project_id")
+  versionId     String            @map("version_id")
+  sourceSceneId String            @map("source_scene_id")
+  sourceActId   String            @map("source_act_id")
+  title         String
+  position      Int
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version       LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_scenes")
+}
+
+model LabSnapContent {
+  id              String            @id
+  tenantId        String            @map("tenant_id")
+  projectId       String            @map("project_id")
+  versionId       String            @map("version_id")
+  sourceContentId String            @map("source_content_id")
+  sourceSceneId   String            @map("source_scene_id")
+  kind            LabContentKind
+  body            String            @default("") @db.Text
+  position        Int
+  sourceSongId    String?           @map("source_song_id")
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version         LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_contents")
+}
+
+model LabSnapSong {
+  id            String            @id
+  tenantId      String            @map("tenant_id")
+  projectId     String            @map("project_id")
+  versionId     String            @map("version_id")
+  sourceSongId  String            @map("source_song_id")
+  sourceSceneId String            @map("source_scene_id")
+  title         String
+  description   String            @default("") @db.Text
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version       LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_songs")
+}
+
+model LabSnapCharacter {
+  id                String            @id
+  tenantId          String            @map("tenant_id")
+  projectId         String            @map("project_id")
+  versionId         String            @map("version_id")
+  sourceCharacterId String            @map("source_character_id")
+  name              String
+  description       String            @default("") @db.Text
+  tenant            Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version           LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_characters")
+}
+
+model LabSnapEnsemble {
+  id               String            @id
+  tenantId         String            @map("tenant_id")
+  projectId        String            @map("project_id")
+  versionId        String            @map("version_id")
+  sourceEnsembleId String            @map("source_ensemble_id")
+  name             String
+  description      String            @default("") @db.Text
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version          LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_ensembles")
+}
+
+model LabSnapLocation {
+  id               String            @id
+  tenantId         String            @map("tenant_id")
+  projectId        String            @map("project_id")
+  versionId        String            @map("version_id")
+  sourceLocationId String            @map("source_location_id")
+  name             String
+  description      String            @default("") @db.Text
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version          LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_locations")
+}
+
+model LabSnapCredit {
+  id             String            @id
+  tenantId       String            @map("tenant_id")
+  projectId      String            @map("project_id")
+  versionId      String            @map("version_id")
+  sourceCreditId String            @map("source_credit_id")
+  kind           LabCreditKind
+  name           String
+  userId         String?           @map("user_id")
+  detail         String            @default("") @db.Text
+  position       Int
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version        LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_credits")
+}
+
+model LabSnapNote {
+  id           String            @id
+  tenantId     String            @map("tenant_id")
+  projectId    String            @map("project_id")
+  versionId    String            @map("version_id")
+  sourceNoteId String            @map("source_note_id")
+  targetType   LabNoteTarget     @map("target_type")
+  targetId     String            @map("target_id")
+  body         String            @db.Text
+  authorUserId String            @map("author_user_id")
+  tenant       Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version      LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_notes")
+}
+
+model LabSnapAsset {
+  id            String             @id
+  tenantId      String             @map("tenant_id")
+  projectId     String             @map("project_id")
+  versionId     String             @map("version_id")
+  sourceAssetId String             @map("source_asset_id")
+  label         String
+  tags          String[]           @default([])
+  pathname      String
+  contentType   String             @map("content_type")
+  size          Int
+  authorship    LabAssetAuthorship
+  uploadedBy    String             @map("uploaded_by")
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version       LabProjectVersion  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@index([pathname])
+  @@map("lab_snap_assets")
+}
+
+model LabSnapSceneCharacter {
+  id                String            @id
+  tenantId          String            @map("tenant_id")
+  projectId         String            @map("project_id")
+  versionId         String            @map("version_id")
+  sourceId          String            @map("source_id")
+  sourceSceneId     String            @map("source_scene_id")
+  sourceCharacterId String            @map("source_character_id")
+  tenant            Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version           LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_scene_characters")
+}
+
+model LabSnapSceneEnsemble {
+  id               String            @id
+  tenantId         String            @map("tenant_id")
+  projectId        String            @map("project_id")
+  versionId        String            @map("version_id")
+  sourceId         String            @map("source_id")
+  sourceSceneId    String            @map("source_scene_id")
+  sourceEnsembleId String            @map("source_ensemble_id")
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version          LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_scene_ensembles")
+}
+
+model LabSnapSceneLocation {
+  id               String            @id
+  tenantId         String            @map("tenant_id")
+  projectId        String            @map("project_id")
+  versionId        String            @map("version_id")
+  sourceId         String            @map("source_id")
+  sourceSceneId    String            @map("source_scene_id")
+  sourceLocationId String            @map("source_location_id")
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version          LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_scene_locations")
+}
+
+model LabSnapSongCharacter {
+  id                String            @id
+  tenantId          String            @map("tenant_id")
+  projectId         String            @map("project_id")
+  versionId         String            @map("version_id")
+  sourceId          String            @map("source_id")
+  sourceSongId      String            @map("source_song_id")
+  sourceCharacterId String            @map("source_character_id")
+  tenant            Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version           LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_song_characters")
+}
+
+model LabSnapSongEnsemble {
+  id               String            @id
+  tenantId         String            @map("tenant_id")
+  projectId        String            @map("project_id")
+  versionId        String            @map("version_id")
+  sourceId         String            @map("source_id")
+  sourceSongId     String            @map("source_song_id")
+  sourceEnsembleId String            @map("source_ensemble_id")
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version          LabProjectVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId])
+  @@map("lab_snap_song_ensembles")
+}
+
+model LabSkillProfile {
+  userId          String @id @map("user_id")
+  tenantId        String @map("tenant_id")
+  skills          String[]
+  availability    String @default("")
+  hourlyRateCents Int?   @map("hourly_rate_cents")
+  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant          Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("lab_skill_profiles")
+}
+
+model LabPlan {
+  id            String     @id
+  tenantId      String     @map("tenant_id")
+  projectId     String     @unique @map("project_id")
+  summary       String     @default("")
+  cashGoalCents Int        @default(0) @map("cash_goal_cents")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project       LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("lab_plans")
+}
+
+model LabNeed {
+  id             String     @id
+  tenantId       String     @map("tenant_id")
+  projectId      String     @map("project_id")
+  category       String
+  title          String
+  description    String     @default("")
+  fulfillment    String
+  quantity       Float      @default(1)
+  unit           String     @default("")
+  rateCents      Int        @default(0) @map("rate_cents")
+  countsAsCash   Boolean    @default(false) @map("counts_as_cash")
+  providerUserId String?    @map("provider_user_id")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  tenant         Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project        LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  provider       User?      @relation("LabNeedProvider", fields: [providerUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("lab_needs")
+}
+
+model LabMilestone {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  projectId String     @map("project_id")
+  kind      String
+  title     String
+  position  Int        @default(0)
+  targetOn  DateTime?  @map("target_on") @db.Date
+  status    String     @default("pending")
+  createdAt DateTime   @default(now()) @map("created_at")
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project   LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@map("lab_milestones")
+}
+
+model LabCampaign {
+  id                 String            @id
+  tenantId           String            @map("tenant_id")
+  projectId          String            @unique @map("project_id")
+  goalCents          Int               @default(0) @map("goal_cents")
+  story              String            @default("")
+  status             String            @default("draft")
+  providersConfirmed Boolean           @default(false) @map("providers_confirmed")
+  publishedAt        DateTime?         @map("published_at")
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project            LabProject        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  packages           LabPackage[]
+  contributions      LabContribution[]
+
+  @@index([tenantId])
+  @@map("lab_campaigns")
+}
+
+model LabPackage {
+  id            String            @id
+  tenantId      String            @map("tenant_id")
+  campaignId    String            @map("campaign_id")
+  name          String
+  priceCents    Int               @map("price_cents")
+  inventory     Int
+  position      Int               @default(0)
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign      LabCampaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  perks         LabPackagePerk[]
+  contributions LabContribution[]
+
+  @@index([tenantId])
+  @@index([campaignId])
+  @@map("lab_packages")
+}
+
+model LabPackagePerk {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  packageId String     @map("package_id")
+  perkType  String     @map("perk_type")
+  quantity  Int
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  package   LabPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, perkType])
+  @@index([tenantId])
+  @@map("lab_package_perks")
+}
+
+model LabContribution {
+  id             String      @id
+  tenantId       String      @map("tenant_id")
+  campaignId     String      @map("campaign_id")
+  packageId      String      @map("package_id")
+  userId         String?     @map("user_id")
+  amountCents    Int         @map("amount_cents")
+  status         String      @default("pledged")
+  zeffyReference String      @default("") @map("zeffy_reference")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign       LabCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  package        LabPackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  user           User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([campaignId])
+  @@map("lab_contributions")
 }
 
 model MessageRecipient {

@@ -55,6 +55,14 @@ describe("platform service", () => {
     expect(active.get("user_member")).toBe("tenant_school");
   });
 
+  it("does not replace an active producer tenant", async () => {
+    const { repo, active } = repository();
+    active.set("user_member", "tenant_school");
+    const service = createPlatformService(repo);
+    await service.ensureMember(member);
+    expect(active.get("user_member")).toBe("tenant_school");
+  });
+
   it("refuses to grant staff to an actor who is not platform staff", async () => {
     const { repo } = repository();
     const service = createPlatformService(repo);

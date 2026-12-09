@@ -23,7 +23,7 @@ Current coverage to copy:
 | `rls.test.ts` | The migration forces row-level security on every tenant table |
 | `notes-view.test.tsx` | The empty state and the title field render |
 
-Database tests are not part of `npm test`. The repository functions need a real Postgres with the migration applied. Use `npm run db:migrate` against a Neon branch before exercising them by hand or in a future integration job.
+Database tests are not part of `npm test`. The repository functions need a real Postgres with the migration applied. Use `npm run db:migrate` against the Prisma Postgres database before exercising them by hand or in a future integration job.
 
 ## Playwright
 

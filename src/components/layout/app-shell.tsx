@@ -1,8 +1,10 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { readJson } from "@/lib/api";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -11,6 +13,10 @@ import { useUiStore } from "@/stores/ui-store";
 
 const links = [
   { href: "/app", label: "Overview" },
+  { href: "/app/pitches", label: "Pitches" },
+  { href: "/app/lab-projects", label: "Lab projects" },
+  { href: "/app/productions", label: "Productions" },
+  { href: "/app/staff/pitches", label: "Pitch queue", staff: true },
   { href: "/app/projects", label: "Projects" },
   { href: "/app/community", label: "Community" },
   { href: "/app/applications", label: "Applications" },
@@ -22,9 +28,14 @@ const links = [
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const membership = useQuery({
+    queryKey: ["platform-me"],
+    queryFn: async () => readJson<{ role: string }>(await fetch("/api/bff/platform/me")),
+  });
+  const visible = links.filter((link) => !("staff" in link && link.staff) || membership.data?.role === "staff");
   return (
     <nav aria-label="Application" className="flex flex-col gap-1">
-      {links.map((link) => {
+      {visible.map((link) => {
         const current = link.href === "/app" ? pathname === "/app" : pathname.startsWith(link.href);
         return (
           <Button

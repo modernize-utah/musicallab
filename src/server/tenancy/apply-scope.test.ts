@@ -50,6 +50,151 @@ describe("applyScope", () => {
     expect(JSON.stringify(scoped.where)).not.toContain("tenant_musical_lab");
   });
 
+  it("keeps another tenant off pitches and hides drafts from the public", () => {
+    const scoped = applyScope({ type: "tenant", tenantId: "tenant_school" }, "Pitch", "findMany", {});
+    expect(scoped.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(scoped.where)).not.toContain("tenant_musical_lab");
+
+    const published = applyScope({ type: "public-pitch" }, "Pitch", "findFirst", { where: { slug: "show" } });
+    expect(published.where).toEqual({ AND: [{ slug: "show" }, { status: "published" }] });
+    expect(published.select).not.toHaveProperty("ownerUserId");
+    expect(() => applyScope({ type: "public-pitch" }, "Pitch", "findFirst", { where: { status: "draft" } })).toThrow(
+      TenantScopeError,
+    );
+    expect(() => applyScope({ type: "public-pitch" }, "Membership", "findMany", {})).toThrow(TenantScopeError);
+
+    const producerRatings = applyScope({ type: "tenant", tenantId: "tenant_school" }, "PitchRating", "findMany", {});
+    expect(producerRatings.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerRatings.where)).not.toContain("tenant_musical_lab");
+    const publicRatings = applyScope({ type: "public-pitch" }, "PitchRating", "findMany", {
+      where: { pitchId: "pitch_show" },
+      select: { userId: true, score: true },
+    });
+    expect(publicRatings.where).toEqual({
+      AND: [{ pitchId: "pitch_show" }, { pitch: { status: "published" } }],
+    });
+    expect(publicRatings.select).toEqual({ pitchId: true, score: true });
+    expect(publicRatings.select).not.toHaveProperty("userId");
+    expect(() =>
+      applyScope({ type: "public-pitch" }, "PitchRating", "findMany", { where: { pitch: { status: "draft" } } }),
+    ).toThrow(TenantScopeError);
+
+    const producerDecisions = applyScope({ type: "tenant", tenantId: "tenant_school" }, "StaffDecision", "findMany", {});
+    expect(producerDecisions.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerDecisions.where)).not.toContain("tenant_musical_lab");
+    expect(() => applyScope({ type: "public-pitch" }, "StaffDecision", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-pitch" }, "StaffDecisionEvent", "findMany", {})).toThrow(TenantScopeError);
+    const producerProjects = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabProject", "findMany", {});
+    expect(producerProjects.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerProjects.where)).not.toContain("tenant_musical_lab");
+    expect(() => applyScope({ type: "public-pitch" }, "LabProject", "findMany", {})).toThrow(TenantScopeError);
+    const producerCharacters = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabCharacter", "findMany", {});
+    expect(producerCharacters.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerCharacters.where)).not.toContain("tenant_musical_lab");
+    expect(() => applyScope({ type: "public-pitch" }, "LabCharacter", "findMany", {})).toThrow(TenantScopeError);
+    const producerContents = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabContent", "findMany", {});
+    expect(producerContents.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerContents.where)).not.toContain("tenant_musical_lab");
+    expect(() => applyScope({ type: "public-pitch" }, "LabContent", "findMany", {})).toThrow(TenantScopeError);
+    const producerSongs = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabSong", "findMany", {});
+    expect(producerSongs.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerSongs.where)).not.toContain("tenant_musical_lab");
+    expect(() => applyScope({ type: "public-pitch" }, "LabSong", "findMany", {})).toThrow(TenantScopeError);
+    const producerNotes = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabNote", "findMany", {});
+    expect(producerNotes.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerNotes.where)).not.toContain("tenant_musical_lab");
+    const producerAssets = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabAsset", "findMany", {});
+    expect(producerAssets.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerAssets.where)).not.toContain("tenant_musical_lab");
+    expect(() => applyScope({ type: "public-pitch" }, "LabNote", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-pitch" }, "LabAsset", "findMany", {})).toThrow(TenantScopeError);
+    const producerVersions = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabProjectVersion", "findMany", {});
+    expect(producerVersions.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerVersions.where)).not.toContain("tenant_musical_lab");
+    expect(() => applyScope({ type: "public-pitch" }, "LabProjectVersion", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-pitch" }, "LabSnapAsset", "findMany", {})).toThrow(TenantScopeError);
+    const producerNeeds = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabNeed", "findMany", {});
+    expect(producerNeeds.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerNeeds.where)).not.toContain("tenant_musical_lab");
+    const producerPlans = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabPlan", "findMany", {});
+    expect(producerPlans.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerPlans.where)).not.toContain("tenant_musical_lab");
+    const producerReviews = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabVettingReview", "findMany", {});
+    expect(producerReviews.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerReviews.where)).not.toContain("tenant_musical_lab");
+    const producerPackages = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabDemoPackage", "findMany", {});
+    expect(producerPackages.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerPackages.where)).not.toContain("tenant_musical_lab");
+    const producerBeta = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabBetaPackage", "findMany", {});
+    expect(producerBeta.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerBeta.where)).not.toContain("tenant_musical_lab");
+    const producerScenes = applyScope({ type: "tenant", tenantId: "tenant_school_a" }, "ProdScene", "findMany", {});
+    expect(producerScenes.where).toEqual({ AND: [{}, { tenantId: "tenant_school_a" }] });
+    expect(JSON.stringify(producerScenes.where)).not.toContain("tenant_school_b");
+    const platformScenes = applyScope({ type: "tenant", tenantId: "tenant_musical_lab" }, "ProdScene", "findMany", {});
+    expect(platformScenes.where).toEqual({ AND: [{}, { tenantId: "tenant_musical_lab" }] });
+    expect(JSON.stringify(platformScenes.where)).not.toContain("tenant_school_a");
+    const canonical = applyScope({ type: "tenant", tenantId: "tenant_school_a" }, "LabScene", "findMany", {});
+    expect(canonical.where).toEqual({ AND: [{}, { tenantId: "tenant_school_a" }] });
+    expect(JSON.stringify(canonical.where)).not.toContain("tenant_musical_lab");
+    const producerTerms = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabTerms", "findMany", {});
+    expect(producerTerms.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerTerms.where)).not.toContain("tenant_musical_lab");
+    const listedTerms = applyScope({ type: "public-catalog" }, "LabTerms", "findMany", {
+      where: { ownerConfirmed: false, restrictions: "draft limits" },
+    });
+    expect(listedTerms.where).toEqual({
+      AND: [
+        { restrictions: "draft limits" },
+        {
+          ownerConfirmed: true,
+          pmConfirmed: true,
+          project: { publicAvailable: true, catalogStatus: { in: ["beta", "final"] } },
+        },
+      ],
+    });
+    expect(listedTerms.select).toEqual({
+      id: true,
+      projectId: true,
+      versionId: true,
+      kind: true,
+      licensePriceCents: true,
+      restrictions: true,
+      minProductions: true,
+      maxProductions: true,
+    });
+    expect(listedTerms.select).not.toHaveProperty("updatedAt");
+    const listedProjects = applyScope({ type: "public-catalog" }, "LabProject", "findMany", {
+      where: { catalogStatus: "in_development", publicAvailable: true },
+    });
+    expect(listedProjects.where).toEqual({
+      AND: [{}, { publicAvailable: true, catalogStatus: { in: ["beta", "final"] } }],
+    });
+    expect(() => applyScope({ type: "public-catalog" }, "LabNote", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-catalog" }, "LabTerms", "updateMany", {})).toThrow(TenantScopeError);
+    const producerContributions = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabContribution", "findMany", {});
+    expect(producerContributions.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(producerContributions.where)).not.toContain("tenant_musical_lab");
+    expect(() => applyScope({ type: "public-pitch" }, "LabCampaign", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-pitch" }, "LabNeed", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-campaign" }, "LabNeed", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-campaign" }, "LabPlan", "findMany", {})).toThrow(TenantScopeError);
+    const publishedCampaign = applyScope({ type: "public-campaign" }, "LabCampaign", "findFirst", {
+      where: { status: "draft", projectId: "proj_a" },
+    });
+    expect(publishedCampaign.where).toEqual({ AND: [{ projectId: "proj_a" }, { status: "published" }] });
+    const publicGifts = applyScope({ type: "public-campaign" }, "LabContribution", "findMany", {
+      where: { userId: "user_giver", campaignId: "camp_a" },
+    });
+    expect(publicGifts.select).toEqual({ campaignId: true, packageId: true, amountCents: true, status: true });
+    expect(publicGifts.select).not.toHaveProperty("userId");
+    expect(publicGifts.where).toEqual({
+      AND: [{ campaignId: "camp_a" }, { status: "paid", campaign: { status: "published" } }],
+    });
+    expect(() => applyScope({ type: "public-listed" }, "LabProject", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-listed" }, "StaffDecision", "findMany", {})).toThrow(TenantScopeError);
+  });
+
   it("limits the public platform read to name, slug, and description", () => {
     const scoped = applyScope({ type: "public-platform" }, "Tenant", "findFirst", {});
     expect(scoped.select).toEqual({ name: true, slug: true, description: true });

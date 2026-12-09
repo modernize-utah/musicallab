@@ -22,7 +22,7 @@ test("a member does not see Staff, and a staff member does", async ({ page, requ
 
     await page.goto("/app");
     await expect(page.getByRole("heading", { level: 1, name: "Musical Lab" })).toBeVisible();
-    await expect(page.getByText("You are a member of Musical Lab.")).toBeVisible();
+    await expect(page.getByRole("main").getByText("You are a member of Musical Lab.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Staff" })).toHaveCount(0);
 
     const staff = await request.post("/api/e2e/session", { data: { userId, role: "staff" } });

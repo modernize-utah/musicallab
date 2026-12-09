@@ -3,6 +3,10 @@ import type { Actor } from "@/server/auth/actor";
 import type { CastingService } from "@/server/casting/casting-service";
 import { createNotesService, type NotesRepository, type Note } from "@/server/notes/notes-service";
 import type { PlatformService } from "@/server/platform/platform-service";
+import type { PitchService } from "@/server/pitches/pitch-service";
+import type { RatingService } from "@/server/pitches/rating-service";
+import type { StaffDecisionService } from "@/server/pitches/staff-decision-service";
+import type { LabProjectService } from "@/server/projects/lab-project-service";
 import type { ProjectService } from "@/server/projects/project-service";
 
 function appFor(store: Map<string, Note[]>) {
@@ -61,6 +65,44 @@ function appFor(store: Map<string, Note[]>) {
     requireStaff: async () => {},
     me: async () => ({ role: null, tenantKind: "producer" }),
   };
+  const pitches: PitchService = {
+    create: async () => {
+      throw new Error("unused");
+    },
+    update: async () => {
+      throw new Error("unused");
+    },
+    addMaterial: async () => {
+      throw new Error("unused");
+    },
+    removeMaterial: async () => {
+      throw new Error("unused");
+    },
+    publish: async () => {
+      throw new Error("unused");
+    },
+    unpublish: async () => {
+      throw new Error("unused");
+    },
+    get: async () => null,
+    list: async () => [],
+    getPublic: async () => null,
+    listPublished: async () => [],
+  };
+  const ratings = {
+    rate: async () => {
+      throw new Error("unused");
+    },
+    summary: async () => {
+      throw new Error("unused");
+    },
+    presentation: async () => null,
+    updateThresholds: async () => {
+      throw new Error("unused");
+    },
+  } as unknown as RatingService;
+  const decisions = { listQueue: async () => [] } as unknown as StaffDecisionService;
+  const labProjects = { list: async () => [] } as unknown as LabProjectService;
   const casting = {
     listNeeds: async () => [],
     listProposals: async (actor: Actor) => (actor.tenantId === "tenant_acme" ? [{ id: "proposal_1", tenantId: "tenant_acme" }] : []),
@@ -72,6 +114,24 @@ function appFor(store: Map<string, Note[]>) {
     projects,
     casting,
     platform,
+    pitches,
+    ratings,
+    decisions,
+    labProjects,
+    credits: { list: async () => [] } as never,
+    company: { listCharacters: async () => [] } as never,
+    script: { tree: async () => null } as never,
+    songs: { list: async () => null } as never,
+    labNotes: { listNotes: async () => null } as never,
+    labAssets: { listAssets: async () => null } as never,
+    versions: { listVersions: async () => null } as never,
+    plans: { getPlan: async () => null } as never,
+    campaigns: { getCampaign: async () => null } as never,
+    demos: { status: async () => null } as never,
+    vetting: { status: async () => null } as never,
+    betas: { status: async () => null } as never,
+    catalogs: { listCatalog: async () => [] } as never,
+    licenses: { accept: async () => null } as never,
     authenticate: async (request) => {
       const key = request.headers.get("x-api-key");
       const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");

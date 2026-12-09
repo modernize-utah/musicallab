@@ -12,7 +12,10 @@ export type ScopeMode =
   | { type: "public-project"; projectId: string; access: "listed" | { token: string } }
   | { type: "invite"; tokenHash: string }
   | { type: "asset"; assetId: string }
-  | { type: "public-platform" };
+  | { type: "public-platform" }
+  | { type: "public-pitch" }
+  | { type: "public-campaign" }
+  | { type: "public-catalog" };
 
 export type ScopeArgs = {
   where?: Record<string, unknown>;
@@ -40,6 +43,78 @@ const TENANT_MODELS = new Set([
   "ProposalAvailability",
   "ProjectMessage",
   "MessageRecipient",
+  "Pitch",
+  "PitchMaterial",
+  "PitchRating",
+  "StaffDecision",
+  "StaffDecisionEvent",
+  "LabProject",
+  "LabProjectRole",
+  "LabProjectInvite",
+  "LabCredit",
+  "LabCharacter",
+  "LabEnsemble",
+  "LabLocation",
+  "LabAct",
+  "LabScene",
+  "LabContent",
+  "LabSceneLocation",
+  "LabSceneCharacter",
+  "LabSceneEnsemble",
+  "LabSong",
+  "LabSongCharacter",
+  "LabSongEnsemble",
+  "LabNote",
+  "LabAsset",
+  "LabProjectVersion",
+  "LabSceneRevision",
+  "LabSongRevision",
+  "LabSnapAct",
+  "LabSnapScene",
+  "LabSnapContent",
+  "LabSnapSong",
+  "LabSnapCharacter",
+  "LabSnapEnsemble",
+  "LabSnapLocation",
+  "LabSnapCredit",
+  "LabSnapNote",
+  "LabSnapAsset",
+  "LabSnapSceneCharacter",
+  "LabSnapSceneEnsemble",
+  "LabSnapSceneLocation",
+  "LabSnapSongCharacter",
+  "LabSnapSongEnsemble",
+  "LabSkillProfile",
+  "LabPlan",
+  "LabNeed",
+  "LabMilestone",
+  "LabCampaign",
+  "LabPackage",
+  "LabPackagePerk",
+  "LabContribution",
+  "LabDemoPackage",
+  "LabBetaPackage",
+  "LabTerms",
+  "LabVettingRound",
+  "LabVettingRule",
+  "LabVettingReview",
+  "LabVettingApproval",
+  "LabLicense",
+  "ProdAct",
+  "ProdScene",
+  "ProdContent",
+  "ProdSong",
+  "ProdCharacter",
+  "ProdEnsemble",
+  "ProdLocation",
+  "ProdCredit",
+  "ProdNote",
+  "ProdAsset",
+  "ProdSceneCharacter",
+  "ProdSceneEnsemble",
+  "ProdSceneLocation",
+  "ProdSongCharacter",
+  "ProdSongEnsemble",
 ]);
 
 const PUBLIC_BRAND_SELECT = {
@@ -284,6 +359,163 @@ export function applyScope(
       extra.proposalId = null;
     }
     return { ...args, where: mergeWhere(extra, args.where) };
+  }
+
+  if (mode.type === "public-pitch") {
+    if (!operation.startsWith("find")) {
+      throw new TenantScopeError("The public pitch read can only read a published pitch");
+    }
+    if (model === "Pitch") {
+      return {
+        ...args,
+        where: mergeWhere({ status: "published" }, args.where),
+        select: {
+          id: true,
+          title: true,
+          premise: true,
+          outline: true,
+          storyline: true,
+          slug: true,
+          status: true,
+          publishedAt: true,
+        },
+      };
+    }
+    if (model === "PitchRating") {
+      return {
+        ...args,
+        where: mergeWhere({ pitch: { status: "published" } }, args.where),
+        select: { pitchId: true, score: true },
+      };
+    }
+    if (model === "PitchMaterial") {
+      return {
+        ...args,
+        where: mergeWhere({ pitch: { status: "published" } }, args.where),
+        select: {
+          id: true,
+          pitchId: true,
+          kind: true,
+          title: true,
+          body: true,
+          url: true,
+          contentType: true,
+          position: true,
+        },
+      };
+    }
+    throw new TenantScopeError("The public pitch read can only read a published pitch");
+  }
+
+  if (mode.type === "public-campaign") {
+    if (!operation.startsWith("find")) {
+      throw new TenantScopeError("The public campaign read can only read a published campaign");
+    }
+    const where = { ...(args.where ?? {}) };
+    if (model === "LabCampaign") {
+      delete where.status;
+      return {
+        ...args,
+        where: mergeWhere({ status: "published" }, where),
+        select: { id: true, projectId: true, goalCents: true, story: true, status: true, publishedAt: true },
+      };
+    }
+    if (model === "LabPackage") {
+      return {
+        ...args,
+        where: mergeWhere({ campaign: { status: "published" } }, where),
+        select: { id: true, campaignId: true, name: true, priceCents: true, inventory: true, position: true },
+      };
+    }
+    if (model === "LabPackagePerk") {
+      return {
+        ...args,
+        where: mergeWhere({ package: { campaign: { status: "published" } } }, where),
+        select: { id: true, packageId: true, perkType: true, quantity: true },
+      };
+    }
+    if (model === "LabContribution") {
+      delete where.userId;
+      delete where.status;
+      return {
+        ...args,
+        where: mergeWhere({ status: "paid", campaign: { status: "published" } }, where),
+        select: { campaignId: true, packageId: true, amountCents: true, status: true },
+      };
+    }
+    throw new TenantScopeError("The public campaign read can only read a published campaign");
+  }
+
+  if (mode.type === "public-catalog") {
+    if (!operation.startsWith("find")) {
+      throw new TenantScopeError("The public catalog can only read a listed show");
+    }
+    const where = { ...(args.where ?? {}) };
+    if (model === "LabProject") {
+      delete where.publicAvailable;
+      delete where.catalogStatus;
+      return {
+        ...args,
+        where: mergeWhere(
+          { publicAvailable: true, catalogStatus: { in: ["beta", "final"] } },
+          where,
+        ),
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          catalogStatus: true,
+          publicAvailable: true,
+          pitchId: true,
+        },
+      };
+    }
+    if (model === "LabTerms") {
+      delete where.ownerConfirmed;
+      delete where.pmConfirmed;
+      return {
+        ...args,
+        where: mergeWhere(
+          {
+            ownerConfirmed: true,
+            pmConfirmed: true,
+            project: { publicAvailable: true, catalogStatus: { in: ["beta", "final"] } },
+          },
+          where,
+        ),
+        select: {
+          id: true,
+          projectId: true,
+          versionId: true,
+          kind: true,
+          licensePriceCents: true,
+          restrictions: true,
+          minProductions: true,
+          maxProductions: true,
+        },
+      };
+    }
+    if (model === "LabProjectVersion") {
+      return {
+        ...args,
+        where: mergeWhere(
+          { project: { publicAvailable: true, catalogStatus: { in: ["beta", "final"] } } },
+          where,
+        ),
+        select: { id: true, projectId: true, number: true },
+      };
+    }
+    if (model === "Pitch") {
+      return {
+        ...args,
+        where: mergeWhere(
+          { labProject: { publicAvailable: true, catalogStatus: { in: ["beta", "final"] } } },
+          where,
+        ),
+        select: { id: true, premise: true },
+      };
+    }
+    throw new TenantScopeError("The public catalog can only read a listed show");
   }
 
   if (mode.type === "public-platform") {

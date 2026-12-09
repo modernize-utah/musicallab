@@ -23,7 +23,7 @@ The app runs without credentials. Public pages render, and `/app` explains which
 - Next.js App Router on Vercel, with Cache Components
 - React Query and Zustand
 - Hono at `/api/v1` and an MCP server at `/mcp`
-- Neon Postgres, Prisma, and forced row-level security
+- Prisma Postgres, Prisma, and forced row-level security
 - Vercel Blob for private tenant files
 - Tailwind CSS, shadcn/ui, and Lucide
 - Auth.js database sessions and Modernize Utah sign-in

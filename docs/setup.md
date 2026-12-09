@@ -21,14 +21,9 @@ vercel link --scope <team-slug> --yes
 
 ## Postgres
 
-Neon is the database. From the linked project:
+Prisma Postgres is the database. Put its connection string in `DATABASE_URL`. When you also have a direct connection string, put that in `DATABASE_URL_UNPOOLED`. Migrations use `DATABASE_URL_UNPOOLED` when it is set, and `DATABASE_URL` otherwise. The running app uses `DATABASE_URL_POOLED` when it is set, and `DATABASE_URL` otherwise.
 
-```bash
-vercel integration add neon --yes --no-claim
-vercel env pull .env.local --yes
-```
-
-That writes `DATABASE_URL` (pooled, used by the app) and usually `DATABASE_URL_UNPOOLED` (used by Prisma migrations). Apply the checked-in migration and seed the demo tenant:
+Apply the checked-in migration and seed the demo tenant:
 
 ```bash
 npm run db:migrate

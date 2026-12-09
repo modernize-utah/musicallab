@@ -3,6 +3,10 @@ import type { Actor } from "@/server/auth/actor";
 import type { CastingService } from "@/server/casting/casting-service";
 import type { NotesService } from "@/server/notes/notes-service";
 import { createPlatformService, type PlatformMembership, type PlatformRepository } from "@/server/platform/platform-service";
+import type { PitchService } from "@/server/pitches/pitch-service";
+import type { RatingService } from "@/server/pitches/rating-service";
+import type { StaffDecisionService } from "@/server/pitches/staff-decision-service";
+import type { LabProjectService } from "@/server/projects/lab-project-service";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { ProjectService } from "@/server/projects/project-service";
 
@@ -47,6 +51,24 @@ function app() {
     projects: { list: async () => [], listPublic: async () => [] } as unknown as ProjectService,
     casting: { listNeeds: async () => [] } as unknown as CastingService,
     platform: createPlatformService(repository),
+    pitches: { listPublished: async () => [] } as unknown as PitchService,
+    ratings: { summary: async () => { throw new Error("unused"); } } as unknown as RatingService,
+    decisions: { listQueue: async () => [] } as unknown as StaffDecisionService,
+    labProjects: { list: async () => [] } as unknown as LabProjectService,
+    credits: { list: async () => [] } as never,
+    company: { listCharacters: async () => [] } as never,
+    script: { tree: async () => null } as never,
+    songs: { list: async () => null } as never,
+    labNotes: { listNotes: async () => null } as never,
+    labAssets: { listAssets: async () => null } as never,
+    versions: { listVersions: async () => null } as never,
+    plans: { getPlan: async () => null } as never,
+    campaigns: { getCampaign: async () => null } as never,
+    demos: { status: async () => null } as never,
+    vetting: { status: async () => null } as never,
+    betas: { status: async () => null } as never,
+    catalogs: { listCatalog: async () => [] } as never,
+    licenses: { accept: async () => null } as never,
   });
 }
 

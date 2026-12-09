@@ -18,7 +18,7 @@ Application code runs inside `withScope`:
 - The transaction sets one of `app.tenant_id`, `app.user_id`, `app.tenant_slug`, `app.api_key_hash`, `app.public_project_id`, or `app.public_token` with `set_config(..., true)` so the value dies at the end of the transaction.
 - `applyScope` adds the matching `where` or overwrites `data.tenantId`.
 
-Postgres then applies the policies in the initial migration. `FORCE ROW LEVEL SECURITY` includes the table owner, which is the role Neon gives the app. A forgotten filter therefore returns nothing instead of every tenant.
+Postgres then applies the policies in the initial migration. `FORCE ROW LEVEL SECURITY` includes the table owner, which is the role Prisma Postgres gives the app. A forgotten filter therefore returns nothing instead of every tenant.
 
 Policies are permissive and OR together. That is why the API key policy is a separate `SELECT` policy that matches only the presented hash, and why the public brand path matches only the requested slug. Neither policy is a way to list all tenants.
 

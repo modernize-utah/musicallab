@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-const links: Array<{ href: string; label: string }> = [];
+const links: Array<{ href: string; label: string }> = [{ href: "/catalog", label: "Catalog" }];
 
 export function PublicHeader() {
   return (
