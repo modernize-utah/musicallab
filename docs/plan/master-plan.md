@@ -6,9 +6,9 @@ Last updated: 2026-12-09.
 
 ## Now
 
-**Phase 20 — [Auditions](20-auditions.md).** Not started.
+**Phase 22 — [Announcements](22-announcements.md).** In progress.
 
-A company admin can invite crew, that person can accept and save a vocal range, and a minor cannot be cast until a guardian is linked. Auditions are not started.
+A company admin can add a rehearsal and opening night, download a PDF, and subscribe with an iCal feed. Announcements can be sent by position. The announcement browser check has not been run.
 
 ## Already shipped, outside the phases
 
@@ -56,10 +56,10 @@ Status is `Not started`, `In progress`, or `Done`. The current phase is the lowe
 | 17 | [Producer license](17-producer-license.md) | Done | A signed-in member names a company and accepts public beta terms. The company can read the copied character name, and a person outside that company cannot open the script. |
 | 18 | [Script delivery](18-script-delivery.md) | Done | A company member can open one scene, read the interpolated line and the production notes, and download that scene. The owner can place a script order stored at the terms price. |
 | 19 | [People and minors](19-production-people-and-minors.md) | Done | A company admin can invite a crew member, that person can accept and save a vocal range, and a minor cannot be cast until a guardian is linked. |
-| 20 | [Auditions](20-auditions.md) | Not started | |
-| 21 | [Schedule](21-schedule.md) | Not started | |
-| 22 | [Announcements](22-announcements.md) | Not started | |
-| 23 | [Chat](23-chat.md) | Not started | |
+| 20 | [Auditions](20-auditions.md) | Done | Staff can publish an audition, an applicant can send a short video, staff can write a note, and the same person can be placed as principal of one character and understudy of another. |
+| 21 | [Schedule](21-schedule.md) | Done | A company admin can add a rehearsal and opening night, download a PDF, and open an iCal feed that lists both. |
+| 22 | [Announcements](22-announcements.md) | In progress | Staff can send an announcement by position, and opted-out email is recorded as skipped while the in-app notice is sent. The browser check has not been run. |
+| 23 | [Chat](23-chat.md) | In progress | Two opted-in adults can open one direct message, and a minor cannot chat with a cast peer. The browser check has not been run. |
 | 24 | [Tickets and codes](24-tickets-and-codes.md) | Not started | |
 | 25 | [Seating and check-in](25-seating-and-check-in.md) | Not started | |
 | 26 | [Zeffy](26-zeffy.md) | Not started | |

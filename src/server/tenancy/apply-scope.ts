@@ -15,7 +15,8 @@ export type ScopeMode =
   | { type: "public-platform" }
   | { type: "public-pitch" }
   | { type: "public-campaign" }
-  | { type: "public-catalog" };
+  | { type: "public-catalog" }
+  | { type: "calendar"; tokenHash: string };
 
 export type ScopeArgs = {
   where?: Record<string, unknown>;
@@ -127,6 +128,15 @@ const TENANT_MODELS = new Set([
   "ProdAuditionNote",
   "ProdCast",
   "ProdPlacement",
+  "ProdEvent",
+  "ProdCalendarToken",
+  "ProdAnnouncement",
+  "ProdNotice",
+  "ProdReminderPref",
+  "ProdReminderSend",
+  "ProdChannel",
+  "ProdChannelMember",
+  "ProdChatMessage",
 ]);
 
 const PUBLIC_BRAND_SELECT = {
@@ -539,6 +549,16 @@ export function applyScope(
       where: mergeWhere({ kind: "platform" }, args.where),
       select: { name: true, slug: true, description: true },
     };
+  }
+
+  if (mode.type === "calendar") {
+    if (!HASH.test(mode.tokenHash)) {
+      throw new TenantScopeError("Invalid calendar token");
+    }
+    if (model !== "ProdCalendarToken" || operation !== "findFirst") {
+      throw new TenantScopeError("Calendar lookup can only read a feed token");
+    }
+    return { ...args, where: mergeWhere({ tokenHash: mode.tokenHash }, args.where) };
   }
 
   if (mode.type === "invite") {

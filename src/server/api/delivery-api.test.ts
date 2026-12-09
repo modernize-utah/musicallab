@@ -80,6 +80,9 @@ function api(price = 1800) {
     deliveries: createScriptDeliveryService(repository, async () => false),
     people: { list: async () => null } as never,
     auditions: { publish: async () => null } as never,
+    schedule: { list: async () => null } as never,
+    announcements: { send: async () => null } as never,
+    chat: { listChannels: async () => null } as never,
   });
   return { app, orders };
 }

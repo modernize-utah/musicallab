@@ -61,6 +61,9 @@ function api() {
     deliveries: { readScene: async () => null } as never,
     people: createPeopleService(repository, async () => false, { now: () => new Date("2026-12-09T12:00:00Z"), mailConfigured: () => false }),
     auditions: { publish: async () => null } as never,
+    schedule: { list: async () => null } as never,
+    announcements: { send: async () => null } as never,
+    chat: { listChannels: async () => null } as never,
   });
 }
 

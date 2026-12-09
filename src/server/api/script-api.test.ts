@@ -109,6 +109,9 @@ function app() {
     deliveries: { readScene: async () => null } as never,
     people: { list: async () => null } as never,
     auditions: { publish: async () => null } as never,
+    schedule: { list: async () => null } as never,
+    announcements: { send: async () => null } as never,
+    chat: { listChannels: async () => null } as never,
   });
 }
 
@@ -248,5 +251,8 @@ function linesApi() {
     deliveries: { readScene: async () => null } as never,
     people: { list: async () => null } as never,
     auditions: { publish: async () => null } as never,
+    schedule: { list: async () => null } as never,
+    announcements: { send: async () => null } as never,
+    chat: { listChannels: async () => null } as never,
   });
 }

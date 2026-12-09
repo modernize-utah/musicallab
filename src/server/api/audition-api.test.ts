@@ -81,6 +81,9 @@ function api() {
     deliveries: { readScene: async () => null } as never,
     people: { list: async () => null } as never,
     auditions: createAuditionService(repository, async () => false, { now: () => new Date("2026-12-09T12:00:00Z") }),
+    schedule: { list: async () => null } as never,
+    announcements: { send: async () => null } as never,
+    chat: { listChannels: async () => null } as never,
   });
   return { app, notes };
 }

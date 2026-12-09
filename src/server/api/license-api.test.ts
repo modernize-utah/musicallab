@@ -130,6 +130,9 @@ function api(listed: ListedShow = show()) {
     deliveries: { readScene: async () => null } as never,
     people: { list: async () => null } as never,
     auditions: { publish: async () => null } as never,
+    schedule: { list: async () => null } as never,
+    announcements: { send: async () => null } as never,
+    chat: { listChannels: async () => null } as never,
   });
   return { app, copied, licenses };
 }

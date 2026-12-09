@@ -24,6 +24,9 @@ import type { LicenseService } from "@/server/license/license-service";
 import type { ScriptDeliveryService } from "@/server/productions/script-delivery-service";
 import type { createPeopleService } from "@/server/productions/people-service";
 import type { createAuditionService } from "@/server/productions/audition-service";
+import type { createScheduleService } from "@/server/productions/schedule-service";
+import type { Audience, createAnnouncementService } from "@/server/productions/announcement-service";
+import type { createChatService } from "@/server/productions/chat-service";
 import type { VettingService } from "@/server/vetting/vetting-service";
 import type { ProjectService } from "@/server/projects/project-service";
 
@@ -59,6 +62,9 @@ export function createNotesServer(
   deliveries: ScriptDeliveryService,
   people: ReturnType<typeof createPeopleService>,
   auditions: ReturnType<typeof createAuditionService>,
+  schedule: ReturnType<typeof createScheduleService>,
+  announcements: ReturnType<typeof createAnnouncementService>,
+  chat: ReturnType<typeof createChatService>,
 ) {
   const server = new McpServer({
     name: "web-app-template",
@@ -1081,6 +1087,128 @@ export function createNotesServer(
     async ({ castId, userId, characterId, understudy }) => {
       const placement = await auditions.place(actor, castId, { userId, characterId, understudy });
       return { content: [{ type: "text", text: JSON.stringify({ placement }) }] };
+    },
+  );
+
+  server.registerTool(
+    "production_event_create",
+    {
+      title: "Add a production event",
+      description: "Add an event to a licensed production calendar. Takes no tenant id.",
+      inputSchema: z.object({
+        licenseId: z.string(),
+        kind: z.string(),
+        title: z.string(),
+        startsAt: z.string(),
+        endsAt: z.string(),
+        location: z.string().default(""),
+      }),
+    },
+    async ({ licenseId, kind, title, startsAt, endsAt, location }) => {
+      const event = await schedule.create(actor, licenseId, { kind, title, startsAt, endsAt, location });
+      return { content: [{ type: "text", text: JSON.stringify({ event }) }] };
+    },
+  );
+
+  server.registerTool(
+    "production_event_list",
+    {
+      title: "List production events",
+      description: "List events on a licensed production. Does not return the calendar feed token.",
+      inputSchema: z.object({ licenseId: z.string() }),
+    },
+    async ({ licenseId }) => {
+      const board = await schedule.list(actor, licenseId);
+      return { content: [{ type: "text", text: JSON.stringify({ events: board?.events ?? null }) }] };
+    },
+  );
+
+  server.registerTool(
+    "production_calendar_rotate",
+    {
+      title: "Rotate the calendar feed",
+      description: "Replace the production calendar feed token. Staff or a company admin only. The token is returned once and is not logged.",
+      inputSchema: z.object({ licenseId: z.string() }),
+    },
+    async ({ licenseId }) => {
+      const feed = await schedule.rotateFeed(actor, licenseId);
+      return { content: [{ type: "text", text: JSON.stringify({ feed }) }] };
+    },
+  );
+
+  server.registerTool(
+    "production_announce",
+    {
+      title: "Send a production announcement",
+      description: "Send an announcement to a structured audience on a production. Takes no tenant id.",
+      inputSchema: z.object({
+        licenseId: z.string(),
+        body: z.string(),
+        audience: z.object({
+          positions: z.array(z.string()).optional(),
+          castId: z.string().optional(),
+          characterId: z.string().optional(),
+          sceneId: z.string().optional(),
+          songId: z.string().optional(),
+          relationship: z.object({ kind: z.enum(["guardians_of", "siblings_of"]), userId: z.string() }).optional(),
+        }),
+      }),
+    },
+    async ({ licenseId, body, audience }) => {
+      const result = await announcements.send(actor, licenseId, { body, audience: audience as Audience });
+      return { content: [{ type: "text", text: JSON.stringify({ result }) }] };
+    },
+  );
+
+  server.registerTool(
+    "notices_list",
+    {
+      title: "List my notices",
+      description: "List the caller's in-app production notices. Takes no tenant id.",
+      inputSchema: z.object({}),
+    },
+    async () => {
+      const notices = await announcements.listMine(actor);
+      return { content: [{ type: "text", text: JSON.stringify({ notices }) }] };
+    },
+  );
+
+  server.registerTool(
+    "chat_open_dm",
+    {
+      title: "Open a direct message",
+      description: "Open a direct message with another production member who opted into chat. Takes no tenant id.",
+      inputSchema: z.object({ licenseId: z.string(), userId: z.string() }),
+    },
+    async ({ licenseId, userId }) => {
+      const channel = await chat.openDm(actor, licenseId, userId);
+      return { content: [{ type: "text", text: JSON.stringify({ channel }) }] };
+    },
+  );
+
+  server.registerTool(
+    "chat_post",
+    {
+      title: "Post a chat message",
+      description: "Post a text message to a channel the caller belongs to. Takes no tenant id.",
+      inputSchema: z.object({ channelId: z.string(), body: z.string() }),
+    },
+    async ({ channelId, body }) => {
+      const message = await chat.post(actor, channelId, body);
+      return { content: [{ type: "text", text: JSON.stringify({ message }) }] };
+    },
+  );
+
+  server.registerTool(
+    "chat_list_messages",
+    {
+      title: "List chat messages",
+      description: "List messages in a channel the caller belongs to. Takes no tenant id.",
+      inputSchema: z.object({ channelId: z.string() }),
+    },
+    async ({ channelId }) => {
+      const messages = await chat.listMessages(actor, channelId);
+      return { content: [{ type: "text", text: JSON.stringify({ messages }) }] };
     },
   );
 

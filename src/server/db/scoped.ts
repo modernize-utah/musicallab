@@ -153,6 +153,15 @@ export type ScopedClient = {
   prodAuditionNote: ModelDelegate;
   prodCast: ModelDelegate;
   prodPlacement: ModelDelegate;
+  prodEvent: ModelDelegate;
+  prodCalendarToken: ModelDelegate;
+  prodAnnouncement: ModelDelegate;
+  prodNotice: ModelDelegate;
+  prodReminderPref: ModelDelegate;
+  prodReminderSend: ModelDelegate;
+  prodChannel: ModelDelegate;
+  prodChannelMember: ModelDelegate;
+  prodChatMessage: ModelDelegate;
   $queryRaw: <T = unknown>(query: TemplateStringsArray, ...values: unknown[]) => Promise<T>;
 };
 
@@ -175,6 +184,10 @@ async function applySessionSettings(tx: ScopedClient, mode: ScopeMode) {
   }
   if (mode.type === "api-key") {
     await tx.$executeRaw`SELECT set_config('app.api_key_hash', ${mode.hash}, true)`;
+    return;
+  }
+  if (mode.type === "calendar") {
+    await tx.$executeRaw`SELECT set_config('app.calendar_token_hash', ${mode.tokenHash}, true)`;
     return;
   }
   if (mode.type === "user") {

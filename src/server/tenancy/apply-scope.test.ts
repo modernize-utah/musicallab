@@ -136,6 +136,9 @@ describe("applyScope", () => {
     const media = applyScope({ type: "user", userId: "user_person_b" }, "ProfileMedia", "findMany", {});
     expect(media.where).toEqual({ AND: [{}, { userId: "user_person_b" }] });
     expect(JSON.stringify(media.where)).not.toContain("user_a");
+    const producerEvents = applyScope({ type: "tenant", tenantId: "tenant_school_a" }, "ProdEvent", "findMany", {});
+    expect(producerEvents.where).toEqual({ AND: [{}, { tenantId: "tenant_school_a" }] });
+    expect(JSON.stringify(producerEvents.where)).not.toContain("tenant_school_b");
     const producerApplications = applyScope({ type: "tenant", tenantId: "tenant_school_a" }, "ProdApplication", "findMany", {});
     expect(producerApplications.where).toEqual({ AND: [{}, { tenantId: "tenant_school_a" }] });
     expect(JSON.stringify(producerApplications.where)).not.toContain("tenant_school_b");

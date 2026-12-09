@@ -84,6 +84,7 @@ model UserProfile {
   vocalRange     String    @default("") @map("vocal_range")
   training       String    @default("")
   interests      String    @default("")
+  chatOptIn      Boolean   @default(false) @map("chat_opt_in")
   activeTenantId String?   @map("active_tenant_id")
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -211,6 +212,15 @@ model Tenant {
   prodAuditionNotes      ProdAuditionNote[]
   prodCasts              ProdCast[]
   prodPlacements         ProdPlacement[]
+  prodEvents             ProdEvent[]
+  prodCalendarTokens     ProdCalendarToken[]
+  prodAnnouncements      ProdAnnouncement[]
+  prodNotices            ProdNotice[]
+  prodReminderPrefs      ProdReminderPref[]
+  prodReminderSends      ProdReminderSend[]
+  prodChannels           ProdChannel[]
+  prodChannelMembers     ProdChannelMember[]
+  prodChatMessages       ProdChatMessage[]
 
   @@map("tenants")
 }
@@ -1063,6 +1073,11 @@ model LabLicense {
   invites          ProdInvite[]
   auditions        ProdAudition[]
   casts            ProdCast[]
+  events           ProdEvent[]
+  calendarTokens   ProdCalendarToken[]
+  announcements    ProdAnnouncement[]
+  reminderPrefs    ProdReminderPref[]
+  channels         ProdChannel[]
 
   @@index([tenantId])
   @@index([producerTenantId])
@@ -1095,6 +1110,7 @@ model ProdScene {
   position   Int
   tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   license    LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  events     ProdEvent[]
 
   @@index([tenantId])
   @@index([licenseId])
@@ -1129,6 +1145,7 @@ model ProdSong {
   description   String     @default("") @db.Text
   tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   license       LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  events        ProdEvent[]
 
   @@index([tenantId])
   @@index([licenseId])
@@ -1516,6 +1533,153 @@ model ProdPlacement {
   @@unique([castId, userId, characterId, understudy])
   @@index([tenantId])
   @@map("prod_placements")
+}
+
+model ProdEvent {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  licenseId String     @map("license_id")
+  kind      String
+  title     String
+  startsAt  DateTime   @map("starts_at")
+  endsAt    DateTime   @map("ends_at")
+  location  String     @default("")
+  sceneId   String?    @map("scene_id")
+  songId    String?    @map("song_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license   LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  scene     ProdScene? @relation(fields: [sceneId], references: [id], onDelete: SetNull)
+  song      ProdSong?  @relation(fields: [songId], references: [id], onDelete: SetNull)
+  reminders ProdReminderSend[]
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_events")
+}
+
+model ProdCalendarToken {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  licenseId String     @unique @map("license_id")
+  tokenHash String     @unique @map("token_hash")
+  prefix    String
+  createdAt DateTime   @default(now()) @map("created_at")
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license   LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("prod_calendar_tokens")
+}
+
+model ProdAnnouncement {
+  id           String       @id
+  tenantId     String       @map("tenant_id")
+  licenseId    String       @map("license_id")
+  authorUserId String       @map("author_user_id")
+  body         String       @db.Text
+  audience     Json
+  createdAt    DateTime     @default(now()) @map("created_at")
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license      LabLicense   @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  notices      ProdNotice[]
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_announcements")
+}
+
+model ProdNotice {
+  id             String           @id
+  tenantId       String           @map("tenant_id")
+  announcementId String           @map("announcement_id")
+  userId         String           @map("user_id")
+  channel        String
+  status         String
+  readAt         DateTime?        @map("read_at")
+  body           String           @default("") @db.Text
+  createdAt      DateTime         @default(now()) @map("created_at")
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  announcement   ProdAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@map("prod_notices")
+}
+
+model ProdReminderPref {
+  id            String     @id
+  tenantId      String     @map("tenant_id")
+  licenseId     String     @map("license_id")
+  userId        String     @map("user_id")
+  remindMinutes Int?       @map("remind_minutes")
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license       LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@unique([licenseId, userId])
+  @@index([tenantId])
+  @@map("prod_reminder_prefs")
+}
+
+model ProdReminderSend {
+  id        String    @id
+  tenantId  String    @map("tenant_id")
+  eventId   String    @map("event_id")
+  userId    String    @map("user_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event     ProdEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([tenantId])
+  @@map("prod_reminder_sends")
+}
+
+model ProdChannel {
+  id        String              @id
+  tenantId  String              @map("tenant_id")
+  licenseId String              @map("license_id")
+  kind      String
+  name      String              @default("")
+  createdBy String              @map("created_by")
+  createdAt DateTime            @default(now()) @map("created_at")
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license   LabLicense          @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  members   ProdChannelMember[]
+  messages  ProdChatMessage[]
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_channels")
+}
+
+model ProdChannelMember {
+  id        String      @id
+  tenantId  String      @map("tenant_id")
+  channelId String      @map("channel_id")
+  userId    String      @map("user_id")
+  createdAt DateTime    @default(now()) @map("created_at")
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  channel   ProdChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([tenantId])
+  @@map("prod_channel_members")
+}
+
+model ProdChatMessage {
+  id           String      @id
+  tenantId     String      @map("tenant_id")
+  channelId    String      @map("channel_id")
+  authorUserId String      @map("author_user_id")
+  body         String      @db.Text
+  createdAt    DateTime    @default(now()) @map("created_at")
+  tenant       Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  channel      ProdChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([channelId, createdAt])
+  @@map("prod_chat_messages")
 }
 
 model LabBetaPackage {

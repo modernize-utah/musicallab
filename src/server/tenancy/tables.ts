@@ -103,6 +103,15 @@ export const TENANT_TABLES = [
   "prod_audition_notes",
   "prod_casts",
   "prod_placements",
+  "prod_events",
+  "prod_calendar_tokens",
+  "prod_announcements",
+  "prod_notices",
+  "prod_reminder_prefs",
+  "prod_reminder_sends",
+  "prod_channels",
+  "prod_channel_members",
+  "prod_chat_messages",
 ] as const;
 
 export const USER_TABLES = ["user_profiles", "guardian_links", "profile_media"] as const;
