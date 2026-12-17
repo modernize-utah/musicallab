@@ -61,7 +61,7 @@ function memory() {
     ensureCastAssignment: async (_tenantId, _licenseId, userId) => {
       assignments.push(userId);
     },
-    profile: async () => ({ vocalRange: "Mezzo", training: "", interests: "", media: [] }),
+    profile: async () => ({ name: "", email: "", vocalRange: "Mezzo", training: "", interests: "", media: [] }),
   };
   const casts = new Map<string, { id: string; licenseId: string; name: string; position: number }>();
   repository.insertCast = async (_tenantId, cast) => {

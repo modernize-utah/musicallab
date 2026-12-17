@@ -1,7 +1,7 @@
 import { assertMayCast, type MinorPolicy, type PersonRelationship } from "@/lib/minors";
 import type { Actor } from "@/server/auth/actor";
-import { createId } from "@/server/db/scoped";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 const ADMIN = new Set(["owner", "producer_admin"]);
 
@@ -31,6 +31,8 @@ export type CastRecord = { id: string; licenseId: string; name: string; position
 export type PlacementRecord = { id: string; castId: string; userId: string; characterId: string; understudy: boolean };
 
 export type PerformerView = {
+  name: string;
+  email: string;
   vocalRange: string;
   training: string;
   interests: string;
@@ -327,3 +329,5 @@ async function findCast(repository: AuditionRepository, actor: Actor, castId: st
   if (!access) return null;
   return { cast, license, level: access.level };
 }
+
+export type AuditionService = ReturnType<typeof createAuditionService>;

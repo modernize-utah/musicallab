@@ -1,5 +1,5 @@
 import { assertBetaAuthorship, BETA_SLOTS, missingBetaSlots } from "@/lib/beta";
-import { ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/lib/errors";
 
 describe("beta authorship", () => {
   it("rejects AI demos and AI flags on every beta slot", () => {

@@ -1,29 +1,26 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getAuditionService } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function GET(_request: Request, context: { params: Promise<{ licenseId: string }> }) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const { licenseId } = await context.params;
-  try {
-    const board = await getAuditionService().board(actor, licenseId);
-    return board ? Response.json(board) : Response.json({ error: "Production was not found" }, { status: 404 });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+const NOT_FOUND = "Production was not found";
 
-export async function POST(request: Request, context: { params: Promise<{ licenseId: string }> }) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const { licenseId } = await context.params;
-  const body = (await request.json().catch(() => null)) as { name?: string } | null;
-  if (!body?.name) return Response.json({ error: "invalid request" }, { status: 400 });
-  try {
-    const cast = await getAuditionService().createCast(actor, licenseId, { name: body.name });
-    return cast ? Response.json({ cast }, { status: 201 }) : Response.json({ error: "Production was not found" }, { status: 404 });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const board = await getAuditionService().board(actor, params.licenseId);
+    return board && Response.json(board);
+  },
+});
+
+const createCast = z.object({
+  name: z.string().min(1),
+});
+
+export const POST = bffRoute({
+  body: createCast,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const cast = await getAuditionService().createCast(actor, params.licenseId, body);
+    return cast && Response.json({ cast }, { status: 201 });
+  },
+});

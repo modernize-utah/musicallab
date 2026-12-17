@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { authorizationMessage } from "@/server/auth/mu-embed";
+import { authorizationMessage } from "@/lib/mu-embed";
 
 export function EmbeddedCallback() {
   useEffect(() => {

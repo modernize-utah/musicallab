@@ -1,7 +1,7 @@
-import { randomBytes } from "node:crypto";
 import type { Actor } from "@/server/auth/actor";
 import type { ScriptGate } from "@/server/script/access";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type NamedRow = {
   id: string;
@@ -38,10 +38,6 @@ export type CompanyService = {
   updateLocation(actor: Actor, projectId: string, id: string, input: { name?: string; description?: string }): Promise<NamedRow | null>;
   deleteLocation(actor: Actor, projectId: string, id: string): Promise<NamedRow | null>;
 };
-
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
 
 function nameKey(name: string) {
   return name.trim().toLowerCase();
@@ -130,18 +126,28 @@ function bind(
   };
 }
 
+/** Anything that can cite a character or ensemble from a scene, such as scene lines or songs. */
+export type SceneCitations = {
+  scenesCitingCharacter(id: string): Promise<string[]>;
+  scenesCitingEnsemble(id: string): Promise<string[]>;
+};
+
 export function createCompanyService(
   repository: CompanyRepository,
   gate: ScriptGate,
   deps?: {
-    characterScenes?: (id: string) => Promise<string[]>;
-    ensembleScenes?: (id: string) => Promise<string[]>;
+    citations?: SceneCitations[];
     clearNotes?: (kind: "character" | "ensemble", id: string) => Promise<void>;
   },
 ): CompanyService {
   const none = async () => [];
-  const characters = bind("char", "character", repository.characters, gate, deps?.characterScenes ?? none, (id) => deps?.clearNotes?.("character", id) ?? Promise.resolve());
-  const ensembles = bind("ens", "ensemble", repository.ensembles, gate, deps?.ensembleScenes ?? none, (id) => deps?.clearNotes?.("ensemble", id) ?? Promise.resolve());
+  const sources = deps?.citations ?? [];
+  const citing = (pick: (source: SceneCitations, id: string) => Promise<string[]>) => async (id: string) =>
+    [...new Set((await Promise.all(sources.map((source) => pick(source, id)))).flat())];
+  const characterScenes = citing((source, id) => source.scenesCitingCharacter(id));
+  const ensembleScenes = citing((source, id) => source.scenesCitingEnsemble(id));
+  const characters = bind("char", "character", repository.characters, gate, characterScenes, (id) => deps?.clearNotes?.("character", id) ?? Promise.resolve());
+  const ensembles = bind("ens", "ensemble", repository.ensembles, gate, ensembleScenes, (id) => deps?.clearNotes?.("ensemble", id) ?? Promise.resolve());
   const locations = bind("loc", "location", repository.locations, gate, none);
   return {
     listCharacters: characters.list,

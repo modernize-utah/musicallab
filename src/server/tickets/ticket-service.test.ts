@@ -20,6 +20,7 @@ function fixture() {
       offers.push(offer);
     },
     referral: async (tenantId, licenseId, code) => (tenantId === "tenant_school_a" && licenseId === "lic_a" && code === "HARBOR" ? { id: "refer_1", userId: "user_seller", licenseId } : null),
+    referrals: async () => [{ id: "refer_1", userId: "user_seller" }],
     insertReferral: async () => undefined,
     discount: async (_tenantId, licenseId, code) => (licenseId === "lic_a" && code === "TEN" ? { id: "discount_1", code, amountCents: null, percent: 10 } : null),
     insertDiscount: async () => undefined,
@@ -32,11 +33,14 @@ function fixture() {
       const index = orders.findIndex((row) => row.tenantId === tenantId && row.id === order.id);
       if (index >= 0) orders[index] = { ...order, tenantId };
     },
-    isStaff: async (actor) => actor.userId === "user_staff",
+    seats: async () => [
+      { id: "seat_a", chartId: "chart_1", section: "Orchestra", row: "A", label: "A1" },
+      { id: "seat_b", chartId: "chart_1", section: "Orchestra", row: "A", label: "A2" },
+    ],
   };
   let n = 0;
-  const service = createTicketService(repository, { createId: (prefix) => `${prefix}_${++n}` });
-  return { service, orders };
+  const service = createTicketService(repository, { isStaff: async (actor) => actor.userId === "user_staff", createId: (prefix) => `${prefix}_${++n}` });
+  return { service, orders, offers };
 }
 
 const admin = { tenantId: "tenant_school_a", userId: "user_admin", email: null, method: "session" as const };
@@ -52,8 +56,16 @@ describe("ticket orders", () => {
     expect(await service.leaderboard(admin, "lic_a")).toEqual([]);
     await expect(service.recordPaid(buyer, order?.id ?? "", "zeffy_1")).rejects.toThrow("Only staff can confirm");
     await service.recordPaid({ ...admin, userId: "user_staff" }, order?.id ?? "", "zeffy_1");
-    expect(await service.leaderboard(admin, "lic_a")).toEqual([{ userId: "refer_1", tickets: 2 }]);
+    expect(await service.leaderboard(admin, "lic_a")).toEqual([{ userId: "user_seller", tickets: 2 }]);
     expect(await service.createOrder({ ...buyer, tenantId: "tenant_school_b" }, "lic_a", { offerId: "offer_1", quantity: 1 })).toBeNull();
+  });
+
+  it("refuses to sell a held seat on a second order", async () => {
+    const { service, offers } = fixture();
+    offers[0].chartId = "chart_1";
+    const first = await service.createOrder(buyer, "lic_a", { offerId: "offer_1", quantity: 1, seatIds: ["seat_a"] });
+    expect(first?.tickets[0]?.seatId).toBe("seat_a");
+    await expect(service.createOrder(buyer, "lic_a", { offerId: "offer_1", quantity: 1, seatIds: ["seat_a"] })).rejects.toThrow("held seat");
   });
 
   it("refuses a cast member creating an offer", async () => {

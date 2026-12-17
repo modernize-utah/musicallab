@@ -1,7 +1,9 @@
 import type { Actor } from "@/server/auth/actor";
-import { createId as newId } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
+import { claimSeats, takenSeatIds, type ChartSeat } from "@/server/tickets/seating-service";
+import { issueToken } from "@/server/ids";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId as newId } from "@/server/ids";
 
 export type Discount = { id: string; code: string; amountCents: number | null; percent: number | null };
 export type Offer = { id: string; licenseId: string; eventId: string | null; name: string; priceCents: number; quantity: number; chartId?: string | null };
@@ -16,7 +18,9 @@ export type TicketOrder = {
   totalCents: number;
   status: "awaiting_payment" | "paid" | "cancelled";
   reference: string;
-  tickets: Array<{ id: string; offerId: string; status: "issued" | "void"; seatId?: string | null }>;
+  groupTokenHash?: string;
+  groupToken?: string;
+  tickets: Array<{ id: string; offerId: string; status: "issued" | "void"; seatId?: string | null; checkInTokenHash?: string; token?: string }>;
 };
 
 export function quote(priceCents: number, quantity: number, discount: { amountCents: number | null; percent: number | null } | null) {
@@ -45,18 +49,22 @@ export type TicketRepository = {
   offer(tenantId: string, offerId: string): Promise<Offer | null>;
   insertOffer(tenantId: string, offer: Offer): Promise<void>;
   referral(tenantId: string, licenseId: string, code: string): Promise<{ id: string; userId: string; licenseId: string } | null>;
+  referrals(tenantId: string, licenseId: string): Promise<Array<{ id: string; userId: string }>>;
   insertReferral(tenantId: string, row: { id: string; licenseId: string; userId: string; code: string }): Promise<void>;
   discount(tenantId: string, licenseId: string, code: string): Promise<Discount | null>;
   insertDiscount(tenantId: string, row: Discount & { licenseId: string }): Promise<void>;
+  seats?(tenantId: string, chartId: string): Promise<ChartSeat[]>;
   orders(tenantId: string, licenseId: string): Promise<TicketOrder[]>;
   order(tenantId: string, orderId: string): Promise<TicketOrder | null>;
   insertOrder(tenantId: string, order: TicketOrder): Promise<void>;
   saveOrder(tenantId: string, order: TicketOrder): Promise<void>;
-  isStaff(actor: Actor): Promise<boolean>;
 };
 
-export function createTicketService(repository: TicketRepository, options?: { createId?: (prefix: string) => string }) {
-  const createId = options?.createId ?? newId;
+export function createTicketService(
+  repository: TicketRepository,
+  options: { isStaff: (actor: Actor) => Promise<boolean>; createId?: (prefix: string) => string },
+) {
+  const createId = options.createId ?? newId;
 
   async function gate(actor: Actor, licenseId: string, edit: boolean) {
     const license = await repository.license(licenseId);
@@ -79,7 +87,23 @@ export function createTicketService(repository: TicketRepository, options?: { cr
 
   return {
     quote,
-    async createOffer(actor: Actor, licenseId: string, input: { name: string; priceCents: number; quantity: number; eventId?: string | null }) {
+    async listOffers(actor: Actor, licenseId: string) {
+      const license = await repository.license(licenseId);
+      if (!license || license.status !== "accepted" || !actor.userId) return null;
+      if (actor.tenantId && actor.tenantId !== license.producerTenantId && actor.tenantId !== PLATFORM_TENANT_ID) return null;
+      return repository.offers(license.producerTenantId, licenseId);
+    },
+    async preview(actor: Actor, licenseId: string, input: { offerId: string; quantity: number; discountCode?: string }) {
+      const license = await repository.license(licenseId);
+      if (!license || license.status !== "accepted" || !actor.userId) return null;
+      if (actor.tenantId && actor.tenantId !== license.producerTenantId && actor.tenantId !== PLATFORM_TENANT_ID) return null;
+      const offer = await repository.offer(license.producerTenantId, input.offerId);
+      if (!offer || offer.licenseId !== licenseId) return null;
+      const discount = input.discountCode ? await repository.discount(license.producerTenantId, licenseId, input.discountCode.trim().toUpperCase()) : null;
+      if (input.discountCode && !discount) throw new ValidationError("That discount code is not for this production");
+      return quote(offer.priceCents, input.quantity, discount);
+    },
+    async createOffer(actor: Actor, licenseId: string, input: { name: string; priceCents: number; quantity: number; eventId?: string | null; chartId?: string | null }) {
       const license = await gate(actor, licenseId, true);
       if (!license) return null;
       if (!input.name.trim()) throw new ValidationError("An offer needs a name");
@@ -90,6 +114,7 @@ export function createTicketService(repository: TicketRepository, options?: { cr
         name: input.name.trim(),
         priceCents: input.priceCents,
         quantity: input.quantity,
+        chartId: input.chartId ?? null,
       };
       if (offer.priceCents < 0 || offer.quantity < 1) throw new ValidationError("Set a price in cents and a quantity");
       await repository.insertOffer(license.producerTenantId, offer);
@@ -121,7 +146,7 @@ export function createTicketService(repository: TicketRepository, options?: { cr
       await repository.insertDiscount(license.producerTenantId, row);
       return row;
     },
-    async createOrder(actor: Actor, licenseId: string, input: { offerId: string; quantity: number; referralCode?: string; discountCode?: string; subtotalCents?: number; totalCents?: number }) {
+    async createOrder(actor: Actor, licenseId: string, input: { offerId: string; quantity: number; referralCode?: string; discountCode?: string; subtotalCents?: number; totalCents?: number; seatIds?: string[] }) {
       const license = await repository.license(licenseId);
       if (!license || license.status !== "accepted" || !actor.userId) return null;
       if (actor.tenantId && actor.tenantId !== license.producerTenantId && actor.tenantId !== PLATFORM_TENANT_ID) return null;
@@ -134,6 +159,9 @@ export function createTicketService(repository: TicketRepository, options?: { cr
       const discount = input.discountCode ? await repository.discount(license.producerTenantId, licenseId, input.discountCode.trim().toUpperCase()) : null;
       if (input.discountCode && !discount) throw new ValidationError("That discount code is not for this production");
       const totals = quote(offer.priceCents, input.quantity, discount);
+      const chartSeats = offer.chartId && repository.seats ? await repository.seats(license.producerTenantId, offer.chartId) : [];
+      const chosen = claimSeats(offer.chartId, input.quantity, input.seatIds, chartSeats, takenSeatIds(orders));
+      const group = chosen.length ? issueToken() : null;
       const order: TicketOrder = {
         id: createId("order"),
         licenseId,
@@ -143,7 +171,19 @@ export function createTicketService(repository: TicketRepository, options?: { cr
         ...totals,
         status: "awaiting_payment",
         reference: "",
-        tickets: Array.from({ length: input.quantity }, () => ({ id: createId("ticket"), offerId: offer.id, status: "issued" as const })),
+        groupTokenHash: group?.hash ?? "",
+        groupToken: group?.token,
+        tickets: Array.from({ length: input.quantity }, (_, index) => {
+          const token = chosen.length ? issueToken() : null;
+          return {
+            id: createId("ticket"),
+            offerId: offer.id,
+            status: "issued" as const,
+            seatId: chosen[index] ?? null,
+            checkInTokenHash: token?.hash ?? "",
+            token: token?.token,
+          };
+        }),
       };
       await repository.insertOrder(license.producerTenantId, order);
       return order;
@@ -165,7 +205,7 @@ export function createTicketService(repository: TicketRepository, options?: { cr
     async recordPaid(actor: Actor, orderId: string, reference: string) {
       if (!actor.tenantId) return null;
       const role = await repository.role(actor.tenantId, actor.userId ?? "");
-      const staff = await repository.isStaff(actor);
+      const staff = await options.isStaff(actor);
       if (!staff && !ADMIN.has(role ?? "")) throw new TenantScopeError("Only staff can confirm a Zeffy payment");
       const order = await repository.order(actor.tenantId, orderId);
       if (!order) return null;
@@ -178,14 +218,19 @@ export function createTicketService(repository: TicketRepository, options?: { cr
       const license = await gate(actor, licenseId, false);
       if (!license) return null;
       const orders = await repository.orders(license.producerTenantId, licenseId);
+      const owners = new Map((await repository.referrals(license.producerTenantId, licenseId)).map((row) => [row.id, row.userId]));
       const referrals = new Map<string, { userId: string; tickets: number }>();
       for (const order of orders) {
         if (order.status !== "paid" || !order.referralCodeId) continue;
-        const current = referrals.get(order.referralCodeId) ?? { userId: order.referralCodeId, tickets: 0 };
+        const userId = owners.get(order.referralCodeId);
+        if (!userId) continue;
+        const current = referrals.get(userId) ?? { userId, tickets: 0 };
         current.tickets += order.tickets.filter((ticket) => ticket.status === "issued").length;
-        referrals.set(order.referralCodeId, current);
+        referrals.set(userId, current);
       }
       return [...referrals.values()].sort((a, b) => b.tickets - a.tickets);
     },
   };
 }
+
+export type TicketService = ReturnType<typeof createTicketService>;

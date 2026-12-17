@@ -1,9 +1,9 @@
 import type { LabRole } from "@/lib/lab-project";
 import type { Actor } from "@/server/auth/actor";
-import { createId } from "@/server/db/scoped";
 import { interpolateScript } from "@/lib/script-text";
 import type { ScriptGate } from "@/server/script/access";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type SceneBody = {
   title: string;

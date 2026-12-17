@@ -1,5 +1,5 @@
 import { isUnder18, parseBirthDate } from "@/lib/age";
-import { ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/lib/errors";
 
 describe("age", () => {
   it("treats someone as under 18 until their birthday", () => {

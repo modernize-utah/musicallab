@@ -1,18 +1,12 @@
 import { FULFILLMENTS, MILESTONE_KINDS, NEED_CATEGORIES, type Fulfillment, type MilestoneKind, type NeedCategory } from "@/lib/plan";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import type { Milestone, NeedLine, PlanRecord, PlanRepository, SkillProfile } from "@/server/planning/plan-service";
+import { createId } from "@/server/ids";
+import { number, text } from "@/server/db/row";
 
 const scope = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
 const slow = { maxWait: 15_000, timeout: 30_000 };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
-function number(value: unknown) {
-  return typeof value === "number" ? value : 0;
-}
 
 function categoryOf(value: unknown): NeedCategory {
   if (typeof value === "string" && NEED_CATEGORIES.includes(value as NeedCategory)) {

@@ -1,71 +1,80 @@
 "use client";
 
-import { FormEvent, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { readJson } from "@/lib/api";
+import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/common/checkbox";
+import { FormError, FormField } from "@/components/common/form-field";
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { apiFetch } from "@/lib/api";
+
+const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000;
 
 export function AuditionForm({ licenseId }: { licenseId: string }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
-  const [opensAt, setOpensAt] = useState("2020-01-01T00:00");
-  const [closesAt, setClosesAt] = useState("2030-01-01T00:00");
+  const [opensAt, setOpensAt] = useState("");
+  const [closesAt, setClosesAt] = useState("");
   const [videoAllowed, setVideoAllowed] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [required, setRequired] = useState(true);
   const publish = useMutation({
     mutationFn: async () => {
-      const body = await readJson<{ audition: { id: string } }>(
-        await fetch(`/api/bff/productions/${licenseId}/auditions`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            title,
-            opensAt: new Date(opensAt).toISOString(),
-            closesAt: new Date(closesAt).toISOString(),
-            videoAllowed,
-            questions: [{ prompt, required }],
-          }),
-        }),
-      );
+      const opens = opensAt ? new Date(opensAt) : new Date();
+      const closes = closesAt ? new Date(closesAt) : new Date(opens.getTime() + TWO_WEEKS);
+      const body = await apiFetch<{ audition: { id: string } }>(`/api/bff/productions/${licenseId}/auditions`, {
+        body: {
+          title,
+          opensAt: opens.toISOString(),
+          closesAt: closes.toISOString(),
+          videoAllowed,
+          questions: prompt.trim() ? [{ prompt, required }] : [],
+        },
+      });
       return body.audition.id;
     },
     onSuccess: (auditionId) => {
+      toast.success("Audition published");
       router.push(`/app/productions/${licenseId}/auditions/${auditionId}`);
     },
   });
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    publish.mutate();
-  }
-
   return (
-    <main id="main" className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-6">
-      <h1 className="text-3xl font-semibold">New audition</h1>
-      <form className="flex flex-col gap-3" onSubmit={onSubmit}>
-        <Label htmlFor="audition-title">Title</Label>
-        <Input id="audition-title" value={title} onChange={(event) => setTitle(event.target.value)} />
-        <Label htmlFor="opens-at">Opens</Label>
-        <Input id="opens-at" type="datetime-local" value={opensAt} onChange={(event) => setOpensAt(event.target.value)} />
-        <Label htmlFor="closes-at">Closes</Label>
-        <Input id="closes-at" type="datetime-local" value={closesAt} onChange={(event) => setClosesAt(event.target.value)} />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={videoAllowed} onChange={(event) => setVideoAllowed(event.target.checked)} />
-          Video allowed
-        </label>
-        <Label htmlFor="question-prompt">Question</Label>
-        <Input id="question-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={required} onChange={(event) => setRequired(event.target.checked)} />
-          Required
-        </label>
-        <Button type="submit">Publish audition</Button>
-        {publish.isError ? <p role="alert">{publish.error.message}</p> : null}
+    <PageContainer size="narrow">
+      <PageHeader title="New audition" description="People apply with their performer profile, answers, and an optional video." />
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          publish.mutate();
+        }}
+      >
+        <FormField label="Title">
+          {(field) => <Input {...field} required value={title} onChange={(event) => setTitle(event.target.value)} />}
+        </FormField>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Opens" description="Leave empty to open now.">
+            {(field) => <Input {...field} type="datetime-local" value={opensAt} onChange={(event) => setOpensAt(event.target.value)} />}
+          </FormField>
+          <FormField label="Closes" description="Leave empty to close two weeks after it opens.">
+            {(field) => (
+              <Input {...field} type="datetime-local" min={opensAt || undefined} value={closesAt} onChange={(event) => setClosesAt(event.target.value)} />
+            )}
+          </FormField>
+        </div>
+        <Checkbox label="Video allowed" checked={videoAllowed} onChange={(event) => setVideoAllowed(event.target.checked)} />
+        <FormField label="Question" description="One question every applicant answers.">
+          {(field) => <Input {...field} value={prompt} onChange={(event) => setPrompt(event.target.value)} />}
+        </FormField>
+        <Checkbox label="Answer required" checked={required} onChange={(event) => setRequired(event.target.checked)} />
+        <FormError error={publish.error} />
+        <Button type="submit" className="w-fit" disabled={publish.isPending}>
+          Publish audition
+        </Button>
       </form>
-    </main>
+    </PageContainer>
   );
 }

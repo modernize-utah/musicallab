@@ -1,13 +1,11 @@
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { PersonRelationship } from "@/lib/minors";
 import type { ChatChannel, ChatMessage, ChatRepository } from "@/server/productions/chat-service";
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 export function chatRepository(): ChatRepository {
   return {

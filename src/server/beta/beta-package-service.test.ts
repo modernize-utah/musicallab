@@ -1,6 +1,6 @@
 import type { Actor } from "@/server/auth/actor";
 import { createBetaPackageService, type BetaFile, type BetaRepository, type BetaSnapshot } from "@/server/beta/beta-package-service";
-import { betaAssetPath } from "@/server/files/beta-path";
+import { betaAssetPath } from "@/server/files/lab-asset-path";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { createScriptGate } from "@/server/script/access";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";

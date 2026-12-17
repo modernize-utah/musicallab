@@ -3,12 +3,9 @@ import { getPrisma } from "@/server/db/client";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { LabAsset, AssetRepository } from "@/server/script/asset-service";
 import type { LabNote, NoteRepository, NoteTarget } from "@/server/script/note-service";
+import { text } from "@/server/db/row";
 
 const scope = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function noteOf(row: Record<string, unknown>): LabNote {
   return {

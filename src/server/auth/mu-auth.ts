@@ -1,5 +1,5 @@
 import type { OAuthConfig } from "next-auth/providers";
-import { muAuthIssuer } from "@/server/auth/mu-embed";
+import { muAuthIssuer } from "@/lib/mu-embed";
 
 export { muAuthIssuer };
 export const muAuthProviderId = "mu-auth";

@@ -1,10 +1,10 @@
 # Authentication
 
-People sign in with Auth.js through Modernize Utah (`https://mu-auth.org`). Machines call the API or MCP with a `wak_` API key. Resend still sends community invites, guardian notices, and optional message mail.
+People sign in with Auth.js through Modernize Utah (`https://mu-auth.org`). Machines call the API or MCP with a `wak_` API key. Resend sends lab-project invites and optional production mail.
 
 ## People
 
-Each Sign in control sends the browser to `https://mu-auth.org/oauth/authorize` when `MU_AUTH_CLIENT_ID` and `MU_AUTH_CLIENT_SECRET` are set. Opening `/sign-in` starts the same redirect. The flow is the authorization code with PKCE S256. The callback is `{origin}/api/auth/callback/mu-auth`, and that exact URL has to be saved on the Modernize Utah account. The client secret is sent as `client_secret_post`. Auth.js reads the person from `GET /oauth/userinfo` because the access token is signed with a secret this app does not hold. The token response also includes an HS256 ID token, which is dropped before Auth.js accepts the response so it is not checked as an RS256 token. Resend is not a sign-in method. It still sends community invites, guardian notices, and optional message mail.
+Each Sign in control sends the browser to `https://mu-auth.org/oauth/authorize` when `MU_AUTH_CLIENT_ID` and `MU_AUTH_CLIENT_SECRET` are set. Opening `/sign-in` starts the same redirect. The flow is the authorization code with PKCE S256. The callback is `{origin}/api/auth/callback/mu-auth`, and that exact URL has to be saved on the Modernize Utah account. The client secret is sent as `client_secret_post`. Auth.js reads the person from `GET /oauth/userinfo` because the access token is signed with a secret this app does not hold. The token response also includes an HS256 ID token, which is dropped before Auth.js accepts the response so it is not checked as an RS256 token. Resend is not a sign-in method. It sends lab-project invites and optional production mail.
 
 Auth.js owns `User`, `Account`, `Session`, and `VerificationToken`. Sessions are stored in the database. `AUTH_SECRET` signs the session cookie. `AUTH_URL` fixes the callback origin so it matches the saved redirect.
 
@@ -12,9 +12,9 @@ Those Auth.js lookup tables do not use row-level security, so the sign-in callba
 
 `src/proxy.ts` checks for the Auth.js session cookie and sends unsigned visitors away from `/app`. The app layout calls `auth()` and redirects to `/sign-in` when the session is missing. Each `/api/bff` handler calls `auth()` again. Missing `AUTH_SECRET` still lets public pages render, and `/app` shows the setup card.
 
-The active community is `UserProfile.activeTenantId`, and only after a membership row exists for that user and tenant. A community id in a body, query, or header is never trusted on its own. Switching community writes the profile column only when that membership exists. A signed-in person with no community can still edit their profile, apply to published projects, and create a community.
+The active tenant is `UserProfile.activeTenantId`, and only after a membership row exists for that user and tenant. A tenant id in a body, query, or header is never trusted on its own. Switching tenant writes the profile column only when that membership exists. A signed-in person can edit their profile, open pitches, and accept a license. A producer tenant is created by accepting a license.
 
-Community invites are rows in this app: email, tenant, role, token hash, and expiry. Resend sends the link. Accepting requires a session whose email matches the invite. Membership is created on accept.
+Production invites are rows in the producer tenant: email, role, token hash, and expiry. Resend sends the link when it is configured. Accepting requires a session whose email matches the invite.
 
 ## API key
 

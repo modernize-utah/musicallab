@@ -1,4 +1,4 @@
-import { ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/lib/errors";
 
 export const DEMO_SLOTS = ["book", "melody_sheet", "notation", "demo_audio", "backing_track"] as const;
 

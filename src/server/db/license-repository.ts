@@ -1,21 +1,15 @@
 import { catalogCards } from "@/server/catalog/catalog-service";
 import { catalogRepository } from "@/server/db/catalog-repository";
 import { getPrisma } from "@/server/db/client";
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import { versionRepository } from "@/server/db/version-repository";
 import { renderProduction, type LicenseRecord, type LicenseRepository, type LicenseStatus } from "@/server/license/license-service";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { Head } from "@/server/script/version-service";
+import { createId } from "@/server/ids";
+import { number, text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
-function number(value: unknown) {
-  return typeof value === "number" ? value : 0;
-}
 
 function tags(value: unknown) {
   return Array.isArray(value) ? value.filter((tag): tag is string => typeof tag === "string") : [];
@@ -156,6 +150,18 @@ async function copyTree(db: Writer, license: LicenseRecord, head: Head) {
       data: { ...owned(tenantId, licenseId, link.id), songSourceId: link.songId, ensembleSourceId: link.ensembleId },
     });
   }
+}
+
+export async function copyLicenseIfMissing(
+  db: Writer & { prodScene: Writer["prodScene"] & { findFirst: (args: { where: Record<string, unknown> }) => Promise<unknown> } },
+  license: Pick<LicenseRecord, "id" | "producerTenantId">,
+  head: Head,
+) {
+  await db.$executeRaw`SELECT set_config('app.tenant_id', ${license.producerTenantId}, true)`;
+  const existing = await db.prodScene.findFirst({ where: { licenseId: license.id } });
+  if (existing) return false;
+  await copyTree(db, license as LicenseRecord, head);
+  return true;
 }
 
 async function present(row: Row): Promise<LicenseRecord> {
@@ -338,6 +344,7 @@ export function licenseRepository(): LicenseRepository {
         return {
           head,
           sceneIds: new Map(scenes.map((row) => [text(row.sourceId), text(row.id)])),
+          songs: songs.map((row) => ({ id: text(row.id), title: text(row.title) })),
         };
       });
       if (!script) return null;
@@ -349,7 +356,7 @@ export function licenseRepository(): LicenseRepository {
           scene.id = script.sceneIds.get(scene.id) ?? scene.id;
         }
       }
-      return rendered;
+      return { ...rendered, songs: script.songs };
     },
     async markVoid(id) {
       await withScope(platform, async (db) => {

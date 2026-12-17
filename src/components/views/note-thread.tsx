@@ -2,10 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { queryKeys } from "@/lib/query-keys";
 
 type Note = { id: string; body: string };
 type NoteList = { canWrite: boolean; notes: Note[] };
@@ -23,25 +24,17 @@ export function NoteThread({
 }) {
   const queryClient = useQueryClient();
   const notes = useQuery({
-    queryKey: ["notes", projectId, targetType, targetId],
+    queryKey: queryKeys.labProjects.notes(projectId, targetType, targetId),
     queryFn: async () =>
-      readJson<NoteList>(
-        await fetch(`/api/bff/lab-projects/${projectId}/notes?targetType=${encodeURIComponent(targetType)}&targetId=${encodeURIComponent(targetId)}`),
-      ),
+      apiFetch<NoteList>(`/api/bff/lab-projects/${projectId}/notes?targetType=${encodeURIComponent(targetType)}&targetId=${encodeURIComponent(targetId)}`),
   });
   const [body, setBody] = useState("");
   const add = useMutation({
     mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/notes`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ targetType, targetId, body }),
-        }),
-      ),
+      apiFetch(`/api/bff/lab-projects/${projectId}/notes`, { method: "POST", body: { targetType, targetId, body } }),
     onSuccess: () => {
       setBody("");
-      void queryClient.invalidateQueries({ queryKey: ["notes", projectId, targetType, targetId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.notes(projectId, targetType, targetId) });
     },
   });
   const rows = notes.data?.notes ?? [];

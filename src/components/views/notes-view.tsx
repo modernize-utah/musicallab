@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { NotesSkeleton } from "@/components/views/notes-skeleton";
+import { PageContainer, PageHeader } from "@/components/common/page";
 
 export function NotesView() {
   const notes = useNotes();
@@ -21,9 +22,9 @@ export function NotesView() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <PageContainer>
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Notes</h1>
+        <PageHeader title="Notes" />
         <p className="text-sm text-muted-foreground">Notes are stored only for the active tenant.</p>
       </div>
 
@@ -117,6 +118,6 @@ export function NotesView() {
           </CardHeader>
         </Card>
       )}
-    </div>
+    </PageContainer>
   );
 }

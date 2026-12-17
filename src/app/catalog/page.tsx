@@ -6,6 +6,7 @@ import { catalogLabel } from "@/lib/lab-project";
 import { formatCents } from "@/lib/plan";
 import { hasDatabase } from "@/server/db/client";
 import { getCatalogService } from "@/server/composition";
+import { PublicPage } from "@/components/common/page";
 
 export const instant = false;
 
@@ -23,7 +24,7 @@ async function Catalog() {
   return (
     <>
       <PublicHeader />
-      <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8">
+      <PublicPage>
         <h1 className="text-3xl font-semibold">Catalog</h1>
         {shows.length ? (
           <ul className="grid gap-6">
@@ -42,7 +43,7 @@ async function Catalog() {
         ) : (
           <p>No shows are listed.</p>
         )}
-      </main>
+      </PublicPage>
     </>
   );
 }

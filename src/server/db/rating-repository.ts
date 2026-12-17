@@ -1,10 +1,7 @@
 import { withScope } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { RatingPitch, RatingRepository, RatingThresholds, StoredRating } from "@/server/pitches/rating-service";
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
+import { text } from "@/server/db/row";
 
 function pitchOf(row: Record<string, unknown> | null): RatingPitch | null {
   if (!row) {

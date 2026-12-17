@@ -2,16 +2,9 @@ import { interpolateScript } from "@/lib/script-text";
 import { withScope } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { DeliveredScene, ScriptDeliveryRepository, ScriptOrder } from "@/server/productions/script-delivery-service";
+import { number, text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
-function number(value: unknown) {
-  return typeof value === "number" ? value : 0;
-}
 
 function statusOf(value: unknown): ScriptOrder["status"] {
   return value === "sent" || value === "cancelled" ? value : "requested";

@@ -2,28 +2,23 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { queryKeys } from "@/lib/query-keys";
 
 type VersionSummary = { id: string; number: number; label: string };
 
 export function VersionActions({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const versions = useQuery({
-    queryKey: ["versions", projectId],
-    queryFn: async () => readJson<{ canSnapshot: boolean; versions: VersionSummary[] }>(await fetch(`/api/bff/lab-projects/${projectId}/versions`)),
+    queryKey: queryKeys.labProjects.versions(projectId),
+    queryFn: async () => apiFetch<{ canSnapshot: boolean; versions: VersionSummary[] }>(`/api/bff/lab-projects/${projectId}/versions`),
   });
   const snapshot = useMutation({
     mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/versions`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({}),
-        }),
-      ),
+      apiFetch(`/api/bff/lab-projects/${projectId}/versions`, { method: "POST", body: {} }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["versions", projectId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.versions(projectId) });
     },
   });
   const rows = versions.data?.versions ?? [];

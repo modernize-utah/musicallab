@@ -1,7 +1,8 @@
 import type { Note } from "@/server/notes/notes-service";
 import type { TenantBrand } from "@/lib/brand";
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import { generateApiKey } from "@/server/auth/credentials";
+import { createId } from "@/server/ids";
 
 type TenantRecord = {
   id: string;

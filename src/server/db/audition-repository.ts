@@ -1,5 +1,6 @@
+import { getPrisma } from "@/server/db/client";
 import type { PersonRelationship } from "@/lib/minors";
-import { createId, withScope, type ScopedClient } from "@/server/db/scoped";
+import { withScope, type ScopedClient } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type {
   ApplicationRecord,
@@ -9,12 +10,10 @@ import type {
   NoteRecord,
   PlacementRecord,
 } from "@/server/productions/audition-service";
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function day(value: unknown) {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -246,10 +245,13 @@ export function auditionRepository(): AuditionRepository {
       });
     },
     async profile(userId) {
+      const user = await getPrisma().user.findFirst({ where: { id: userId }, select: { name: true, email: true } });
       return withScope({ type: "user", userId }, async (db) => {
         const row = await db.userProfile.findFirst();
         const media = await db.profileMedia.findMany();
         return {
+          name: user?.name ?? "",
+          email: user?.email ?? "",
           vocalRange: text(row?.vocalRange),
           training: text(row?.training),
           interests: text(row?.interests),

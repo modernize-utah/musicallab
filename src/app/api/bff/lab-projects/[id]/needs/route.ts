@@ -1,15 +1,24 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getPlanService } from "@/server/composition";
-import type { NeedInput } from "@/server/planning/plan-service";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as NeedInput | null;
-  if (!body) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  return scriptRequest(async (actor) => {
-    const need = await getPlanService().addNeed(actor, id, body);
-    return need ? Response.json({ need }, { status: 201 }) : null;
-  });
-}
+const addNeed = z.object({
+  category: z.string().optional(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  fulfillment: z.string().optional(),
+  quantity: z.number().optional(),
+  unit: z.string().optional(),
+  rateCents: z.number().optional(),
+  countsAsCash: z.boolean().optional(),
+  providerUserId: z.string().nullish(),
+});
+
+export const POST = bffRoute({
+  body: addNeed,
+  notFound: "Project was not found",
+  run: async ({ actor, params, body }) => {
+    const need = await getPlanService().addNeed(actor, params.id, body);
+    return need && Response.json({ need }, { status: 201 });
+  },
+});

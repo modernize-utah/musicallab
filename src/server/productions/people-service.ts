@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { assertAdultGuardian, assertMayCast, assertMayMessage, resolvePolicy, type MinorPolicy, type PersonRelationship } from "@/lib/minors";
 import type { Actor } from "@/server/auth/actor";
 import { sendAppEmail } from "@/server/mail";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { hashToken } from "@/server/ids";
 
 const POSITIONS = ["staff", "cast", "volunteer", "parent", "crew"] as const;
 export type Position = (typeof POSITIONS)[number];
@@ -14,6 +15,8 @@ export type ProductionPerson = {
   userId: string;
   position: string;
 };
+
+export type ProductionMember = { userId: string; name: string; email: string };
 
 export type ProductionInvite = {
   id: string;
@@ -32,6 +35,9 @@ export type PeopleRepository = {
   insertAssignment(tenantId: string, licenseId: string, userId: string, position: Position): Promise<void>;
   relationships(tenantId: string): Promise<PersonRelationship[]>;
   invites(tenantId: string, licenseId: string): Promise<Array<{ email: string; positions: string[]; acceptedAt: string | null }>>;
+  members(tenantId: string): Promise<string[]>;
+  people(userIds: string[]): Promise<ProductionMember[]>;
+  userByEmail(email: string): Promise<ProductionMember | null>;
   insertRelationship(tenantId: string, link: PersonRelationship): Promise<void>;
   policies(): Promise<MinorPolicy[]>;
   birthDate(userId: string): Promise<string | null>;
@@ -44,10 +50,6 @@ export type PeopleRepository = {
 
 export function profileMediaPrefix(userId: string) {
   return `tenants/${PLATFORM_TENANT_ID}/profiles/${userId}/`;
-}
-
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
 }
 
 function today(now: Date) {
@@ -91,13 +93,26 @@ export function createPeopleService(
     async list(actor: Actor, licenseId: string) {
       const license = await gate(actor, licenseId, false);
       if (!license) return null;
-      const [assignments, relationships, invites] = await Promise.all([
+      const [assignments, relationships, invites, members] = await Promise.all([
         repository.assignments(license.producerTenantId, licenseId),
         repository.relationships(license.producerTenantId),
         repository.invites(license.producerTenantId, licenseId),
+        repository.members(license.producerTenantId),
       ]);
       const role = actor.tenantId === license.producerTenantId ? await repository.role(license.producerTenantId, actor.userId ?? "") : null;
-      return { assignments, relationships, invites, canManage: role ? ADMIN.has(role) : false };
+      const people = await repository.people([
+        ...members,
+        ...assignments.map((row) => row.userId),
+        ...relationships.flatMap((row) => [row.fromUserId, row.toUserId]),
+      ]);
+      return { assignments, relationships, invites, members, people, canManage: role ? ADMIN.has(role) : false };
+    },
+    async lookup(actor: Actor, licenseId: string, email: string) {
+      const license = await gate(actor, licenseId, true);
+      if (!license) return null;
+      const person = await repository.userByEmail(email.trim().toLowerCase());
+      if (!person) throw new ValidationError("No account uses that email");
+      return person;
     },
     async invite(actor: Actor, licenseId: string, input: { email: string; positions: string[] }) {
       const license = await gate(actor, licenseId, true);
@@ -211,3 +226,5 @@ export function createPeopleService(
     },
   };
 }
+
+export type PeopleService = ReturnType<typeof createPeopleService>;

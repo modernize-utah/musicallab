@@ -9,7 +9,7 @@ export function PitchStandingView({ standing }: { standing: PitchStanding }) {
       <p>{countLabel}</p>
       <p>Average {standing.averageDisplay}</p>
       <p>
-        {standing.eligibleCount ? "Met" : "Not met"}: {standing.minRatings} unique ratings
+        {standing.eligibleCount ? "Met" : "Not met"}: at least {standing.minRatings} unique rating{standing.minRatings === 1 ? "" : "s"}
       </p>
       <p>
         {standing.eligibleAverage ? "Met" : "Not met"}: average over {standing.minAverage}

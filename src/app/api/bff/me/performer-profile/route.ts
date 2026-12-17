@@ -1,19 +1,17 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getPeopleService } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function PUT(request: Request) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const body = (await request.json().catch(() => null)) as { vocalRange?: string; training?: string; interests?: string } | null;
-  if (!body || typeof body.vocalRange !== "string" || typeof body.training !== "string" || typeof body.interests !== "string") {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  try {
-    const profile = { vocalRange: body.vocalRange, training: body.training, interests: body.interests };
-    await getPeopleService().updateProfile(actor, profile);
-    return Response.json({ profile });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+const performerProfile = z.object({
+  vocalRange: z.string(),
+  training: z.string(),
+  interests: z.string(),
+});
+
+export const PUT = bffRoute({
+  body: performerProfile,
+  run: async ({ actor, body }) => {
+    await getPeopleService().updateProfile(actor, body);
+    return Response.json({ profile: body });
+  },
+});

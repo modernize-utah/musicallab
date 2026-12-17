@@ -1,19 +1,24 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getVersionService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  return scriptRequest(async (actor) => {
-    const list = await getVersionService().listVersions(actor, id);
-    return list ? Response.json(list) : null;
-  });
-}
+const NOT_FOUND = "Project was not found";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => ({}))) as { label?: string };
-  return scriptRequest(async (actor) => {
-    const version = await getVersionService().snapshot(actor, id, body);
-    return version ? Response.json({ version }, { status: 201 }) : null;
-  });
-}
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const list = await getVersionService().listVersions(actor, params.id);
+    return list && Response.json(list);
+  },
+});
+
+const snapshot = z.object({ label: z.string().optional() }).default({});
+
+export const POST = bffRoute({
+  body: snapshot,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const version = await getVersionService().snapshot(actor, params.id, body);
+    return version && Response.json({ version }, { status: 201 });
+  },
+});

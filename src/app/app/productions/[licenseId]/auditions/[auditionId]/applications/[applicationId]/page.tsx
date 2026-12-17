@@ -5,6 +5,7 @@ import { isResponse, requireSession } from "@/server/auth/require-session";
 import { getAuditionService } from "@/server/composition";
 
 export const instant = false;
+export const metadata = { title: "Application" };
 
 export default async function ApplicationPage({ params }: { params: Promise<{ auditionId: string; applicationId: string }> }) {
   await io();

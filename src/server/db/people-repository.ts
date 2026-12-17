@@ -1,13 +1,12 @@
-import { createId, withScope } from "@/server/db/scoped";
+import { getPrisma } from "@/server/db/client";
+import { withScope } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { PersonRelationship } from "@/lib/minors";
 import type { PeopleRepository, Position } from "@/server/productions/people-service";
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function day(value: unknown) {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -51,7 +50,7 @@ export function peopleRepository(): PeopleRepository {
           await db.userProfile.create({ data: { userId, displayName: "", activeTenantId: tenantId } });
           return;
         }
-        if (!profile.activeTenantId) {
+        if (!profile.activeTenantId || profile.activeTenantId === PLATFORM_TENANT_ID) {
           await db.userProfile.updateMany({ where: {}, data: { activeTenantId: tenantId } });
         }
       });
@@ -76,6 +75,26 @@ export function peopleRepository(): PeopleRepository {
         positions: Array.isArray(row.positions) ? row.positions.filter((item): item is string => typeof item === "string") : [],
         acceptedAt: row.acceptedAt instanceof Date ? row.acceptedAt.toISOString() : null,
       }));
+    },
+    async members(tenantId) {
+      const rows = await withScope({ type: "tenant", tenantId }, async (db) => db.membership.findMany());
+      return rows.map((row) => text(row.userId)).filter(Boolean);
+    },
+    async people(userIds) {
+      const unique = [...new Set(userIds.filter(Boolean))];
+      if (unique.length === 0) return [];
+      const users = await getPrisma().user.findMany({
+        where: { id: { in: unique } },
+        select: { id: true, name: true, email: true },
+      });
+      return users.map((user) => ({ userId: user.id, name: user.name ?? "", email: user.email ?? "" }));
+    },
+    async userByEmail(email) {
+      const user = await getPrisma().user.findFirst({
+        where: { email: { equals: email, mode: "insensitive" } },
+        select: { id: true, name: true, email: true },
+      });
+      return user ? { userId: user.id, name: user.name ?? "", email: user.email ?? "" } : null;
     },
     async relationships(tenantId) {
       const rows = await withScope({ type: "tenant", tenantId }, async (db) => db.prodRelationship.findMany());

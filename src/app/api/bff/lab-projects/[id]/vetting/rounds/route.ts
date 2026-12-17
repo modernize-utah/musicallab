@@ -1,11 +1,19 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getVettingService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => ({}))) as { audience?: string; snapshot?: boolean };
-  return scriptRequest(async (actor) => {
-    const vetting = await getVettingService().startRound(actor, id, body);
-    return vetting ? Response.json({ vetting }, { status: 201 }) : null;
-  });
-}
+const startRound = z
+  .object({
+    audience: z.string().optional(),
+    snapshot: z.boolean().optional(),
+  })
+  .default({});
+
+export const POST = bffRoute({
+  body: startRound,
+  notFound: "Project was not found",
+  run: async ({ actor, params, body }) => {
+    const vetting = await getVettingService().startRound(actor, params.id, body);
+    return vetting && Response.json({ vetting }, { status: 201 });
+  },
+});

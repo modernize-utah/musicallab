@@ -1,20 +1,27 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getCompanyService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function PATCH(request: Request, context: { params: Promise<{ id: string; locationId: string }> }) {
-  const { id, locationId } = await context.params;
-  const body = (await request.json().catch(() => null)) as { name?: string; description?: string } | null;
-  if (!body) return Response.json({ error: "invalid request" }, { status: 400 });
-  return scriptRequest(async (actor) => {
-    const location = await getCompanyService().updateLocation(actor, id, locationId, body);
-    return location ? Response.json({ location }) : Response.json({ error: "That record was not found" }, { status: 404 });
-  });
-}
+const NOT_FOUND = "That record was not found";
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string; locationId: string }> }) {
-  const { id, locationId } = await context.params;
-  return scriptRequest(async (actor) => {
-    const location = await getCompanyService().deleteLocation(actor, id, locationId);
-    return location ? new Response(null, { status: 204 }) : Response.json({ error: "That record was not found" }, { status: 404 });
-  });
-}
+const updateLocation = z.object({
+  name: z.string().optional(),
+  description: z.string().optional(),
+});
+
+export const PATCH = bffRoute({
+  body: updateLocation,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const location = await getCompanyService().updateLocation(actor, params.id, params.locationId, body);
+    return location && Response.json({ location });
+  },
+});
+
+export const DELETE = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const location = await getCompanyService().deleteLocation(actor, params.id, params.locationId);
+    return location && new Response(null, { status: 204 });
+  },
+});

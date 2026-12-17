@@ -1,11 +1,9 @@
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import type { PlatformRepository } from "@/server/platform/platform-service";
 import { PLATFORM_TENANT_ID, type TenantKind } from "@/server/platform/platform-tenant";
 import { TenantScopeError } from "@/server/tenancy/errors";
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
 function kindOf(value: unknown): TenantKind | null {
   if (value === "platform" || value === "producer") {
@@ -45,15 +43,11 @@ export function platformRepository(): PlatformRepository {
       return typeof profile?.activeTenantId === "string" ? profile.activeTenantId : null;
     },
     async setActiveTenant(userId, tenantId) {
+      // One statement: two first requests from a new user both create the profile otherwise.
       await withScope({ type: "user", userId }, async (db) => {
-        const profile = await db.userProfile.findFirst();
-        if (!profile) {
-          await db.userProfile.create({
-            data: { userId, displayName: "", activeTenantId: tenantId },
-          });
-          return;
-        }
-        await db.userProfile.updateMany({ where: {}, data: { activeTenantId: tenantId } });
+        await db.$executeRaw`
+          INSERT INTO "user_profiles" ("user_id", "active_tenant_id") VALUES (${userId}, ${tenantId})
+          ON CONFLICT ("user_id") DO UPDATE SET "active_tenant_id" = EXCLUDED."active_tenant_id"`;
       });
     },
     async tenantKind(tenantId) {

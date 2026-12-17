@@ -1,9 +1,9 @@
-import { randomBytes } from "node:crypto";
 import type { Actor } from "@/server/auth/actor";
 import type { ScriptGate } from "@/server/script/access";
 import type { NamedRef } from "@/server/script/script-service";
 import type { SongBody, VersionService } from "@/server/script/version-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type Song = {
   id: string;
@@ -72,10 +72,6 @@ export type SongService = {
   setSingers(actor: Actor, projectId: string, songId: string, singers: SongSingers): Promise<SongSingers | null>;
   linkContent(actor: Actor, projectId: string, contentId: string, songId: string | null): Promise<SongContent | null>;
 };
-
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
 
 function titleOf(value: string | undefined, current?: string) {
   const title = (value ?? current ?? "").trim();

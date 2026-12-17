@@ -1,4 +1,4 @@
-import { ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/lib/errors";
 
 export const BETA_SLOTS = [
   "beta_book",

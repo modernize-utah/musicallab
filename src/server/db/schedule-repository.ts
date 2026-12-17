@@ -1,12 +1,10 @@
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { ScheduleEvent, ScheduleRepository } from "@/server/productions/schedule-service";
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function when(value: unknown) {
   return value instanceof Date ? value.toISOString() : text(value);

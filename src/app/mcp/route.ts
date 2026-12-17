@@ -1,6 +1,6 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
-import { authenticateProduction, getAssetService, getBetaService, getCampaignService, getCastingService, getCatalogService, getCompanyService, getCreditService, getDemoService, getLabProjectService, getLicenseService, getNoteService, getNotesService, getPitchService, getPlanService, getPlatformService, getProjectService, getRatingService, getAuditionService, getPeopleService, getAnnouncementService, getChatService, getScheduleService, getTicketService, getScriptDeliveryService, getScriptService, getSongService, getStaffDecisionService, getVersionService, getVettingService } from "@/server/composition";
-import { createNotesServer } from "@/server/mcp/create-notes-server";
+import { authenticateProduction, getServiceDeps } from "@/server/composition";
+import { createMcpServer } from "@/server/mcp/create-mcp-server";
 
 async function handle(request: Request) {
   const actor = await authenticateProduction(request);
@@ -11,14 +11,13 @@ async function handle(request: Request) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const handler = createMcpHandler(() =>
-    createNotesServer(actor, getNotesService(), getProjectService(), getCastingService(), getPlatformService(), getPitchService(), getRatingService(), getStaffDecisionService(), getLabProjectService(), getCreditService(), getCompanyService(), getScriptService(), getSongService(), getNoteService(), getAssetService(), getVersionService(), getPlanService(), getCampaignService(), getDemoService(), getVettingService(), getBetaService(), getCatalogService(), getLicenseService(), getScriptDeliveryService(), getPeopleService(), getAuditionService(), getScheduleService(), getAnnouncementService(), getChatService(), getTicketService()),
-  );
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.AUTH_URL;
+  const handler = createMcpHandler(() => createMcpServer(actor, getServiceDeps(), { appUrl }));
   return handler.fetch(request, {
     authInfo: {
       token: "verified",
       clientId: actor.userId ?? actor.tenantId ?? "api-key",
-      scopes: ["notes:read", "notes:write"],
+      scopes: ["musical-lab:read", "musical-lab:write"],
       extra: { tenantId: actor.tenantId, method: actor.method },
     },
   });

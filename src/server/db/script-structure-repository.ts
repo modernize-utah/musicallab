@@ -1,12 +1,10 @@
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { Act, Content, ContentKind, NamedRef, Presence, Scene, ScriptRepository } from "@/server/script/script-service";
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
 const scope = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function positionOf(value: unknown) {
   return typeof value === "number" ? value : 0;

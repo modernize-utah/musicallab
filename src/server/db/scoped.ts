@@ -1,11 +1,7 @@
-import { randomBytes } from "node:crypto";
 import { io } from "next/cache";
 import { applyScope, type ScopeMode } from "@/server/tenancy/apply-scope";
 import { getPrisma } from "@/server/db/client";
 
-export function createId(prefix: string): string {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
 
 type Row = {
   id: string;
@@ -52,22 +48,8 @@ export type ScopedClient = {
     updateMany: (args: { where?: object; data: Record<string, unknown> }) => Promise<unknown>;
   };
   userProfile: ModelDelegate;
-  guardianLink: ModelDelegate;
   organization: ModelDelegate;
   roleAssignment: ModelDelegate;
-  communityInvite: ModelDelegate;
-  project: ModelDelegate;
-  projectMembership: ModelDelegate;
-  projectLink: ModelDelegate;
-  projectPage: ModelDelegate;
-  projectEvent: ModelDelegate;
-  projectNeed: ModelDelegate;
-  needEvent: ModelDelegate;
-  pageNeed: ModelDelegate;
-  volunteerProposal: ModelDelegate;
-  proposalAvailability: ModelDelegate;
-  projectMessage: ModelDelegate;
-  messageRecipient: ModelDelegate;
   pitch: ModelDelegate;
   pitchMaterial: ModelDelegate;
   pitchRating: ModelDelegate;
@@ -125,6 +107,10 @@ export type ScopedClient = {
   labVettingReview: ModelDelegate;
   labVettingApproval: ModelDelegate;
   labLicense: ModelDelegate;
+  labFeedbackRequirement: ModelDelegate;
+  labFeedbackPacket: ModelDelegate;
+  labChangeMark: ModelDelegate;
+  labChangeConfirmation: ModelDelegate;
   prodAct: ModelDelegate;
   prodScene: ModelDelegate;
   prodContent: ModelDelegate;
@@ -167,6 +153,11 @@ export type ScopedClient = {
   prodDiscountCode: ModelDelegate;
   prodOrder: ModelDelegate;
   prodTicket: ModelDelegate;
+  prodChart: ModelDelegate;
+  prodSeat: ModelDelegate;
+  paymentEvent: ModelDelegate;
+  prodSponsor: ModelDelegate;
+  prodProgram: ModelDelegate;
   $queryRaw: <T = unknown>(query: TemplateStringsArray, ...values: unknown[]) => Promise<T>;
 };
 
@@ -195,27 +186,23 @@ async function applySessionSettings(tx: ScopedClient, mode: ScopeMode) {
     await tx.$executeRaw`SELECT set_config('app.calendar_token_hash', ${mode.tokenHash}, true)`;
     return;
   }
+  if (mode.type === "check-in") {
+    await tx.$executeRaw`SELECT set_config('app.check_in_token_hash', ${mode.tokenHash}, true)`;
+    return;
+  }
+  if (mode.type === "payment") {
+    await tx.$executeRaw`SELECT set_config('app.payment_local_id', ${mode.key === "id" ? mode.value : ""}, true)`;
+    await tx.$executeRaw`SELECT set_config('app.zeffy_reference', ${mode.key === "reference" ? mode.value : ""}, true)`;
+    return;
+  }
+  if (mode.type === "program") {
+    await tx.$executeRaw`SELECT set_config('app.program_token', ${mode.token}, true)`;
+    return;
+  }
   if (mode.type === "user") {
     await tx.$executeRaw`SELECT set_config('app.user_id', ${mode.userId}, true)`;
     if (mode.email) {
       await tx.$executeRaw`SELECT set_config('app.user_email', ${mode.email}, true)`;
-    }
-    return;
-  }
-  if (mode.type === "public-listed") {
-    await tx.$executeRaw`SELECT set_config('app.public_access', ${"listed"}, true)`;
-    return;
-  }
-  if (mode.type === "public-token") {
-    await tx.$executeRaw`SELECT set_config('app.public_token', ${mode.token}, true)`;
-    return;
-  }
-  if (mode.type === "public-project") {
-    await tx.$executeRaw`SELECT set_config('app.public_project_id', ${mode.projectId}, true)`;
-    if (mode.access === "listed") {
-      await tx.$executeRaw`SELECT set_config('app.public_access', ${"listed"}, true)`;
-    } else {
-      await tx.$executeRaw`SELECT set_config('app.public_token', ${mode.access.token}, true)`;
     }
     return;
   }

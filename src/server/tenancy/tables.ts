@@ -6,19 +6,6 @@ export const TENANT_TABLES = [
   "file_assets",
   "organizations",
   "role_assignments",
-  "community_invites",
-  "projects",
-  "project_memberships",
-  "project_links",
-  "project_pages",
-  "project_events",
-  "project_needs",
-  "need_events",
-  "page_needs",
-  "volunteer_proposals",
-  "proposal_availability",
-  "project_messages",
-  "message_recipients",
   "pitches",
   "pitch_materials",
   "pitch_ratings",
@@ -117,8 +104,17 @@ export const TENANT_TABLES = [
   "prod_discount_codes",
   "prod_orders",
   "prod_tickets",
+  "prod_charts",
+  "prod_seats",
+  "payment_events",
+  "prod_sponsors",
+  "prod_programs",
+  "lab_feedback_requirements",
+  "lab_feedback_packets",
+  "lab_change_marks",
+  "lab_change_confirmations",
 ] as const;
 
-export const USER_TABLES = ["user_profiles", "guardian_links", "profile_media"] as const;
+export const USER_TABLES = ["user_profiles", "profile_media"] as const;
 
 export const AUTH_TABLES = ["users", "accounts", "sessions", "verification_tokens"] as const;

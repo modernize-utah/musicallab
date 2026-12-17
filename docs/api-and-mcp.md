@@ -28,7 +28,7 @@ Tools:
 
 Point an MCP client at `https://<your-domain>/mcp` and send the same `Authorization` or `X-Api-Key` header you would send to Hono. The server does not accept an unauthenticated initialize call.
 
-Register new tools in `createNotesServer` only when they call an existing service with the captured actor. Do not read `tenantId` from tool arguments.
+Register new tools in the matching `src/server/mcp/tools/<domain>.ts` module (wired up by `createMcpServer`) only when they call an existing service with the captured actor. Return results through `toolResult`. Do not read `tenantId` from tool arguments.
 
 ## Errors
 

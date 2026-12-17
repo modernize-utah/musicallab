@@ -1,13 +1,9 @@
 import { withScope } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
-import type { Actor } from "@/server/auth/actor";
 import type { Discount, Offer, TicketOrder, TicketRepository } from "@/server/tickets/ticket-service";
+import { text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function orderFrom(row: Record<string, unknown>, tickets: TicketOrder["tickets"]): TicketOrder {
   return {
@@ -25,7 +21,7 @@ function orderFrom(row: Record<string, unknown>, tickets: TicketOrder["tickets"]
   };
 }
 
-export function ticketRepository(isStaff: (actor: Actor) => Promise<boolean>): TicketRepository {
+export function ticketRepository(): TicketRepository {
   return {
     async license(id) {
       const row = await withScope(platform, async (db) => db.labLicense.findFirst({ where: { id } }));
@@ -41,7 +37,6 @@ export function ticketRepository(isStaff: (actor: Actor) => Promise<boolean>): T
       const rows = await withScope({ type: "tenant", tenantId }, async (db) => db.prodAssignment.findMany({ where: { licenseId } }));
       return rows.map((row) => ({ userId: text(row.userId), position: text(row.position) }));
     },
-    isStaff,
     async offers(tenantId, licenseId) {
       const rows = await withScope({ type: "tenant", tenantId }, async (db) => db.prodOffer.findMany({ where: { licenseId } }));
       return rows.map((row) => ({
@@ -51,6 +46,7 @@ export function ticketRepository(isStaff: (actor: Actor) => Promise<boolean>): T
         name: text(row.name),
         priceCents: Number(row.priceCents),
         quantity: Number(row.quantity),
+        chartId: typeof row.chartId === "string" ? row.chartId : null,
       }));
     },
     async offer(tenantId, offerId) {
@@ -63,18 +59,23 @@ export function ticketRepository(isStaff: (actor: Actor) => Promise<boolean>): T
         name: text(row.name),
         priceCents: Number(row.priceCents),
         quantity: Number(row.quantity),
+        chartId: typeof row.chartId === "string" ? row.chartId : null,
       };
     },
     async insertOffer(tenantId, offer: Offer) {
       await withScope({ type: "tenant", tenantId }, async (db) => {
         await db.prodOffer.create({
-          data: { id: offer.id, tenantId, licenseId: offer.licenseId, eventId: offer.eventId, name: offer.name, priceCents: offer.priceCents, quantity: offer.quantity },
+          data: { id: offer.id, tenantId, licenseId: offer.licenseId, eventId: offer.eventId, name: offer.name, priceCents: offer.priceCents, quantity: offer.quantity, chartId: offer.chartId ?? null },
         });
       });
     },
     async referral(tenantId, licenseId, code) {
       const row = await withScope({ type: "tenant", tenantId }, async (db) => db.prodReferralCode.findFirst({ where: { licenseId, code } }));
       return row ? { id: text(row.id), userId: text(row.userId), licenseId: text(row.licenseId) } : null;
+    },
+    async referrals(tenantId, licenseId) {
+      const rows = await withScope({ type: "tenant", tenantId }, async (db) => db.prodReferralCode.findMany({ where: { licenseId } }));
+      return rows.map((row) => ({ id: text(row.id), userId: text(row.userId) }));
     },
     async insertReferral(tenantId, row) {
       await withScope({ type: "tenant", tenantId }, async (db) => {
@@ -107,7 +108,12 @@ export function ticketRepository(isStaff: (actor: Actor) => Promise<boolean>): T
           row,
           tickets
             .filter((ticket) => text(ticket.orderId) === text(row.id))
-            .map((ticket) => ({ id: text(ticket.id), offerId: text(ticket.offerId), status: text(ticket.status) === "void" ? "void" as const : "issued" as const })),
+            .map((ticket) => ({
+              id: text(ticket.id),
+              offerId: text(ticket.offerId),
+              status: text(ticket.status) === "void" ? "void" as const : "issued" as const,
+              seatId: typeof ticket.seatId === "string" ? ticket.seatId : null,
+            })),
         ),
       );
     },
@@ -131,12 +137,33 @@ export function ticketRepository(isStaff: (actor: Actor) => Promise<boolean>): T
             totalCents: order.totalCents,
             status: order.status,
             zeffyReference: order.reference,
+            groupTokenHash: order.groupTokenHash ?? "",
           },
         });
         for (const ticket of order.tickets) {
-          await db.prodTicket.create({ data: { id: ticket.id, tenantId, orderId: order.id, offerId: ticket.offerId, status: ticket.status } });
+          await db.prodTicket.create({
+            data: {
+              id: ticket.id,
+              tenantId,
+              orderId: order.id,
+              offerId: ticket.offerId,
+              status: ticket.status,
+              seatId: ticket.seatId ?? null,
+              checkInTokenHash: ticket.checkInTokenHash ?? "",
+            },
+          });
         }
       });
+    },
+    async seats(tenantId, chartId) {
+      const rows = await withScope({ type: "tenant", tenantId }, async (db) => db.prodSeat.findMany({ where: { chartId } }));
+      return rows.map((row) => ({
+        id: text(row.id),
+        chartId: text(row.chartId),
+        section: text(row.section),
+        row: text(row.row),
+        label: text(row.label),
+      }));
     },
     async saveOrder(tenantId, order) {
       await withScope({ type: "tenant", tenantId }, async (db) => {

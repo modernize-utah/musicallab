@@ -1,10 +1,8 @@
 import { assertMayMessage, type MinorPolicy, type PersonRelationship } from "@/lib/minors";
 import type { Actor } from "@/server/auth/actor";
-import { createId as newId } from "@/server/db/scoped";
-import { sendAppEmail } from "@/server/mail";
-import { sendSms } from "@/server/sms";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId as newId } from "@/server/ids";
 
 const AUDIENCE_KEYS = ["positions", "castId", "characterId", "sceneId", "songId", "relationship"] as const;
 const POSITIONS = ["staff", "cast", "volunteer", "parent", "crew"] as const;
@@ -52,6 +50,7 @@ export type AnnouncementRepository = {
   insertAnnouncement(tenantId: string, row: { id: string; licenseId: string; authorUserId: string; body: string; audience: Audience }): Promise<void>;
   insertNotice(tenantId: string, notice: NoticeRow): Promise<void>;
   noticesForUser(tenantId: string, userId: string): Promise<Array<NoticeRow & { tenantId: string }>>;
+  tenantIds(userId: string): Promise<string[]>;
   markRead(tenantId: string, noticeId: string, userId: string, readAt: string): Promise<boolean>;
   saveReminder(tenantId: string, licenseId: string, userId: string, remindMinutes: number | null): Promise<void>;
   reminderPrefs(): Promise<Array<{ tenantId: string; licenseId: string; userId: string; remindMinutes: number | null }>>;
@@ -110,10 +109,17 @@ export function resolveAudienceFrom(audience: Audience, tables: AudienceTables) 
 
 export function createAnnouncementService(
   repository: AnnouncementRepository,
-  options?: { now?: () => Date; createId?: (prefix: string) => string },
+  options?: {
+    now?: () => Date;
+    createId?: (prefix: string) => string;
+    sendEmail?: (message: { to: string; subject: string; text: string }) => Promise<unknown>;
+    sendSms?: (to: string, body: string) => Promise<"sent" | "skipped">;
+  },
 ) {
   const now = options?.now ?? (() => new Date());
   const createId = options?.createId ?? newId;
+  const sendEmail = options?.sendEmail ?? (async () => undefined);
+  const sendSms = options?.sendSms ?? (async () => "skipped" as const);
 
   async function access(actor: Actor, licenseId: string, edit: boolean) {
     const license = await repository.license(licenseId);
@@ -190,7 +196,7 @@ export function createAnnouncementService(
         };
         await notice("app", "sent");
         if (profile?.emailOptIn) {
-          await sendAppEmail({ to: profile.email, subject: "Production announcement", text: body });
+          await sendEmail({ to: profile.email, subject: "Production announcement", text: body });
           await notice("email", "sent");
         } else {
           await notice("email", "skipped");
@@ -201,13 +207,19 @@ export function createAnnouncementService(
       return { announcementId, skipped };
     },
     async listMine(actor: Actor) {
-      if (!actor.userId || !actor.tenantId) return [];
-      const rows = await repository.noticesForUser(actor.tenantId, actor.userId);
+      if (!actor.userId) return [];
+      const tenants = await repository.tenantIds(actor.userId);
+      const rows = [];
+      for (const tenantId of tenants) rows.push(...(await repository.noticesForUser(tenantId, actor.userId)));
       return rows.filter((row) => row.channel === "app");
     },
     async markRead(actor: Actor, noticeId: string) {
-      if (!actor.userId || !actor.tenantId) return false;
-      return repository.markRead(actor.tenantId, noticeId, actor.userId, now().toISOString());
+      if (!actor.userId) return false;
+      const tenants = await repository.tenantIds(actor.userId);
+      for (const tenantId of tenants) {
+        if (await repository.markRead(tenantId, noticeId, actor.userId, now().toISOString())) return true;
+      }
+      return false;
     },
     async setReminder(actor: Actor, licenseId: string, remindMinutes: number | null) {
       const gate = await access(actor, licenseId, false);
@@ -255,3 +267,5 @@ export function createAnnouncementService(
     },
   };
 }
+
+export type AnnouncementService = ReturnType<typeof createAnnouncementService>;

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/common/form-field";
+import { apiFetch } from "@/lib/api";
 import type { RatingRole, RatingSummary } from "@/lib/pitch-rating";
 
 export function PitchRating({
@@ -16,29 +18,11 @@ export function PitchRating({
   summary: RatingSummary;
   slug: string;
 }) {
-  const [current, setCurrent] = useState(summary);
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const rate = useMutation({
+    mutationFn: (score: number) => apiFetch<{ summary: RatingSummary }>(`/api/bff/pitches/${pitchId}/rating`, { method: "PUT", body: { score } }),
+  });
+  const current = rate.data?.summary ?? summary;
   const countLabel = `${current.count} unique rating${current.count === 1 ? "" : "s"}`;
-
-  async function rate(score: number) {
-    setPending(true);
-    setError("");
-    const response = await fetch(`/api/bff/pitches/${pitchId}/rating`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ score }),
-    });
-    if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      setError(body?.error ?? "The rating was not saved");
-      setPending(false);
-      return;
-    }
-    const body = (await response.json()) as { summary: RatingSummary };
-    setCurrent(body.summary);
-    setPending(false);
-  }
 
   return (
     <section className="space-y-3" aria-labelledby="ratings-heading">
@@ -50,7 +34,7 @@ export function PitchRating({
       {role === "author" ? (
         <>
           <p>
-            {current.eligibleCount ? "Met" : "Not met"}: {current.minRatings} unique ratings
+            {current.eligibleCount ? "Met" : "Not met"}: at least {current.minRatings} unique rating{current.minRatings === 1 ? "" : "s"}
           </p>
           <p>
             {current.eligibleAverage ? "Met" : "Not met"}: average over {current.minAverage}
@@ -65,8 +49,8 @@ export function PitchRating({
               type="button"
               variant={current.viewerScore === score ? "default" : "outline"}
               aria-pressed={current.viewerScore === score}
-              disabled={pending}
-              onClick={() => void rate(score)}
+              disabled={rate.isPending}
+              onClick={() => rate.mutate(score)}
             >
               {score}
             </Button>
@@ -74,7 +58,7 @@ export function PitchRating({
         </div>
       ) : null}
       {role === "visitor" ? <Link href={`/sign-in?callbackUrl=/pitches/${slug}`}>Sign in to rate</Link> : null}
-      {error ? <p role="alert">{error}</p> : null}
+      <FormError error={rate.error} />
     </section>
   );
 }

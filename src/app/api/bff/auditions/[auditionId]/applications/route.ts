@@ -1,47 +1,59 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
-import { createId } from "@/server/db/scoped";
+import { z } from "zod";
+import { bffRoute, invalidRequest, readUploadForm } from "@/server/bff";
 import { uploadAuditionVideo } from "@/server/files/blob-store";
 import { getAuditionService } from "@/server/composition";
-import { httpError } from "@/server/http";
+import { createId } from "@/server/ids";
+import { ValidationError } from "@/lib/errors";
 
-export async function GET(_request: Request, context: { params: Promise<{ auditionId: string }> }) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const { auditionId } = await context.params;
+const NOT_FOUND = "Production was not found";
+
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const applications = await getAuditionService().listApplications(actor, params.auditionId);
+    return applications && Response.json({ applications });
+  },
+});
+
+const answers = z.array(z.object({ questionId: z.string(), body: z.string() }));
+
+const apply = z.object({
+  answers,
+  videoPathname: z.string().optional(),
+});
+
+function parseAnswers(raw: string | null) {
   try {
-    const applications = await getAuditionService().listApplications(actor, auditionId);
-    return applications ? Response.json({ applications }) : Response.json({ error: "Production was not found" }, { status: 404 });
-  } catch (error) {
-    return httpError(error);
+    return answers.safeParse(JSON.parse(raw ?? "[]"));
+  } catch {
+    return answers.safeParse(undefined);
   }
 }
 
-export async function POST(request: Request, context: { params: Promise<{ auditionId: string }> }) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const { auditionId } = await context.params;
-  const contentType = request.headers.get("content-type") ?? "";
-  try {
-    if (contentType.includes("multipart/form-data")) {
-      const form = await request.formData();
-      const answers = JSON.parse(String(form.get("answers") ?? "[]")) as Array<{ questionId: string; body: string }>;
-      const file = form.get("video");
-      const preview = await getAuditionService().readAudition(actor, auditionId);
-      if (!preview) return Response.json({ error: "Production was not found" }, { status: 404 });
+export const POST = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, request }) => {
+    const { auditionId } = params;
+    const auditions = getAuditionService();
+    const form = await readUploadForm(request);
+    if (form) {
+      const parsed = parseAnswers(form.text("answers"));
+      if (!parsed.success) return invalidRequest(parsed.error.issues);
+      const preview = await auditions.readAudition(actor, auditionId);
+      if (!preview) return null;
       const applicationId = createId("apply");
+      const file = form.file("video");
       let videoPathname = "";
-      if (file instanceof File && file.size > 0) {
-        if (!preview.audition.videoAllowed) return Response.json({ error: "This audition does not accept video" }, { status: 400 });
+      if (file && file.size > 0) {
+        if (!preview.audition.videoAllowed) throw new ValidationError("This audition does not accept video");
         videoPathname = await uploadAuditionVideo(actor.tenantId ?? "", preview.audition.licenseId, applicationId, file);
       }
-      const application = await getAuditionService().apply(actor, auditionId, { applicationId, answers, videoPathname });
-      return application ? Response.json({ application }, { status: 201 }) : Response.json({ error: "Production was not found" }, { status: 404 });
+      const application = await auditions.apply(actor, auditionId, { applicationId, answers: parsed.data, videoPathname });
+      return application && Response.json({ application }, { status: 201 });
     }
-    const body = (await request.json().catch(() => null)) as { answers?: Array<{ questionId: string; body: string }>; videoPathname?: string } | null;
-    if (!body?.answers) return Response.json({ error: "invalid request" }, { status: 400 });
-    const application = await getAuditionService().apply(actor, auditionId, { answers: body.answers, videoPathname: body.videoPathname });
-    return application ? Response.json({ application }, { status: 201 }) : Response.json({ error: "Production was not found" }, { status: 404 });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+    const parsed = apply.safeParse(await request.json().catch(() => undefined));
+    if (!parsed.success) return invalidRequest(parsed.error.issues);
+    const application = await auditions.apply(actor, auditionId, parsed.data);
+    return application && Response.json({ application }, { status: 201 });
+  },
+});

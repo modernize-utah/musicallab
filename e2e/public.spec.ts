@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("public home is reachable and accessible", async ({ page }) => {
   await page.goto("/");
@@ -14,7 +14,8 @@ test("public home is reachable and accessible", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
-test("sign-in explains how to connect auth", async ({ page }) => {
+test("sign-in shows the sign-in form, or explains how to connect auth", async ({ page }) => {
   await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { name: "Sign-in is not configured" })).toBeVisible();
+  // Which heading renders depends on whether Modernize Utah auth is configured for the server.
+  await expect(page.getByRole("heading", { level: 1, name: /^(Sign in|Sign-in is not configured)$/ })).toBeVisible();
 });

@@ -2,13 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { CREDIT_KINDS, creditLabels, type CreditKind } from "@/lib/script";
 import { NoteThread } from "@/components/views/note-thread";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/common/confirm-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { NativeSelect } from "@/components/common/native-select";
+import { queryKeys } from "@/lib/query-keys";
 
 type Credit = { id: string; kind: CreditKind; name: string; detail: string };
 type Named = { id: string; name: string; description: string };
@@ -32,8 +35,8 @@ function NamedSection({
 }) {
   const queryClient = useQueryClient();
   const rows = useQuery({
-    queryKey: [collection, projectId],
-    queryFn: async () => readJson<Record<string, Named[]>>(await fetch(`/api/bff/lab-projects/${projectId}/${collection}`)),
+    queryKey: queryKeys.labProjects.collection(collection, projectId),
+    queryFn: async () => apiFetch<Record<string, Named[]>>(`/api/bff/lab-projects/${projectId}/${collection}`),
   });
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -44,31 +47,19 @@ function NamedSection({
       const path = editing
         ? `/api/bff/lab-projects/${projectId}/${collection}/${editing}`
         : `/api/bff/lab-projects/${projectId}/${collection}`;
-      return readJson(
-        await fetch(path, {
-          method: editing ? "PATCH" : "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name, description }),
-        }),
-      );
+      return apiFetch(path, { method: editing ? "PATCH" : "POST", body: { name, description } });
     },
     onSuccess: () => {
       setName("");
       setDescription("");
       setEditing(null);
-      void queryClient.invalidateQueries({ queryKey: [collection, projectId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.collection(collection, projectId) });
     },
   });
   const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const response = await fetch(`/api/bff/lab-projects/${projectId}/${collection}/${id}`, { method: "DELETE" });
-      if (!response.ok && response.status !== 204) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? "Request failed");
-      }
-    },
+    mutationFn: (id: string) => apiFetch(`/api/bff/lab-projects/${projectId}/${collection}/${id}`, { method: "DELETE" }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [collection, projectId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.collection(collection, projectId) });
     },
   });
   const error = rows.error ?? save.error ?? remove.error;
@@ -107,9 +98,18 @@ function NamedSection({
                   >
                     Edit {item.name}
                   </Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => remove.mutate(item.id)}>
+                  <ConfirmButton
+                    variant="outline"
+                    size="sm"
+                    destructive
+                    title={`Delete ${item.name}?`}
+                    description="It is removed from the script along with its links to scenes and songs."
+                    confirmLabel="Delete"
+                    disabled={remove.isPending}
+                    onConfirm={() => remove.mutate(item.id)}
+                  >
                     Delete {item.name}
-                  </Button>
+                  </ConfirmButton>
                 </div>
               ) : null}
             </li>
@@ -144,25 +144,19 @@ function NamedSection({
 export function ScriptSections({ projectId, canWrite }: { projectId: string; canWrite: boolean }) {
   const queryClient = useQueryClient();
   const credits = useQuery({
-    queryKey: ["credits", projectId],
-    queryFn: async () => readJson<{ credits: Credit[] }>(await fetch(`/api/bff/lab-projects/${projectId}/credits`)),
+    queryKey: queryKeys.labProjects.credits(projectId),
+    queryFn: async () => apiFetch<{ credits: Credit[] }>(`/api/bff/lab-projects/${projectId}/credits`),
   });
   const [kind, setKind] = useState<CreditKind>("book");
   const [name, setName] = useState("");
   const [detail, setDetail] = useState("");
   const add = useMutation({
     mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/credits`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ kind, name, detail }),
-        }),
-      ),
+      apiFetch(`/api/bff/lab-projects/${projectId}/credits`, { method: "POST", body: { kind, name, detail } }),
     onSuccess: () => {
       setName("");
       setDetail("");
-      void queryClient.invalidateQueries({ queryKey: ["credits", projectId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.credits(projectId) });
     },
   });
 
@@ -192,9 +186,8 @@ export function ScriptSections({ projectId, canWrite }: { projectId: string; can
           >
             <div className="flex flex-col gap-2">
               <Label htmlFor="credit-kind">Credit kind</Label>
-              <select
+              <NativeSelect
                 id="credit-kind"
-                className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
                 value={kind}
                 onChange={(event) => setKind(event.target.value as CreditKind)}
               >
@@ -203,7 +196,7 @@ export function ScriptSections({ projectId, canWrite }: { projectId: string; can
                     {creditLabels[value]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="credit-name">Credit name</Label>

@@ -1,43 +1,85 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { CodesPanel } from "@/components/tickets/codes-panel";
+import { OffersPanel } from "@/components/tickets/offers-panel";
+import { PaymentsPanel } from "@/components/tickets/payments-panel";
+import { SeatingPanel } from "@/components/tickets/seating-panel";
+import { useProductionPeople } from "@/hooks/use-production-people";
+import { queryKeys } from "@/lib/query-keys";
+import { useSeatingCharts, useSellerLeaderboard } from "@/hooks/use-tickets";
 
 export function TicketDesk({ licenseId }: { licenseId: string }) {
-  const [name, setName] = useState("Adult");
-  const [price, setPrice] = useState("1000");
-  const [quantity, setQuantity] = useState("10");
-  const [message, setMessage] = useState("");
-
-  async function createOffer(event: FormEvent) {
-    event.preventDefault();
-    const response = await fetch(`/api/bff/productions/${licenseId}/offers`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, priceCents: Number(price), quantity: Number(quantity) }),
-    });
-    setMessage(response.ok ? "Offer saved. Payment goes through Zeffy in the next step." : "The offer could not be saved");
-  }
+  const client = useQueryClient();
+  const { people, nameOf } = useProductionPeople(licenseId);
+  const [chartId, setChartId] = useState("");
+  const charts = useSeatingCharts(licenseId);
+  const sellers = useSellerLeaderboard(licenseId);
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
-      <h1 className="text-3xl font-semibold">Tickets</h1>
-      <p>Payment goes through Zeffy in the next step.</p>
-      <form onSubmit={createOffer} className="flex flex-col gap-2">
-        <label>
-          Offer name
-          <input value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label>
-          Price in cents
-          <input value={price} onChange={(event) => setPrice(event.target.value)} />
-        </label>
-        <label>
-          Quantity
-          <input value={quantity} onChange={(event) => setQuantity(event.target.value)} />
-        </label>
-        <button type="submit">Add offer</button>
-      </form>
-      {message ? <p>{message}</p> : null}
-    </main>
+    <PageContainer size="wide">
+      <PageHeader
+        title="Tickets"
+        description="Sell tickets, set up seating and codes, and record payments."
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <Link href={`/app/productions/${licenseId}/buy`}>Buy tickets</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href={`/app/productions/${licenseId}/door`}>Door</Link>
+            </Button>
+          </>
+        }
+      />
+      <Tabs defaultValue="offers" className="gap-6">
+        <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
+          <TabsTrigger value="offers">Offers</TabsTrigger>
+          <TabsTrigger value="seating">Seating</TabsTrigger>
+          <TabsTrigger value="codes">Codes</TabsTrigger>
+          <TabsTrigger value="payments">Payments</TabsTrigger>
+          <TabsTrigger value="sellers">Sellers</TabsTrigger>
+        </TabsList>
+        <TabsContent value="offers">
+          <OffersPanel licenseId={licenseId} charts={charts.data ?? []} chartId={chartId} onChartChange={setChartId} />
+        </TabsContent>
+        <TabsContent value="seating">
+          <SeatingPanel
+            licenseId={licenseId}
+            charts={charts.data ?? []}
+            onSaved={async (chart) => {
+              setChartId(chart.id);
+              await charts.refetch();
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="codes">
+          <CodesPanel licenseId={licenseId} people={people} />
+        </TabsContent>
+        <TabsContent value="payments">
+          <PaymentsPanel onPaid={() => client.invalidateQueries({ queryKey: queryKeys.productions.leaderboard(licenseId) })} />
+        </TabsContent>
+        <TabsContent value="sellers">
+          <PageSection title="Leaderboard" description="Paid tickets sold with each member's referral code.">
+            {sellers.data?.length ? (
+              <ol className="flex flex-col divide-y divide-border rounded-lg border border-border text-sm">
+                {sellers.data.map((seller) => (
+                  <li key={seller.userId} className="px-4 py-2">
+                    {nameOf(seller.userId)} · {seller.tickets}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-muted-foreground">No referral sales yet.</p>
+            )}
+          </PageSection>
+        </TabsContent>
+      </Tabs>
+    </PageContainer>
   );
 }

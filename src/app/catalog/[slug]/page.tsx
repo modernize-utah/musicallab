@@ -7,6 +7,7 @@ import { catalogLabel } from "@/lib/lab-project";
 import { formatCents } from "@/lib/plan";
 import { hasDatabase } from "@/server/db/client";
 import { getCatalogService } from "@/server/composition";
+import { PublicPage } from "@/components/common/page";
 
 export const instant = false;
 
@@ -27,7 +28,7 @@ async function Show({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <>
       <PublicHeader />
-      <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
+      <PublicPage>
         <h1 className="text-3xl font-semibold">{show.title}</h1>
         <p>{catalogLabel(show.catalogStatus)}</p>
         {show.premise ? <p>{show.premise}</p> : null}
@@ -35,7 +36,7 @@ async function Show({ params }: { params: Promise<{ slug: string }> }) {
         <p>{show.restrictions}</p>
         <p>The next step is to request a license.</p>
         <AcceptTerms slug={slug} />
-      </main>
+      </PublicPage>
     </>
   );
 }

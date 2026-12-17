@@ -28,8 +28,8 @@ Policies are permissive and OR together. That is why the API key policy is a sep
 | --- | --- |
 | `tenant` | Community staff work. Sets `app.tenant_id` only. |
 | `user` | The signed-in person, including someone in no community. Sets `app.user_id` only. |
-| `public-listed` | Published projects with visibility `listed`. No session. |
-| `public-token` | One published unlisted project whose token matches. No session. |
+| `public-listed` | No longer serves a route. Public pitches and the catalog use their own scopes. |
+| `public-token` | No longer serves a community project. Public programs and calendars use their own scopes. |
 | `slug` | `findFirst` the tenant, and the query select is forced to brand fields. |
 | `api-key` | `findFirst` an unrevoked key with that hash. |
 | `provision` | `create` a tenant whose id matches the scope. |

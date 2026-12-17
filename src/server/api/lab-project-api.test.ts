@@ -1,11 +1,7 @@
-import { createApi } from "@/server/api/create-api";
+import { createTestApi } from "@/test/api";
 import type { Actor } from "@/server/auth/actor";
-import type { CastingService } from "@/server/casting/casting-service";
-import type { NotesService } from "@/server/notes/notes-service";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
-import type { PitchService } from "@/server/pitches/pitch-service";
 import type { RatingService } from "@/server/pitches/rating-service";
-import type { StaffDecisionService } from "@/server/pitches/staff-decision-service";
 import {
   createLabProjectService,
   type LabPitch,
@@ -14,7 +10,6 @@ import {
   type StoredProject,
   type StoredRole,
 } from "@/server/projects/lab-project-service";
-import type { ProjectService } from "@/server/projects/project-service";
 import { TenantScopeError } from "@/server/tenancy/errors";
 
 function app(eligible = true) {
@@ -25,7 +20,6 @@ function app(eligible = true) {
   const projects: StoredProject[] = [];
   const roles: StoredRole[] = [];
   const invites: StoredInvite[] = [];
-  const legacyProjects: string[] = [];
   const repository: LabProjectRepository = {
     async pitch(id) {
       return pitches.get(id) ?? null;
@@ -86,15 +80,9 @@ function app(eligible = true) {
     ["wak_collab", { tenantId: PLATFORM_TENANT_ID, userId: "user_collab", email: "collab@example.com", method: "session" }],
     ["wak_school", { tenantId: "tenant_school", userId: null, email: null, method: "api-key" }],
   ]);
-  const api = createApi({
+  const api = createTestApi({
     authenticate: async (request) => actors.get(request.headers.get("x-api-key") ?? "") ?? null,
-    notes: { list: async () => [] } as unknown as NotesService,
-    projects: { list: async () => legacyProjects } as unknown as ProjectService,
-    casting: { listNeeds: async () => [] } as unknown as CastingService,
-    platform: { me: async () => ({ role: null, tenantKind: "producer" }) } as never,
-    pitches: { listPublished: async () => [] } as unknown as PitchService,
     ratings: { summary: async () => { throw new Error("unused"); } } as unknown as RatingService,
-    decisions: { listQueue: async () => [] } as unknown as StaffDecisionService,
     labProjects: createLabProjectService(repository, {
       requireStaff: async (actor) => {
         if (actor.userId === "user_staff") return;
@@ -104,34 +92,13 @@ function app(eligible = true) {
       send: async () => undefined,
       appUrl: "https://musicallab.org",
     }),
-    credits: { list: async () => [] } as never,
-    company: { listCharacters: async () => [] } as never,
-    script: { tree: async () => null } as never,
-    songs: { list: async () => null } as never,
-    labNotes: { listNotes: async () => null } as never,
-    labAssets: { listAssets: async () => null } as never,
-    versions: { listVersions: async () => null } as never,
-    plans: { getPlan: async () => null } as never,
-    campaigns: { getCampaign: async () => null } as never,
-    demos: { status: async () => null } as never,
-    vetting: { status: async () => null } as never,
-    betas: { status: async () => null } as never,
-    catalogs: { listCatalog: async () => [] } as never,
-    licenses: { accept: async () => null } as never,
-    deliveries: { readScene: async () => null } as never,
-    people: { list: async () => null } as never,
-    auditions: { publish: async () => null } as never,
-    schedule: { list: async () => null } as never,
-    announcements: { send: async () => null } as never,
-    chat: { listChannels: async () => null } as never,
-    tickets: { createOffer: async () => null } as never,
   });
-  return { api, projects, invites, legacyProjects };
+  return { api, projects, invites };
 }
 
 describe("lab project API", () => {
   it("returns 400 and writes nothing when the pitch is not eligible", async () => {
-    const { api, projects, legacyProjects } = app(false);
+    const { api, projects } = app(false);
     const response = await api.request("http://localhost/api/v1/staff/pitches/pitch_ready/sponsor", {
       method: "POST",
       headers: { "x-api-key": "wak_staff", "content-type": "application/json" },
@@ -139,7 +106,6 @@ describe("lab project API", () => {
     });
     expect(response.status).toBe(400);
     expect(projects).toEqual([]);
-    expect(legacyProjects).toEqual([]);
   });
 
   it("hides another project from a collaborator and from a producer credential", async () => {

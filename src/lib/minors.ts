@@ -1,5 +1,5 @@
 import { parseBirthDate } from "@/lib/age";
-import { ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/lib/errors";
 
 export type MinorPolicy = {
   state: string;

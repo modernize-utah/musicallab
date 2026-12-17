@@ -1,19 +1,24 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getNoteService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function PATCH(request: Request, context: { params: Promise<{ id: string; noteId: string }> }) {
-  const { id, noteId } = await context.params;
-  const body = (await request.json().catch(() => ({}))) as { body?: string };
-  return scriptRequest(async (actor) => {
-    const note = await getNoteService().updateNote(actor, id, noteId, body);
-    return note ? Response.json({ note }) : null;
-  });
-}
+const NOT_FOUND = "Project was not found";
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string; noteId: string }> }) {
-  const { id, noteId } = await context.params;
-  return scriptRequest(async (actor) => {
-    const note = await getNoteService().deleteNote(actor, id, noteId);
-    return note ? new Response(null, { status: 204 }) : null;
-  });
-}
+const updateNote = z.object({ body: z.string().optional() }).default({});
+
+export const PATCH = bffRoute({
+  body: updateNote,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const note = await getNoteService().updateNote(actor, params.id, params.noteId, body);
+    return note && Response.json({ note });
+  },
+});
+
+export const DELETE = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const note = await getNoteService().deleteNote(actor, params.id, params.noteId);
+    return note && new Response(null, { status: 204 });
+  },
+});

@@ -72,4 +72,28 @@ describe("row level security migration", () => {
     expect(sql).toContain("app.public_token");
     expect(sql).toContain("app.user_id");
   });
+
+  it("drops the legacy community tables and keeps them out of the tenant list", () => {
+    const legacy = [
+      "projects",
+      "project_memberships",
+      "project_links",
+      "project_pages",
+      "project_events",
+      "project_needs",
+      "need_events",
+      "page_needs",
+      "volunteer_proposals",
+      "proposal_availability",
+      "project_messages",
+      "message_recipients",
+      "community_invites",
+      "guardian_links",
+    ];
+    for (const table of legacy) {
+      expect(TENANT_TABLES as readonly string[]).not.toContain(table);
+      expect(USER_TABLES as readonly string[]).not.toContain(table);
+      expect(sql).toContain(`DROP TABLE IF EXISTS "${table}"`);
+    }
+  });
 });

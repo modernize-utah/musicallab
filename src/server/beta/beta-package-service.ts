@@ -10,7 +10,7 @@ import {
   type MissingBetaSlot,
 } from "@/lib/beta";
 import type { LabRole } from "@/lib/lab-project";
-import { assertBetaAssetPath } from "@/server/files/beta-path";
+import { assertBetaAssetPath } from "@/server/files/lab-asset-path";
 import type { ScriptGate } from "@/server/script/access";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
 

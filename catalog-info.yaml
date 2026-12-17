@@ -2,7 +2,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: musicallab
-  description: Communities publish musicals for beta tests and volunteers apply to fill the cast.
+  description: Creators pitch musicals, and producers accept a license and receive a frozen copy in their own tenant.
   annotations:
     github.com/project-slug: modernize-utah/musicallab
     backstage.io/techdocs-ref: dir:.
@@ -12,7 +12,7 @@ spec:
   owner: modernize-utah
   links:
     - url: https://musicallab.org
-      title: Musical beta
+      title: Musical Lab
     - url: https://github.com/modernize-utah/musicallab
       title: GitHub
       icon: github

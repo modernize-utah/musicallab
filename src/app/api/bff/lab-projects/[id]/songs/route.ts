@@ -1,22 +1,28 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getSongService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  return scriptRequest(async (actor) => {
-    const list = await getSongService().list(actor, id);
-    return list ? Response.json(list) : null;
-  });
-}
+const NOT_FOUND = "Project was not found";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as { sceneId?: string; title?: string; description?: string } | null;
-  if (!body?.sceneId || !body.title) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  return scriptRequest(async (actor) => {
-    const song = await getSongService().create(actor, id, body);
-    return song ? Response.json({ song }, { status: 201 }) : null;
-  });
-}
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const list = await getSongService().list(actor, params.id);
+    return list && Response.json(list);
+  },
+});
+
+const createSong = z.object({
+  sceneId: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().optional(),
+});
+
+export const POST = bffRoute({
+  body: createSong,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const song = await getSongService().create(actor, params.id, body);
+    return song && Response.json({ song }, { status: 201 });
+  },
+});

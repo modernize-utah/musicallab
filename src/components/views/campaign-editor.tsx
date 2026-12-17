@@ -3,13 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { PERK_TYPES, PERK_LABELS, type PerkType } from "@/lib/campaign";
 import { formatCents } from "@/lib/plan";
 import { workflowLabel } from "@/lib/lab-project";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { queryKeys } from "@/lib/query-keys";
 
 type CampaignView = {
   canManage: boolean;
@@ -26,8 +28,8 @@ type CampaignView = {
 export function CampaignEditor({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const campaign = useQuery({
-    queryKey: ["lab-campaign", projectId],
-    queryFn: async () => readJson<{ campaign: CampaignView }>(await fetch(`/api/bff/lab-projects/${projectId}/campaign`)),
+    queryKey: queryKeys.labProjects.campaign(projectId),
+    queryFn: async () => apiFetch<{ campaign: CampaignView }>(`/api/bff/lab-projects/${projectId}/campaign`),
   });
   const [story, setStory] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -45,70 +47,52 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
   const current = campaign.data?.campaign;
   const storyValue = story ?? current?.campaign?.story ?? "";
   const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: ["lab-campaign", projectId] });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.campaign(projectId) });
   };
   const saveStory = useMutation({
     mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/campaign`, {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ story: storyValue }),
-        }),
-      ),
+      apiFetch(`/api/bff/lab-projects/${projectId}/campaign`, { method: "PUT", body: { story: storyValue } }),
     onSuccess: refresh,
   });
   const addPackage = useMutation({
     mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/campaign/packages`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
+      apiFetch(`/api/bff/lab-projects/${projectId}/campaign/packages`, { method: "POST", body: {
             name,
-            priceCents: Number(price),
+            priceCents: Math.round(Number(price) * 100),
             inventory: Number(inventory),
             perks: PERK_TYPES.flatMap((type) => {
               const quantity = Number(perks[type]);
               return quantity > 0 ? [{ type, quantity }] : [];
             }),
-          }),
-        }),
-      ),
+          } }),
     onSuccess: async () => {
       setName("");
       await refresh();
     },
   });
   const publish = useMutation({
-    mutationFn: async () => readJson(await fetch(`/api/bff/lab-projects/${projectId}/campaign/publish`, { method: "POST" })),
+    mutationFn: async () => apiFetch(`/api/bff/lab-projects/${projectId}/campaign/publish`, { method: "POST" }),
     onSuccess: refresh,
   });
   const confirm = useMutation({
-    mutationFn: async () => readJson(await fetch(`/api/bff/lab-projects/${projectId}/campaign/confirm-providers`, { method: "POST" })),
+    mutationFn: async () => apiFetch(`/api/bff/lab-projects/${projectId}/campaign/confirm-providers`, { method: "POST" }),
     onSuccess: refresh,
   });
   const openDemo = useMutation({
-    mutationFn: async () => readJson(await fetch(`/api/bff/lab-projects/${projectId}/campaign/open-demo`, { method: "POST" })),
+    mutationFn: async () => apiFetch(`/api/bff/lab-projects/${projectId}/campaign/open-demo`, { method: "POST" }),
     onSuccess: refresh,
   });
   const recordPaid = useMutation({
     mutationFn: async (id: string) =>
-      readJson(
-        await fetch(`/api/bff/staff/contributions/${id}/paid`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ reference: references[id] ?? "" }),
-        }),
-      ),
+      apiFetch(`/api/bff/staff/contributions/${id}/paid`, { method: "POST", body: { reference: references[id] ?? "" } }),
     onSuccess: refresh,
   });
   const error = campaign.error ?? saveStory.error ?? addPackage.error ?? publish.error ?? confirm.error ?? openDemo.error ?? recordPaid.error;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <PageContainer>
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Campaign</h1>
+        <PageHeader title="Campaign" />
         <p className="text-sm">
           <Link className="underline underline-offset-4" href={`/app/lab-projects/${projectId}`}>
             Lab project
@@ -153,14 +137,14 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
               >
                 <Label htmlFor="package-name">Package name</Label>
                 <Input id="package-name" value={name} onChange={(event) => setName(event.target.value)} />
-                <Label htmlFor="price">Price</Label>
-                <Input id="price" value={price} onChange={(event) => setPrice(event.target.value)} />
+                <Label htmlFor="price">Price (USD)</Label>
+                <Input id="price" type="number" min={0} step="0.01" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
                 <Label htmlFor="inventory">Inventory</Label>
-                <Input id="inventory" value={inventory} onChange={(event) => setInventory(event.target.value)} />
+                <Input id="inventory" type="number" min={1} step={1} value={inventory} onChange={(event) => setInventory(event.target.value)} />
                 {PERK_TYPES.map((type) => (
                   <div key={type} className="flex flex-col gap-2">
                     <Label htmlFor={type}>{PERK_LABELS[type]}</Label>
-                    <Input id={type} value={perks[type]} onChange={(event) => setPerks({ ...perks, [type]: event.target.value })} />
+                    <Input id={type} type="number" min={0} step={1} value={perks[type]} onChange={(event) => setPerks({ ...perks, [type]: event.target.value })} />
                   </div>
                 ))}
                 <Button type="submit" disabled={addPackage.isPending || !name.trim()}>
@@ -179,8 +163,8 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
             </>
           ) : null}
           {current.canReconcile ? (
-            <section aria-label="Staff reconciliation" className="space-y-3">
-              <h2 className="text-base font-medium">Staff reconciliation</h2>
+            <section aria-label="Manual Zeffy confirmation" className="space-y-3">
+              <h2 className="text-base font-medium">Manual Zeffy confirmation</h2>
               {current.pledged.filter((row) => row.status === "pledged").map((row) => (
                 <form
                   key={row.id}
@@ -202,6 +186,6 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
           ) : null}
         </>
       ) : null}
-    </div>
+    </PageContainer>
   );
 }

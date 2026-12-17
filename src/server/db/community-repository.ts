@@ -1,8 +1,13 @@
 import type { CommunityRepository, CommunitySummary, OrganizationRecord } from "@/server/communities/community-service";
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
+export async function isTenantMember(userId: string, tenantId: string): Promise<boolean> {
+  const row = await withScope({ type: "user", userId }, async (db) =>
+    db.membership.findFirst({ where: { tenantId } }),
+  );
+  return row !== null;
 }
 
 export function communityRepository(): CommunityRepository {
@@ -102,52 +107,6 @@ export function communityRepository(): CommunityRepository {
             data: { role: input.role },
           });
         }
-      });
-    },
-    async createInvite(input) {
-      await withScope({ type: "tenant", tenantId: input.tenantId }, async (db) => {
-        await db.communityInvite.create({
-          data: { ...input, expiresAt: new Date(input.expiresAt) },
-        });
-      });
-    },
-    async findInvite(tokenHash) {
-      const invite = await withScope({ type: "invite", tokenHash }, async (db) => db.communityInvite.findFirst());
-      if (!invite) {
-        return null;
-      }
-      const expiresAt = invite.expiresAt instanceof Date ? invite.expiresAt.toISOString() : text(invite.expiresAt);
-      const acceptedAt = invite.acceptedAt instanceof Date ? invite.acceptedAt.toISOString() : null;
-      return {
-        id: text(invite.id),
-        tenantId: text(invite.tenantId),
-        email: text(invite.email),
-        role: text(invite.role),
-        expiresAt,
-        acceptedAt,
-      };
-    },
-    async acceptInvite(input) {
-      await withScope({ type: "tenant", tenantId: input.tenantId }, async (db) => {
-        const existing = await db.membership.findFirst({ where: { userId: input.userId } });
-        if (!existing) {
-          await db.membership.create({
-            data: { id: createId("member"), tenantId: input.tenantId, userId: input.userId, role: input.role },
-          });
-        }
-        await db.roleAssignment.create({
-          data: {
-            id: createId("role"),
-            tenantId: input.tenantId,
-            userId: input.userId,
-            role: input.role,
-            organizationId: null,
-          },
-        });
-        await db.communityInvite.updateMany({
-          where: { id: input.inviteId },
-          data: { acceptedAt: new Date() },
-        });
       });
     },
   };

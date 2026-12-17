@@ -1,26 +1,27 @@
-import { requireSession, isResponse } from "@/server/auth/require-session";
-import { parseBrandInput, type TenantBrand } from "@/lib/brand";
+import { z } from "zod";
+import { parseBrandInput } from "@/lib/brand";
+import { requireTenant } from "@/server/auth/actor";
+import { bffRoute } from "@/server/bff";
 import { getBrand, saveBrand } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function GET() {
-  const actor = await requireSession({ tenant: true });
-  if (isResponse(actor) || !actor.tenantId) {
-    return actor instanceof Response ? actor : Response.json({ error: "select a tenant" }, { status: 409 });
-  }
-  return Response.json({ brand: await getBrand(actor.tenantId) });
-}
+export const GET = bffRoute({
+  tenant: true,
+  run: async ({ actor }) => Response.json({ brand: await getBrand(requireTenant(actor)) }),
+});
 
-export async function PUT(request: Request) {
-  const actor = await requireSession({ tenant: true });
-  if (isResponse(actor) || !actor.tenantId) {
-    return actor instanceof Response ? actor : Response.json({ error: "select a tenant" }, { status: 409 });
-  }
-  const body = (await request.json().catch(() => null)) as Partial<TenantBrand> | null;
-  if (!body) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  try {
+const brandInput = z.object({
+  slug: z.string().optional(),
+  name: z.string().optional(),
+  primary: z.string().optional(),
+  foreground: z.string().optional(),
+  logoUrl: z.string().nullish(),
+  radius: z.string().optional(),
+});
+
+export const PUT = bffRoute({
+  tenant: true,
+  body: brandInput,
+  run: async ({ actor, body }) => {
     const brand = parseBrandInput({
       slug: body.slug ?? "",
       name: body.name ?? "",
@@ -29,8 +30,6 @@ export async function PUT(request: Request) {
       logoUrl: body.logoUrl,
       radius: body.radius ?? "",
     });
-    return Response.json({ brand: await saveBrand(actor.tenantId, brand) });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+    return Response.json({ brand: await saveBrand(requireTenant(actor), brand) });
+  },
+});

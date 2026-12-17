@@ -1,18 +1,16 @@
-import { createHash } from "node:crypto";
 import type { Actor } from "@/server/auth/actor";
-import { createCommunityService, type CommunityRepository, type MailMessage } from "@/server/communities/community-service";
+import { createCommunityService, type CommunityRepository } from "@/server/communities/community-service";
 import { ValidationError } from "@/server/tenancy/errors";
 
-const owner: Actor = { tenantId: "tenant_acme", userId: "user_owner", email: "owner@example.com", method: "session" };
 const outsider: Actor = { tenantId: null, userId: "user_other", email: "other@example.com", method: "session" };
 
-function repository(): CommunityRepository & { invites: Array<{ tokenHash: string; email: string }> } {
+function repository(): CommunityRepository {
   const communities = [
     { id: "tenant_acme", slug: "acme", name: "Acme", description: "", roles: ["owner"], userId: "user_owner" },
+    { id: "tenant_musical_lab", slug: "musical-lab", name: "Musical Lab", description: "", roles: ["member"], userId: "user_owner" },
   ];
-  const invites: Array<{ id: string; tenantId: string; email: string; role: string; tokenHash: string; expiresAt: string; acceptedAt: string | null }> = [];
+  let active: string | null = "tenant_musical_lab";
   return {
-    invites,
     async insertCommunity(input) {
       communities.push({ ...input, roles: ["owner"], userId: input.ownerId });
     },
@@ -27,7 +25,9 @@ function repository(): CommunityRepository & { invites: Array<{ tokenHash: strin
           roles: community.roles,
         }));
     },
-    async setActiveTenant() {},
+    async setActiveTenant(_userId, tenantId) {
+      active = tenantId;
+    },
     async createOrganization(input) {
       return input;
     },
@@ -42,50 +42,23 @@ function repository(): CommunityRepository & { invites: Array<{ tokenHash: strin
         throw new Error("leak");
       }
     },
-    async createInvite(input) {
-      invites.push({ ...input, acceptedAt: null });
-    },
-    async findInvite(tokenHash) {
-      return invites.find((invite) => invite.tokenHash === tokenHash) ?? null;
-    },
-    async acceptInvite(input) {
-      communities.push({
-        id: input.tenantId,
-        slug: "acme",
-        name: "Acme",
-        description: "",
-        roles: [input.role],
-        userId: input.userId,
-      });
-    },
-  };
+    active: () => active,
+  } as CommunityRepository & { active: () => string | null };
 }
 
 describe("community service", () => {
   it("refuses to switch into a community the user has not joined", async () => {
-    const service = createCommunityService(repository(), { send: async () => {} });
+    const service = createCommunityService(repository());
     await expect(service.switchTo(outsider, "tenant_acme")).rejects.toThrow(ValidationError);
   });
 
-  it("sends an invite only from a community manager and accepts the matching email", async () => {
-    const repo = repository();
-    const sent: MailMessage[] = [];
-    const service = createCommunityService(repo, { send: async (message) => void sent.push(message) });
-    const member: Actor = { ...outsider, tenantId: "tenant_acme" };
-    await expect(service.invite(member, { email: "new@example.com", role: "member" })).rejects.toThrow(
-      ValidationError,
-    );
-    await service.invite(owner, { email: "new@example.com", role: "member" });
-    const token = sent[0]?.text.split("/app/invites/")[1] ?? "";
-    expect(createHash("sha256").update(token).digest("hex")).toBe(repo.invites[0]?.tokenHash);
-    await expect(
-      service.acceptInvite(
-        { ...outsider, email: "someoneelse@example.com" },
-        token,
-      ),
-    ).rejects.toThrow(ValidationError);
-    await expect(service.acceptInvite({ ...outsider, email: "new@example.com" }, token)).resolves.toEqual({
-      tenantId: "tenant_acme",
-    });
+  it("switches the active tenant between the platform and a producer", async () => {
+    const repo = repository() as CommunityRepository & { active: () => string | null };
+    const owner: Actor = { tenantId: "tenant_musical_lab", userId: "user_owner", email: "owner@example.com", method: "session" };
+    const service = createCommunityService(repo);
+    await service.switchTo(owner, "tenant_acme");
+    expect(repo.active()).toBe("tenant_acme");
+    await service.switchTo(owner, "tenant_musical_lab");
+    expect(repo.active()).toBe("tenant_musical_lab");
   });
 });

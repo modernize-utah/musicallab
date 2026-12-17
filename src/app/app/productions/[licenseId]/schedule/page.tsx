@@ -5,6 +5,7 @@ import { isResponse, requireSession } from "@/server/auth/require-session";
 import { getScheduleService } from "@/server/composition";
 
 export const instant = false;
+export const metadata = { title: "Schedule" };
 
 export default async function SchedulePage({ params }: { params: Promise<{ licenseId: string }> }) {
   await io();

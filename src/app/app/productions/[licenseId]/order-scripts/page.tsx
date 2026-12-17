@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
+import { PageContainer, PageHeader } from "@/components/common/page";
 import { OrderScripts } from "@/components/views/order-scripts";
 import { isResponse, requireSession } from "@/server/auth/require-session";
 import { getScriptDeliveryService } from "@/server/composition";
 
 export const instant = false;
+export const metadata = { title: "Order scripts" };
 
 export default async function OrderScriptsPage({ params }: { params: Promise<{ licenseId: string }> }) {
   await io();
@@ -15,10 +17,9 @@ export default async function OrderScriptsPage({ params }: { params: Promise<{ l
   if (!preview) notFound();
   if (!preview.canOrder) {
     return (
-      <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
-        <h1 className="text-3xl font-semibold">Order scripts</h1>
-        <p>Only a company admin can order scripts.</p>
-      </main>
+      <PageContainer>
+        <PageHeader title="Order scripts" description="Only a company admin can order scripts." />
+      </PageContainer>
     );
   }
   return <OrderScripts licenseId={licenseId} unitPriceCents={preview.unitPriceCents} />;

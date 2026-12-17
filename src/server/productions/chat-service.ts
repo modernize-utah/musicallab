@@ -1,7 +1,7 @@
 import { ageOn, type MinorPolicy, type PersonRelationship } from "@/lib/minors";
 import type { Actor } from "@/server/auth/actor";
-import { createId as newId } from "@/server/db/scoped";
-import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/server/tenancy/errors";
+import { createId as newId } from "@/server/ids";
 
 const LIMIT = 4000;
 
@@ -93,6 +93,11 @@ export function createChatService(repository: ChatRepository, options?: { now?: 
       await repository.setOptIn(actor.userId, enabled);
       return { enabled };
     },
+    async chatPreference(actor: Actor) {
+      if (!actor.userId) return { enabled: false };
+      const self = await repository.person(actor.userId);
+      return { enabled: self?.chatOptIn === true };
+    },
     async listChannels(actor: Actor, licenseId: string) {
       const license = await gate(actor, licenseId);
       if (!license) return null;
@@ -165,3 +170,5 @@ export function createChatService(repository: ChatRepository, options?: { now?: 
     },
   };
 }
+
+export type ChatService = ReturnType<typeof createChatService>;

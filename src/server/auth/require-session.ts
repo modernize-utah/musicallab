@@ -1,8 +1,9 @@
+import "server-only";
 import { auth } from "@/auth";
 import { actorFromSession } from "@/server/auth/session-actor";
 import type { Actor } from "@/server/auth/actor";
 import { hasDatabase } from "@/server/db/client";
-import { communityRepository } from "@/server/db/community-repository";
+import { isTenantMember } from "@/server/db/community-repository";
 import { profileRepository } from "@/server/db/product-repository";
 
 export async function requireSession(options: { tenant: boolean }): Promise<Actor | Response> {
@@ -15,11 +16,8 @@ export async function requireSession(options: { tenant: boolean }): Promise<Acto
   if (userId) {
     const profile = await profileRepository().get(userId);
     activeTenantId = profile?.activeTenantId ?? null;
-    if (activeTenantId) {
-      const communities = await communityRepository().listForUser(userId);
-      if (!communities.some((community) => community.id === activeTenantId)) {
-        activeTenantId = null;
-      }
+    if (activeTenantId && !(await isTenantMember(userId, activeTenantId))) {
+      activeTenantId = null;
     }
   }
   const resolved = actorFromSession(

@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import type { Actor } from "@/server/auth/actor";
 import type { LabRole } from "@/lib/lab-project";
 import {
@@ -15,6 +14,7 @@ import {
 import type { ScriptGate } from "@/server/script/access";
 import type { PlatformService } from "@/server/platform/platform-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type NeedLine = {
   id: string;
@@ -100,10 +100,6 @@ export type PlanService = {
   getSkillProfile(actor: Actor): Promise<SkillProfile | null>;
   setSkillProfile(actor: Actor, input: { userId?: string; skills?: string[]; availability?: string; hourlyRateCents?: number | null }): Promise<SkillProfile>;
 };
-
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
 
 function categoryOf(value: string | undefined): NeedCategory {
   if (!NEED_CATEGORIES.includes(value as NeedCategory)) {

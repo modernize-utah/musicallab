@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import type { Actor } from "@/server/auth/actor";
 import type { LabRole } from "@/lib/lab-project";
 import { PERK_TYPES, type PerkType } from "@/lib/campaign";
@@ -6,6 +5,7 @@ import type { Fulfillment } from "@/lib/plan";
 import type { ScriptGate } from "@/server/script/access";
 import type { PlatformService } from "@/server/platform/platform-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type PerkGrant = { id: string; perkType: PerkType; quantity: number };
 
@@ -93,10 +93,6 @@ export type CampaignService = {
   recordPaid(actor: Actor, contributionId: string, reference: string): Promise<Contribution | null>;
   getPublic(slug: string): Promise<PublicCampaign | null>;
 };
-
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
 
 export function assertProviders(needs: Array<{ fulfillment: string; providerUserId: string | null }>) {
   if (needs.some((need) => need.fulfillment !== "owner" && !need.providerUserId)) {

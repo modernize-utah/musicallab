@@ -2,9 +2,9 @@ import { randomBytes } from "node:crypto";
 import { slugify } from "@/lib/slug";
 import { interpolateScript } from "@/lib/script-text";
 import type { Actor } from "@/server/auth/actor";
-import { createId } from "@/server/db/scoped";
 import type { Head } from "@/server/script/version-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type LicenseStatus = "accepted" | "awaiting_payment" | "void";
 
@@ -42,6 +42,7 @@ export type ProductionScript = {
   characters: Array<{ sourceId: string; name: string }>;
   acts: Array<{ title: string; scenes: Array<{ id: string; title: string; lines: ProductionLine[] }> }>;
   assets: Array<{ id: string; pathname: string; contentType: string }>;
+  songs?: Array<{ id: string; title: string }>;
 };
 
 export type LicenseRepository = {

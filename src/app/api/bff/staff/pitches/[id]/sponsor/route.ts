@@ -1,21 +1,15 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getLabProjectService } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) {
-    return actor;
-  }
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as { projectManagerUserId?: string } | null;
-  if (!body?.projectManagerUserId) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  try {
-    const project = await getLabProjectService().sponsor(actor, id, body.projectManagerUserId);
+const sponsor = z.object({
+  projectManagerUserId: z.string().min(1),
+});
+
+export const POST = bffRoute({
+  body: sponsor,
+  run: async ({ actor, params, body }) => {
+    const project = await getLabProjectService().sponsor(actor, params.id, body.projectManagerUserId);
     return Response.json({ project }, { status: 201 });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+  },
+});

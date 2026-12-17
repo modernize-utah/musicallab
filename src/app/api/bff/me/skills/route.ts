@@ -1,22 +1,19 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getPlanService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function GET() {
-  return scriptRequest(async (actor) => {
-    const profile = await getPlanService().getSkillProfile(actor);
-    return Response.json({ profile });
-  });
-}
+export const GET = bffRoute({
+  run: async ({ actor }) => Response.json({ profile: await getPlanService().getSkillProfile(actor) }),
+});
 
-export async function PUT(request: Request) {
-  const body = (await request.json().catch(() => null)) as {
-    userId?: string;
-    skills?: string[];
-    availability?: string;
-    hourlyRateCents?: number | null;
-  } | null;
-  if (!body) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  return scriptRequest(async (actor) => Response.json({ profile: await getPlanService().setSkillProfile(actor, body) }));
-}
+const skillProfile = z.object({
+  userId: z.string().optional(),
+  skills: z.array(z.string()).optional(),
+  availability: z.string().optional(),
+  hourlyRateCents: z.number().nullish(),
+});
+
+export const PUT = bffRoute({
+  body: skillProfile,
+  run: async ({ actor, body }) => Response.json({ profile: await getPlanService().setSkillProfile(actor, body) }),
+});

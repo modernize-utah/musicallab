@@ -1,9 +1,10 @@
-import { randomBytes } from "node:crypto";
 import type { Actor } from "@/server/auth/actor";
 import { MATERIAL_KINDS, type MaterialKind } from "@/lib/pitch-kinds";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { assertPitchBlobPath } from "@/server/pitches/pitch-path";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
+import { platformAccess, type PlatformAccess } from "@/server/pitches/access";
 
 export { MATERIAL_KINDS };
 export type { MaterialKind };
@@ -112,10 +113,6 @@ export type MaterialInput = {
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
-
 export function slugify(title: string): string {
   return title
     .normalize("NFKD")
@@ -155,29 +152,11 @@ function isKind(value: string): value is MaterialKind {
   return (MATERIAL_KINDS as readonly string[]).includes(value);
 }
 
-async function accessOf(actor: Actor, repository: PitchRepository) {
-  if (actor.method === "api-key") {
-    if (actor.tenantId !== PLATFORM_TENANT_ID) {
-      throw new TenantScopeError("platform membership required");
-    }
-    return { role: "staff" as const, userId: actor.userId };
-  }
-  if (!actor.userId) {
-    throw new TenantScopeError("platform membership required");
-  }
-  const membership = await repository.membership(actor.userId);
-  if (!membership || (membership.role !== "member" && membership.role !== "staff")) {
-    throw new TenantScopeError("platform membership required");
-  }
-  return { role: membership.role === "staff" ? ("staff" as const) : ("member" as const), userId: actor.userId };
-}
-
 function canEdit(pitch: StoredPitch, userId: string | null, role: "staff" | "member") {
   return role === "staff" || pitch.ownerUserId === userId;
 }
 
-async function loadEditable(actor: Actor, repository: PitchRepository, id: string) {
-  const access = await accessOf(actor, repository);
+async function loadEditable(access: PlatformAccess, repository: PitchRepository, id: string) {
   const pitch = await repository.find(id);
   if (!pitch || pitch.tenantId !== PLATFORM_TENANT_ID) {
     throw new ValidationError("Pitch was not found");
@@ -213,10 +192,14 @@ function assertTitle(title: string) {
   return trimmed;
 }
 
-export function createPitchService(repository: PitchRepository): PitchService {
+export function createPitchService(
+  repository: PitchRepository,
+  options: { ensureMember?: (actor: Actor) => Promise<unknown> } = {},
+): PitchService {
+  const accessOf = (actor: Actor) => platformAccess(actor, (userId) => repository.membership(userId), options.ensureMember);
   return {
     async create(actor, input) {
-      const access = await accessOf(actor, repository);
+      const access = await accessOf(actor);
       if (!access.userId) {
         throw new ValidationError("A platform member is required");
       }
@@ -244,7 +227,7 @@ export function createPitchService(repository: PitchRepository): PitchService {
       return present(pitch);
     },
     async update(actor, id, input) {
-      const pitch = await loadEditable(actor, repository, id);
+      const pitch = await loadEditable(await accessOf(actor), repository, id);
       if (input.title !== undefined) {
         pitch.title = input.title.trim();
         if (pitch.title.length > 140) {
@@ -273,7 +256,7 @@ export function createPitchService(repository: PitchRepository): PitchService {
       return present(pitch);
     },
     async addMaterial(actor, id, input) {
-      const pitch = await loadEditable(actor, repository, id);
+      const pitch = await loadEditable(await accessOf(actor), repository, id);
       if (!isKind(input.kind)) {
         throw new ValidationError("Unknown material kind");
       }
@@ -305,7 +288,7 @@ export function createPitchService(repository: PitchRepository): PitchService {
       return present(pitch);
     },
     async removeMaterial(actor, id, materialId) {
-      const pitch = await loadEditable(actor, repository, id);
+      const pitch = await loadEditable(await accessOf(actor), repository, id);
       if (!pitch.materials.some((material) => material.id === materialId)) {
         throw new ValidationError("Material was not found");
       }
@@ -316,7 +299,7 @@ export function createPitchService(repository: PitchRepository): PitchService {
       return present(pitch);
     },
     async publish(actor, id) {
-      const pitch = await loadEditable(actor, repository, id);
+      const pitch = await loadEditable(await accessOf(actor), repository, id);
       assertTitle(pitch.title);
       const base = pitch.slug?.trim() || slugify(pitch.title);
       if (!base || !SLUG.test(base)) {
@@ -330,7 +313,7 @@ export function createPitchService(repository: PitchRepository): PitchService {
       return present(pitch);
     },
     async unpublish(actor, id) {
-      const pitch = await loadEditable(actor, repository, id);
+      const pitch = await loadEditable(await accessOf(actor), repository, id);
       pitch.status = "draft";
       pitch.publishedAt = null;
       pitch.updatedAt = new Date().toISOString();
@@ -338,7 +321,7 @@ export function createPitchService(repository: PitchRepository): PitchService {
       return present(pitch);
     },
     async get(actor, id) {
-      const access = await accessOf(actor, repository);
+      const access = await accessOf(actor);
       const pitch = await repository.find(id);
       if (!pitch || pitch.tenantId !== PLATFORM_TENANT_ID) {
         return null;
@@ -349,7 +332,7 @@ export function createPitchService(repository: PitchRepository): PitchService {
       return present(pitch);
     },
     async list(actor) {
-      const access = await accessOf(actor, repository);
+      const access = await accessOf(actor);
       const rows = access.role === "staff" ? await repository.listAll() : await repository.listOwned(access.userId ?? "");
       return rows.filter((pitch) => pitch.tenantId === PLATFORM_TENANT_ID).map(summary);
     },

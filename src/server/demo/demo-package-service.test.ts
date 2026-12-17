@@ -1,7 +1,7 @@
 import type { Actor } from "@/server/auth/actor";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { createDemoPackageService, type DemoFile, type DemoRepository, type DemoSnapshot } from "@/server/demo/demo-package-service";
-import { demoAssetPath } from "@/server/files/demo-path";
+import { demoAssetPath } from "@/server/files/lab-asset-path";
 import { createScriptGate } from "@/server/script/access";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
 

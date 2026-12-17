@@ -1,13 +1,11 @@
 import { createApi } from "@/server/api/create-api";
 import type { Actor } from "@/server/auth/actor";
-import type { CastingService } from "@/server/casting/casting-service";
 import { createNotesService, type NotesRepository, type Note } from "@/server/notes/notes-service";
 import type { PlatformService } from "@/server/platform/platform-service";
 import type { PitchService } from "@/server/pitches/pitch-service";
 import type { RatingService } from "@/server/pitches/rating-service";
 import type { StaffDecisionService } from "@/server/pitches/staff-decision-service";
 import type { LabProjectService } from "@/server/projects/lab-project-service";
-import type { ProjectService } from "@/server/projects/project-service";
 
 function appFor(store: Map<string, Note[]>) {
   const repository: NotesRepository = {
@@ -30,39 +28,12 @@ function appFor(store: Map<string, Note[]>) {
     ["wak_acme", { tenantId: "tenant_acme", userId: null, email: null, method: "api-key" }],
     ["wak_beta", { tenantId: "tenant_beta", userId: null, email: null, method: "api-key" }],
   ]);
-  const projects: ProjectService = {
-    list: async (actor) => {
-      const tenantId = actor.tenantId;
-      return (store.get(`projects:${tenantId}`) as never) ?? [];
-    },
-    create: async (actor, input) => {
-      const project = {
-        id: "project_1",
-        tenantId: actor.tenantId ?? "tenant_missing",
-        organizationId: null,
-        title: input.title,
-        summary: input.summary ?? "",
-        slug: "show",
-        status: "draft" as const,
-        visibility: "unlisted" as const,
-        publicToken: "t".repeat(24),
-        createdBy: "",
-      };
-      store.set(`projects:${actor.tenantId}`, [project] as never);
-      return project;
-    },
-    get: async () => null,
-    update: async () => {
-      throw new Error("unused");
-    },
-    listPublic: async () => [],
-    getPublicBySlug: async () => null,
-    getPublicByToken: async () => null,
-  };
   const platform: PlatformService = {
     ensureMember: async () => ({ role: "member" }),
     grantStaff: async (_actor, userId) => ({ userId }),
     requireStaff: async () => {},
+    isStaff: async () => false,
+    isMember: async () => false,
     me: async () => ({ role: null, tenantKind: "producer" }),
   };
   const pitches: PitchService = {
@@ -103,16 +74,8 @@ function appFor(store: Map<string, Note[]>) {
   } as unknown as RatingService;
   const decisions = { listQueue: async () => [] } as unknown as StaffDecisionService;
   const labProjects = { list: async () => [] } as unknown as LabProjectService;
-  const casting = {
-    listNeeds: async () => [],
-    listProposals: async (actor: Actor) => (actor.tenantId === "tenant_acme" ? [{ id: "proposal_1", tenantId: "tenant_acme" }] : []),
-    accept: async () => ({ id: "proposal_1", status: "accepted" }),
-    decline: async () => ({ id: "proposal_1", status: "declined" }),
-  } as unknown as CastingService;
   return createApi({
     notes: createNotesService(repository),
-    projects,
-    casting,
     platform,
     pitches,
     ratings,
@@ -139,6 +102,10 @@ function appFor(store: Map<string, Note[]>) {
     announcements: { send: async () => null } as never,
     chat: { listChannels: async () => null } as never,
     tickets: { createOffer: async () => null } as never,
+    seating: { createChart: async () => null, addSeats: async () => null, assignTicket: async () => null, checkIn: async () => null } as never,
+    payments: { configured: () => false, startCheckout: async () => null, confirmAsStaff: async () => null } as never,
+    programs: { exportData: async () => null, saveProgram: async () => null, rotateToken: async () => null, getPublic: async () => null, addSponsor: async () => null, qrTarget: async () => null } as never,
+    release: { saveRequirements: async () => null, submitPacket: async () => null, enterPolish: async () => null, setMark: async () => null, confirmMarks: async () => null, release: async () => null } as never,
     authenticate: async (request) => {
       const key = request.headers.get("x-api-key");
       const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
@@ -174,5 +141,12 @@ describe("external notes API", () => {
     const body = (await own.json()) as { notes: Note[] };
     expect(body.notes).toHaveLength(1);
     expect(body.notes[0]?.tenantId).toBe("tenant_acme");
+  });
+
+  it("returns 404 for a removed community project path", async () => {
+    const response = await appFor(new Map()).request("http://localhost/api/v1/projects", {
+      headers: { "x-api-key": "wak_acme" },
+    });
+    expect(response.status).toBe(404);
   });
 });

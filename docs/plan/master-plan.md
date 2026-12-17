@@ -2,17 +2,15 @@
 
 This file is the progress tracker for [the Musical Lab plan](README.md). Phase documents stay the spec. This file records which phase is current and what is finished.
 
-Last updated: 2026-12-09.
+Last updated: 2026-12-15.
 
 ## Now
 
-**Phase 22 — [Announcements](22-announcements.md).** In progress.
-
-Staff can send an announcement by position. The announcement browser check has not been run, so this phase is not finished. Chat, tickets, and the later phases are started behind it.
+The plan is complete.
 
 ## Already shipped, outside the phases
 
-The repository runs the community product this plan replaces: Auth.js sessions through Modernize Utah, communities as tenants, listed and unlisted projects, needs, proposals, and messages. [Phase 29](29-legacy-removal.md) is what removes those screens. That work is not progress on phases 01–29.
+Auth.js sessions through Modernize Utah, tenant membership, private Blob storage, and forced row-level security stay. The community-project, casting-need, volunteer-proposal, guardian-link, and project-message screens are gone. Musicals live in lab projects, and each producer works in its own tenant.
 
 ## Phases
 
@@ -58,11 +56,11 @@ Status is `Not started`, `In progress`, or `Done`. The current phase is the lowe
 | 19 | [People and minors](19-production-people-and-minors.md) | Done | A company admin can invite a crew member, that person can accept and save a vocal range, and a minor cannot be cast until a guardian is linked. |
 | 20 | [Auditions](20-auditions.md) | Done | Staff can publish an audition, an applicant can send a short video, staff can write a note, and the same person can be placed as principal of one character and understudy of another. |
 | 21 | [Schedule](21-schedule.md) | Done | A company admin can add a rehearsal and opening night, download a PDF, and open an iCal feed that lists both. |
-| 22 | [Announcements](22-announcements.md) | In progress | Staff can send an announcement by position, and opted-out email is recorded as skipped while the in-app notice is sent. The browser check has not been run. |
-| 23 | [Chat](23-chat.md) | In progress | Two opted-in adults can open one direct message, and a minor cannot chat with a cast peer. The browser check has not been run. |
-| 24 | [Tickets and codes](24-tickets-and-codes.md) | In progress | A company can add a ticket offer and a buyer can start an unpaid order. The computed total ignores a client-supplied total. The browser check has not been run. |
-| 25 | [Seating and check-in](25-seating-and-check-in.md) | Not started | |
-| 26 | [Zeffy](26-zeffy.md) | Not started | |
-| 27 | [Program](27-program.md) | Not started | |
-| 28 | [Beta feedback and release](28-beta-feedback-and-release.md) | Not started | |
-| 29 | [Legacy removal](29-legacy-removal.md) | Not started | |
+| 22 | [Announcements](22-announcements.md) | Done | Staff can send an announcement to crew, that crew member sees the in-app notice, and a cast member does not. |
+| 23 | [Chat](23-chat.md) | Done | Two adults can opt in and exchange a direct message, and a third member does not see that channel. |
+| 24 | [Tickets and codes](24-tickets-and-codes.md) | Done | An admin can add an offer and a referral code, another person can start an unpaid order, and after staff mark it paid that member is at the top of the leaderboard. |
+| 25 | [Seating and check-in](25-seating-and-check-in.md) | Done | A buyer can reserve two seats on one order, assign one to another name, and the door checks both in with the group token. |
+| 26 | [Zeffy](26-zeffy.md) | Done | A buyer can check out a ticket order through Zeffy, a wrong amount leaves it unpaid, and staff confirming the matching amount marks it paid. |
+| 27 | [Program](27-program.md) | Done | An admin can publish a live program with a sponsor and a placed actor, the public link shows both names, and the CSV includes the character name. |
+| 28 | [Beta feedback and release](28-beta-feedback-and-release.md) | Done | A beta production can send the feedback the project asked for, and after both the owner and the project manager confirm the marks the release is Final while the licensed song title stays as it was. |
+| 29 | [Legacy removal](29-legacy-removal.md) | Done | The home page names Musical Lab, a signed-in member can open the pitch list, and the old community project paths are gone. |

@@ -1,29 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { SongRevisions } from "@/components/views/revision-compare";
-import { readJson } from "@/lib/api";
-
-type ListedSong = {
-  id: string;
-  title: string;
-  description: string;
-  actTitle: string;
-  sceneTitle: string;
-  characters: Array<{ id: string; name: string }>;
-  ensembles: Array<{ id: string; name: string }>;
-};
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { useProjectSongs } from "@/hooks/use-script";
 
 export function SongList({ projectId }: { projectId: string }) {
-  const songs = useQuery({
-    queryKey: ["songs", projectId],
-    queryFn: async () => readJson<{ songs: ListedSong[] }>(await fetch(`/api/bff/lab-projects/${projectId}/songs`)),
-  });
-  const rows = songs.data?.songs ?? [];
+  const songs = useProjectSongs(projectId);
+  const rows = songs.data ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-2xl font-semibold">Songs</h1>
+    <PageContainer>
+      <PageHeader title="Songs" />
       {songs.isPending ? <p className="text-sm text-muted-foreground">Loading songs…</p> : null}
       {songs.error ? <p role="alert">{songs.error.message}</p> : null}
       {songs.data && rows.length === 0 ? <p className="text-sm">No songs yet.</p> : null}
@@ -45,6 +32,6 @@ export function SongList({ projectId }: { projectId: string }) {
           })}
         </ul>
       ) : null}
-    </div>
+    </PageContainer>
   );
 }

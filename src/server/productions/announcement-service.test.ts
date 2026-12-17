@@ -53,6 +53,7 @@ function fixture() {
       notices.push({ ...notice, tenantId });
     },
     noticesForUser: async (tenantId, userId) => notices.filter((notice) => notice.tenantId === tenantId && notice.userId === userId),
+    tenantIds: async () => ["tenant_school_a"],
     markRead: async () => true,
     saveReminder: async () => undefined,
     reminderPrefs: async () => [{ tenantId: "tenant_school_a", licenseId: "lic_a", userId: "user_cast", remindMinutes: 60 }],

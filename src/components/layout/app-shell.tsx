@@ -1,11 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { readJson } from "@/lib/api";
-import { AccountMenu } from "@/components/layout/account-menu";
+import { usePlatformMe } from "@/hooks/use-platform";
+import { AccountMenu, type AccountUser } from "@/components/layout/account-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -16,22 +15,15 @@ const links = [
   { href: "/app/pitches", label: "Pitches" },
   { href: "/app/lab-projects", label: "Lab projects" },
   { href: "/app/productions", label: "Productions" },
+  { href: "/catalog", label: "Catalog" },
+  { href: "/app/notices", label: "Notices" },
+  { href: "/app/notes", label: "Notes" },
   { href: "/app/staff/pitches", label: "Pitch queue", staff: true },
-  { href: "/app/projects", label: "Projects" },
-  { href: "/app/community", label: "Community" },
-  { href: "/app/applications", label: "Applications" },
-  { href: "/app/inbox", label: "Inbox" },
-  { href: "/app/guardian", label: "Guardian" },
-  { href: "/app/profile", label: "Profile" },
-  { href: "/app/settings", label: "Branding" },
 ];
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const membership = useQuery({
-    queryKey: ["platform-me"],
-    queryFn: async () => readJson<{ role: string }>(await fetch("/api/bff/platform/me")),
-  });
+  const membership = usePlatformMe();
   const visible = links.filter((link) => !("staff" in link && link.staff) || membership.data?.role === "staff");
   return (
     <nav aria-label="Application" className="flex flex-col gap-1">
@@ -54,7 +46,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ user, children }: { user: AccountUser; children: React.ReactNode }) {
   const open = useUiStore((state) => state.navigationOpen);
   const setOpen = useUiStore((state) => state.setNavigationOpen);
 
@@ -86,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
-            <AccountMenu />
+            <AccountMenu user={user} />
           </div>
         </header>
         <main id="main" className="flex-1 p-4 md:p-6">

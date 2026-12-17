@@ -4,12 +4,9 @@ import type { Credit, CreditRepository } from "@/server/script/credit-service";
 import type { CompanyRepository, NamedRepository, NamedRow } from "@/server/script/company-service";
 import type { CreditKind } from "@/lib/script";
 import { CREDIT_KINDS } from "@/lib/script";
+import { text } from "@/server/db/row";
 
 const scope = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function kindOf(value: unknown): CreditKind {
   return CREDIT_KINDS.includes(value as CreditKind) ? (value as CreditKind) : "other";

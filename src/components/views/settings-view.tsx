@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageContainer, PageHeader } from "@/components/common/page";
 
 const emptyBrand: TenantBrand = {
   name: "",
@@ -46,13 +47,8 @@ function BrandForm({ initial, loadError }: { initial: TenantBrand; loadError: st
   const contrastOk = meetsTextContrast(foreground, primary);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Branding</h1>
-        <p className="text-sm text-muted-foreground">
-          Tenant colors replace the primary tokens in light and dark mode.
-        </p>
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader title="Settings" description="Your organization's name, slug, logo, and colors. Colors replace the primary tokens in light and dark mode." />
       {loadError ? (
         <Alert variant="destructive">
           <AlertTitle>Branding could not be loaded</AlertTitle>
@@ -136,6 +132,6 @@ function BrandForm({ initial, loadError }: { initial: TenantBrand; loadError: st
           </form>
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

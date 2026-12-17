@@ -1,8 +1,8 @@
-import { randomBytes } from "node:crypto";
 import type { LabRole } from "@/lib/lab-project";
 import type { Actor } from "@/server/auth/actor";
 import type { ScriptGate } from "@/server/script/access";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export const NOTE_TARGETS = ["act", "scene", "content", "character", "ensemble", "song"] as const;
 export type NoteTarget = (typeof NOTE_TARGETS)[number];
@@ -36,10 +36,6 @@ export type NoteService = {
 };
 
 const WRITERS = new Set<LabRole>(["owner", "project_manager", "collaborator"]);
-
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
 
 function targetOf(value: string | undefined): NoteTarget {
   if (!NOTE_TARGETS.includes(value as NoteTarget)) {

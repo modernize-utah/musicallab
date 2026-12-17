@@ -1,22 +1,28 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getScriptService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string; sceneId: string }> }) {
-  const { id, sceneId } = await context.params;
-  return scriptRequest(async (actor) => {
-    const contents = await getScriptService().listContents(actor, id, sceneId);
-    return contents ? Response.json({ contents }) : null;
-  });
-}
+const NOT_FOUND = "Project was not found";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string; sceneId: string }> }) {
-  const { id, sceneId } = await context.params;
-  const body = (await request.json().catch(() => null)) as { kind?: string; body?: string; position?: number } | null;
-  if (!body?.kind) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  return scriptRequest(async (actor) => {
-    const content = await getScriptService().createContent(actor, id, sceneId, body);
-    return content ? Response.json({ content }, { status: 201 }) : null;
-  });
-}
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const contents = await getScriptService().listContents(actor, params.id, params.sceneId);
+    return contents && Response.json({ contents });
+  },
+});
+
+const createContent = z.object({
+  kind: z.string().min(1),
+  body: z.string().optional(),
+  position: z.number().optional(),
+});
+
+export const POST = bffRoute({
+  body: createContent,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const content = await getScriptService().createContent(actor, params.id, params.sceneId, body);
+    return content && Response.json({ content }, { status: 201 });
+  },
+});

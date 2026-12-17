@@ -2,10 +2,12 @@
 
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { queryKeys } from "@/lib/query-keys";
 
 type Audition = {
   audition: {
@@ -17,8 +19,8 @@ type Audition = {
 
 export function ApplyForm({ auditionId }: { auditionId: string }) {
   const audition = useQuery({
-    queryKey: ["audition", auditionId],
-    queryFn: async () => readJson<Audition>(await fetch(`/api/bff/auditions/${auditionId}`)),
+    queryKey: queryKeys.productions.audition(auditionId),
+    queryFn: async () => apiFetch<Audition>(`/api/bff/auditions/${auditionId}`),
   });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [video, setVideo] = useState<File | null>(null);
@@ -28,7 +30,7 @@ export function ApplyForm({ auditionId }: { auditionId: string }) {
       const body = new FormData();
       body.set("answers", JSON.stringify(questions.map((question) => ({ questionId: question.id, body: answers[question.id] ?? "" }))));
       if (video) body.set("video", video);
-      return readJson(await fetch(`/api/bff/auditions/${auditionId}/applications`, { method: "POST", body }));
+      return apiFetch(`/api/bff/auditions/${auditionId}/applications`, { method: "POST", body: body });
     },
   });
 
@@ -39,8 +41,8 @@ export function ApplyForm({ auditionId }: { auditionId: string }) {
 
   if (!audition.data) return <p>{audition.isError ? audition.error.message : "Loading audition…"}</p>;
   return (
-    <main id="main" className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-6">
-      <h1 className="text-3xl font-semibold">{audition.data.audition.title}</h1>
+    <PageContainer size="narrow">
+      <PageHeader title={audition.data.audition.title} />
       <form className="flex flex-col gap-3" onSubmit={onSubmit}>
         {audition.data.audition.questions.map((question) => (
           <div key={question.id} className="flex flex-col gap-2">
@@ -58,6 +60,6 @@ export function ApplyForm({ auditionId }: { auditionId: string }) {
         {submit.isError ? <p role="alert">{submit.error.message}</p> : null}
         {submit.isSuccess ? <p>Application submitted.</p> : null}
       </form>
-    </main>
+    </PageContainer>
   );
 }

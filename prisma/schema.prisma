@@ -91,19 +91,6 @@ model UserProfile {
   @@map("user_profiles")
 }
 
-model GuardianLink {
-  id             String   @id
-  studentUserId  String   @map("student_user_id")
-  guardianEmail  String   @map("guardian_email")
-  guardianUserId String?  @map("guardian_user_id")
-  status         String   @default("invited")
-  createdAt      DateTime @default(now()) @map("created_at")
-
-  @@unique([studentUserId, guardianEmail])
-  @@index([guardianEmail])
-  @@map("guardian_links")
-}
-
 model Tenant {
   id                     String             @id
   slug                   String             @unique
@@ -125,8 +112,6 @@ model Tenant {
   files                  FileAsset[]
   organizations          Organization[]
   roleAssignments        RoleAssignment[]
-  invites                CommunityInvite[]
-  projects               Project[]
   pitches                Pitch[]
   pitchMaterials         PitchMaterial[]
   pitchRatings           PitchRating[]
@@ -226,6 +211,16 @@ model Tenant {
   prodDiscountCodes      ProdDiscountCode[]
   prodOrders             ProdOrder[]
   prodTickets            ProdTicket[]
+  prodCharts             ProdChart[]
+  prodSeats              ProdSeat[]
+  paymentEvents          PaymentEvent[]
+  prodSponsors           ProdSponsor[]
+  prodPrograms           ProdProgram[]
+  feedbackRequirements   LabFeedbackRequirement[]
+  platformFeedback       LabFeedbackPacket[] @relation("PlatformFeedback")
+  producerFeedback       LabFeedbackPacket[] @relation("ProducerFeedback")
+  changeMarks            LabChangeMark[]
+  changeConfirmations    LabChangeConfirmation[]
 
   @@map("tenants")
 }
@@ -301,62 +296,12 @@ model RoleAssignment {
   @@map("role_assignments")
 }
 
-model CommunityInvite {
-  id         String    @id
-  tenantId   String    @map("tenant_id")
-  email      String
-  role       String
-  tokenHash  String    @unique @map("token_hash")
-  expiresAt  DateTime  @map("expires_at")
-  acceptedAt DateTime? @map("accepted_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
-  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId])
-  @@map("community_invites")
-}
-
-model Project {
-  id             String   @id
-  tenantId       String   @map("tenant_id")
-  organizationId String?  @map("organization_id")
-  title          String
-  summary        String   @default("")
-  slug           String   @unique
-  status         String   @default("draft")
-  visibility     String   @default("unlisted")
-  publicToken    String   @unique @map("public_token")
-  createdBy      String   @map("created_by")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
-  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId])
-  @@index([status, visibility])
-  @@map("projects")
-}
-
-model ProjectMembership {
-  id        String   @id
-  tenantId  String   @map("tenant_id")
-  projectId String   @map("project_id")
-  userId    String   @map("user_id")
-  role      String
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@unique([projectId, userId, role])
-  @@index([tenantId])
-  @@map("project_memberships")
-}
-
 model FileAsset {
   id          String   @id
   tenantId    String   @map("tenant_id")
   pathname    String
   contentType String   @map("content_type")
   size        Int
-  projectId   String?  @map("project_id")
-  proposalId  String?  @map("proposal_id")
   label       String   @default("")
   uploadedBy  String   @default("") @map("uploaded_by")
   createdAt   DateTime @default(now()) @map("created_at")
@@ -364,153 +309,7 @@ model FileAsset {
 
   @@unique([tenantId, pathname])
   @@index([tenantId])
-  @@index([projectId])
   @@map("file_assets")
-}
-
-model ProjectLink {
-  id         String   @id
-  tenantId   String   @map("tenant_id")
-  projectId  String   @map("project_id")
-  proposalId String?  @map("proposal_id")
-  url        String
-  label      String   @default("")
-  embeddable Boolean  @default(false)
-  provider   String   @default("")
-  createdAt  DateTime @default(now()) @map("created_at")
-
-  @@index([tenantId])
-  @@index([projectId])
-  @@map("project_links")
-}
-
-model ProjectPage {
-  id        String   @id
-  tenantId  String   @map("tenant_id")
-  projectId String   @map("project_id")
-  title     String
-  slug      String
-  doc       Json
-  status    String   @default("draft")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@unique([projectId, slug])
-  @@index([tenantId])
-  @@map("project_pages")
-}
-
-model ProjectEvent {
-  id        String   @id
-  tenantId  String   @map("tenant_id")
-  projectId String   @map("project_id")
-  title     String
-  startsAt  DateTime @map("starts_at")
-  endsAt    DateTime @map("ends_at")
-  location  String   @default("")
-  kind      String
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@index([tenantId])
-  @@index([projectId])
-  @@map("project_events")
-}
-
-model ProjectNeed {
-  id          String   @id
-  tenantId    String   @map("tenant_id")
-  projectId   String   @map("project_id")
-  title       String
-  description String   @default("")
-  capacity    Int?
-  vocalRange  String   @default("") @map("vocal_range")
-  gender      String   @default("")
-  minAge      Int?     @map("min_age")
-  maxAge      Int?     @map("max_age")
-  skills      String   @default("")
-  ready       Boolean  @default(false)
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  @@index([tenantId])
-  @@index([projectId])
-  @@map("project_needs")
-}
-
-model NeedEvent {
-  id        String @id
-  tenantId  String @map("tenant_id")
-  projectId String @map("project_id")
-  needId    String @map("need_id")
-  eventId   String @map("event_id")
-
-  @@unique([needId, eventId])
-  @@index([tenantId])
-  @@map("need_events")
-}
-
-model PageNeed {
-  id        String @id
-  tenantId  String @map("tenant_id")
-  projectId String @map("project_id")
-  pageId    String @map("page_id")
-  needId    String @map("need_id")
-  position  Int    @default(0)
-
-  @@unique([pageId, needId])
-  @@index([tenantId])
-  @@map("page_needs")
-}
-
-model VolunteerProposal {
-  id              String   @id
-  tenantId        String   @map("tenant_id")
-  projectId       String   @map("project_id")
-  needId          String   @map("need_id")
-  applicantId     String   @map("applicant_id")
-  source          String
-  description     String   @default("")
-  vocalRange      String   @default("") @map("vocal_range")
-  gender          String   @default("")
-  status          String   @default("submitted")
-  decisionComment String   @default("") @map("decision_comment")
-  guardianEmail   String   @default("") @map("guardian_email")
-  guardianStatus  String   @default("not_required") @map("guardian_status")
-  createdById     String   @default("") @map("created_by_id")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-
-  @@index([tenantId])
-  @@index([applicantId])
-  @@index([needId])
-  @@index([guardianEmail])
-  @@map("volunteer_proposals")
-}
-
-model ProposalAvailability {
-  id          String  @id
-  tenantId    String  @map("tenant_id")
-  projectId   String  @map("project_id")
-  proposalId  String  @map("proposal_id")
-  applicantId String  @map("applicant_id")
-  eventId     String  @map("event_id")
-  canAttend   Boolean @map("can_attend")
-
-  @@unique([proposalId, eventId])
-  @@index([tenantId])
-  @@map("proposal_availability")
-}
-
-model ProjectMessage {
-  id        String   @id
-  tenantId  String   @map("tenant_id")
-  projectId String   @map("project_id")
-  authorId  String   @map("author_id")
-  body      String
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@index([tenantId])
-  @@index([projectId])
-  @@map("project_messages")
 }
 
 model Pitch {
@@ -664,6 +463,10 @@ model LabProject {
   terms           LabTerms[]
   licenses        LabLicense[]
   vettingRounds   LabVettingRound[]
+  feedbackRequirement LabFeedbackRequirement?
+  feedbackPackets LabFeedbackPacket[]
+  changeMarks     LabChangeMark[]
+  changeConfirmation LabChangeConfirmation?
 
   @@index([tenantId])
   @@map("lab_projects")
@@ -1052,6 +855,7 @@ model LabLicense {
   acceptedBy       String            @map("accepted_by")
   amountCents      Int               @map("amount_cents")
   status           String
+  zeffyReference   String            @default("") @map("zeffy_reference")
   createdAt        DateTime          @default(now()) @map("created_at")
   tenant           Tenant            @relation("PlatformLicenses", fields: [tenantId], references: [id], onDelete: Cascade)
   producer         Tenant            @relation("ProducerLicenses", fields: [producerTenantId], references: [id], onDelete: Cascade)
@@ -1087,11 +891,78 @@ model LabLicense {
   referralCodes    ProdReferralCode[]
   discountCodes    ProdDiscountCode[]
   orders           ProdOrder[]
+  charts           ProdChart[]
+  sponsors         ProdSponsor[]
+  program          ProdProgram?
+  feedbackPacket   LabFeedbackPacket?
 
   @@index([tenantId])
   @@index([producerTenantId])
   @@index([versionId])
   @@map("lab_licenses")
+}
+
+model LabFeedbackRequirement {
+  id           String     @id
+  tenantId     String     @map("tenant_id")
+  projectId    String     @unique @map("project_id")
+  instructions String     @default("") @db.Text
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project      LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("lab_feedback_requirements")
+}
+
+model LabFeedbackPacket {
+  id               String     @id
+  tenantId         String     @map("tenant_id")
+  projectId        String     @map("project_id")
+  licenseId        String     @unique @map("license_id")
+  producerTenantId String     @map("producer_tenant_id")
+  overall          String     @db.Text
+  comments         Json       @default("{}")
+  submittedBy      String     @map("submitted_by")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+  tenant           Tenant     @relation("PlatformFeedback", fields: [tenantId], references: [id], onDelete: Cascade)
+  producer         Tenant     @relation("ProducerFeedback", fields: [producerTenantId], references: [id], onDelete: Cascade)
+  project          LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  license          LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([producerTenantId])
+  @@map("lab_feedback_packets")
+}
+
+model LabChangeMark {
+  id         String     @id
+  tenantId   String     @map("tenant_id")
+  projectId  String     @map("project_id")
+  targetType String     @map("target_type")
+  targetId   String     @map("target_id")
+  mark       String
+  note       String     @default("") @db.Text
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project    LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, targetType, targetId])
+  @@index([tenantId])
+  @@map("lab_change_marks")
+}
+
+model LabChangeConfirmation {
+  projectId      String     @id @map("project_id")
+  tenantId       String     @map("tenant_id")
+  ownerConfirmed Boolean    @default(false) @map("owner_confirmed")
+  pmConfirmed    Boolean    @default(false) @map("pm_confirmed")
+  tenant         Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project        LabProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("lab_change_confirmations")
 }
 
 model ProdAct {
@@ -1700,10 +1571,12 @@ model ProdOffer {
   name       String
   priceCents Int          @map("price_cents")
   quantity   Int
+  chartId    String?      @map("chart_id")
   createdAt  DateTime     @default(now()) @map("created_at")
   tenant     Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   license    LabLicense   @relation(fields: [licenseId], references: [id], onDelete: Cascade)
   event      ProdEvent?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  chart      ProdChart?   @relation(fields: [chartId], references: [id], onDelete: SetNull)
   tickets    ProdTicket[]
 
   @@index([tenantId])
@@ -1756,6 +1629,7 @@ model ProdOrder {
   totalCents      Int               @map("total_cents")
   status          String
   zeffyReference  String            @default("") @map("zeffy_reference")
+  groupTokenHash  String            @default("") @map("group_token_hash")
   createdAt       DateTime          @default(now()) @map("created_at")
   tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   license         LabLicense        @relation(fields: [licenseId], references: [id], onDelete: Cascade)
@@ -1772,16 +1646,53 @@ model ProdTicket {
   id        String    @id
   tenantId  String    @map("tenant_id")
   orderId   String    @map("order_id")
-  offerId   String    @map("offer_id")
-  status    String
-  createdAt DateTime  @default(now()) @map("created_at")
-  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  order     ProdOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  offer     ProdOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  offerId           String    @map("offer_id")
+  status            String
+  seatId            String?   @map("seat_id")
+  assigneeName      String    @default("") @map("assignee_name")
+  assigneeEmail     String    @default("") @map("assignee_email")
+  checkInTokenHash  String    @default("") @map("check_in_token_hash")
+  checkedInAt       DateTime? @map("checked_in_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order             ProdOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  offer             ProdOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  seat              ProdSeat? @relation(fields: [seatId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
   @@index([orderId])
   @@map("prod_tickets")
+}
+
+model ProdChart {
+  id        String      @id
+  tenantId  String      @map("tenant_id")
+  licenseId String      @map("license_id")
+  name      String
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license   LabLicense  @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  seats     ProdSeat[]
+  offers    ProdOffer[]
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_charts")
+}
+
+model ProdSeat {
+  id       String       @id
+  tenantId String       @map("tenant_id")
+  chartId  String       @map("chart_id")
+  section  String       @default("")
+  row      String       @default("")
+  label    String
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chart    ProdChart    @relation(fields: [chartId], references: [id], onDelete: Cascade)
+  tickets  ProdTicket[]
+
+  @@unique([chartId, label])
+  @@index([tenantId])
+  @@map("prod_seats")
 }
 
 model LabBetaPackage {
@@ -2338,18 +2249,51 @@ model LabContribution {
   @@map("lab_contributions")
 }
 
-model MessageRecipient {
-  id        String    @id
-  tenantId  String    @map("tenant_id")
-  messageId String    @map("message_id")
-  projectId String    @map("project_id")
-  userId    String    @map("user_id")
-  authorId  String    @map("author_id")
-  body      String
-  readAt    DateTime? @map("read_at")
-  createdAt DateTime  @default(now()) @map("created_at")
+model PaymentEvent {
+  id          String   @id
+  tenantId    String   @map("tenant_id")
+  provider    String
+  reference   String   @unique
+  purpose     String
+  localId     String   @map("local_id")
+  amountCents Int      @map("amount_cents")
+  createdAt   DateTime @default(now()) @map("created_at")
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
-  @@index([userId])
-  @@map("message_recipients")
+  @@map("payment_events")
+}
+
+model ProdSponsor {
+  id           String     @id
+  tenantId     String     @map("tenant_id")
+  licenseId    String     @map("license_id")
+  name         String
+  level        String     @default("")
+  logoPathname String     @default("") @map("logo_pathname")
+  position     Int        @default(0)
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license      LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([licenseId])
+  @@map("prod_sponsors")
+}
+
+model ProdProgram {
+  id             String     @id
+  tenantId       String     @map("tenant_id")
+  licenseId      String     @unique @map("license_id")
+  mode           String
+  publicToken    String     @unique @map("public_token")
+  accent         String     @default("")
+  font           String     @default("serif")
+  coverPathname  String     @default("") @map("cover_pathname")
+  uploadPathname String     @default("") @map("upload_pathname")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  tenant         Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  license        LabLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("prod_programs")
 }

@@ -4,6 +4,7 @@ import { isResponse, requireSession } from "@/server/auth/require-session";
 import { notFound } from "next/navigation";
 
 export const instant = false;
+export const metadata = { title: "Production invite" };
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   await io();

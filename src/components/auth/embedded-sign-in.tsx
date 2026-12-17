@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { muAuthIssuer, type AuthorizationMessage } from "@/server/auth/mu-embed";
+import { muAuthIssuer, type AuthorizationMessage } from "@/lib/mu-embed";
 
 function base64url(bytes: Uint8Array) {
   let binary = "";

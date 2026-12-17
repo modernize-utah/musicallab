@@ -1,8 +1,8 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { Actor } from "@/server/auth/actor";
-import { createId as newId } from "@/server/db/scoped";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
 import { renderSchedulePdf } from "@/server/productions/schedule-pdf";
+import { createId as newId, hashToken } from "@/server/ids";
 
 export const EVENT_KINDS = [
   "audition",
@@ -48,10 +48,6 @@ export type ScheduleRepository = {
 };
 
 const ADMIN = new Set(["owner", "producer_admin"]);
-
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
 
 function stamp(value: string) {
   const date = new Date(value);
@@ -200,3 +196,5 @@ export function createScheduleService(
     },
   };
 }
+
+export type ScheduleService = ReturnType<typeof createScheduleService>;

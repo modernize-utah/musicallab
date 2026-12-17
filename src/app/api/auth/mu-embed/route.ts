@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { completeEmbeddedSignIn, EmbedSignInError } from "@/server/auth/embedded-session";
-import { callbackUrlFrom, sessionCookieName } from "@/server/auth/mu-embed";
+import { callbackUrlFrom, sessionCookieName } from "@/lib/mu-embed";
 import { muAuthConfigured } from "@/server/auth/mu-auth";
 
 export async function POST(request: Request) {

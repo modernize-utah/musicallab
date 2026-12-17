@@ -1,22 +1,22 @@
+import { bffRoute } from "@/server/bff";
 import { getCreditService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
+import { creditCreate } from "@/server/script/schemas";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  return scriptRequest(async (actor) => {
-    const credits = await getCreditService().list(actor, id);
-    return credits ? Response.json({ credits }) : null;
-  });
-}
+const NOT_FOUND = "Project was not found";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as { kind?: string; name?: string; detail?: string } | null;
-  if (!body?.kind || !body.name) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  return scriptRequest(async (actor) => {
-    const credit = await getCreditService().create(actor, id, body);
-    return credit ? Response.json({ credit }, { status: 201 }) : null;
-  });
-}
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const credits = await getCreditService().list(actor, params.id);
+    return credits && Response.json({ credits });
+  },
+});
+
+export const POST = bffRoute({
+  body: creditCreate,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const credit = await getCreditService().create(actor, params.id, body);
+    return credit && Response.json({ credit }, { status: 201 });
+  },
+});

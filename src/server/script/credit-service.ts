@@ -1,8 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { CREDIT_KINDS, type CreditKind } from "@/lib/script";
 import type { Actor } from "@/server/auth/actor";
 import type { ScriptGate } from "@/server/script/access";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type Credit = {
   id: string;
@@ -36,10 +36,6 @@ export type CreditService = {
   update(actor: Actor, projectId: string, creditId: string, input: CreditInput): Promise<Credit | null>;
   remove(actor: Actor, projectId: string, creditId: string): Promise<Credit | null>;
 };
-
-function createId() {
-  return `credit_${randomBytes(12).toString("base64url")}`;
-}
 
 function kindOf(value: string | undefined, current?: CreditKind): CreditKind {
   const kind = value ?? current;
@@ -84,7 +80,7 @@ export function createCreditService(repository: CreditRepository, gate: ScriptGa
       }
       const rows = await repository.list(projectId);
       const credit: Credit = {
-        id: createId(),
+        id: createId("credit"),
         projectId,
         kind: kindOf(input.kind),
         name: nameOf(input.name),

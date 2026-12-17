@@ -1,5 +1,5 @@
 import { assertMayCast, hasGuardian, resolvePolicy, type PersonRelationship } from "@/lib/minors";
-import { ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/lib/errors";
 
 const policy = { state: "default", guardianRequiredUnder: 18, chatLimited: true };
 const today = "2026-12-09";

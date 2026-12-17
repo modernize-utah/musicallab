@@ -1,5 +1,5 @@
 import { contrastRatio, meetsTextContrast, parseBrandInput } from "@/lib/brand";
-import { ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/lib/errors";
 
 describe("brand tokens", () => {
   it("accepts a high-contrast hex pair and normalizes it", () => {

@@ -62,7 +62,7 @@ function service(scenes: string[] = []) {
   const company = createCompanyService(
     { characters, ensembles: named(), locations: named() },
     gate,
-    { characterScenes: async () => scenes },
+    { citations: [{ scenesCitingCharacter: async () => scenes, scenesCitingEnsemble: async () => [] }] },
   );
   return { company, characters };
 }

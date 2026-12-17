@@ -4,18 +4,11 @@ import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { assertDemoReady, assertProviders, paidCents, type CampaignRecord, type CampaignRepository, type Contribution, type PackageRecord, type PerkGrant } from "@/server/planning/campaign-service";
 import { withScope } from "@/server/db/scoped";
 import { ValidationError } from "@/server/tenancy/errors";
+import { number, text } from "@/server/db/row";
 
 const scope = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
 const publicCampaign = { type: "public-campaign" as const };
 const slow = { maxWait: 15_000, timeout: 30_000 };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
-function number(value: unknown) {
-  return typeof value === "number" ? value : 0;
-}
 
 function fulfillmentOf(value: unknown): Fulfillment {
   if (typeof value === "string" && FULFILLMENTS.includes(value as Fulfillment)) {

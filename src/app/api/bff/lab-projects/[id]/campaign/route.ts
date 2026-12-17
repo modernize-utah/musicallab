@@ -1,23 +1,24 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getCampaignService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  return scriptRequest(async (actor) => {
-    const campaign = await getCampaignService().getCampaign(actor, id);
-    return campaign ? Response.json({ campaign }) : null;
-  });
-}
+const NOT_FOUND = "Project was not found";
 
-export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as { story?: string } | null;
-  if (!body || typeof body.story !== "string") {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  const story = body.story;
-  return scriptRequest(async (actor) => {
-    const campaign = await getCampaignService().saveStory(actor, id, story);
-    return campaign ? Response.json({ campaign }) : null;
-  });
-}
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const campaign = await getCampaignService().getCampaign(actor, params.id);
+    return campaign && Response.json({ campaign });
+  },
+});
+
+const saveStory = z.object({ story: z.string() });
+
+export const PUT = bffRoute({
+  body: saveStory,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const campaign = await getCampaignService().saveStory(actor, params.id, body.story);
+    return campaign && Response.json({ campaign });
+  },
+});

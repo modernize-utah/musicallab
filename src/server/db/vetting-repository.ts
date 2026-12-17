@@ -1,6 +1,6 @@
 import type { VettingTargetType } from "@/lib/vetting";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import type {
   VettingApprovalRecord,
   VettingRepository,
@@ -9,13 +9,11 @@ import type {
   VettingRuleRecord,
   VettingSnapshot,
 } from "@/server/vetting/vetting-service";
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
 const scope = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
 const slow = { maxWait: 15_000, timeout: 30_000 };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function targetType(value: unknown): VettingTargetType | null {
   return value === "book" || value === "song" ? value : null;

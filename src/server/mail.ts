@@ -1,3 +1,4 @@
+import "server-only";
 import { Resend } from "resend";
 
 export async function sendAppEmail(message: { to: string; subject: string; text: string }) {

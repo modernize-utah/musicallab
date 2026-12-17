@@ -1,22 +1,27 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getCompanyService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  return scriptRequest(async (actor) => {
-    const characters = await getCompanyService().listCharacters(actor, id);
-    return characters ? Response.json({ characters }) : null;
-  });
-}
+const NOT_FOUND = "Project was not found";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as { name?: string; description?: string } | null;
-  if (!body?.name) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  return scriptRequest(async (actor) => {
-    const character = await getCompanyService().createCharacter(actor, id, body);
-    return character ? Response.json({ character }, { status: 201 }) : null;
-  });
-}
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const characters = await getCompanyService().listCharacters(actor, params.id);
+    return characters && Response.json({ characters });
+  },
+});
+
+const createCharacter = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+});
+
+export const POST = bffRoute({
+  body: createCharacter,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const character = await getCompanyService().createCharacter(actor, params.id, body);
+    return character && Response.json({ character }, { status: 201 });
+  },
+});

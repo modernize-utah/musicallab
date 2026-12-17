@@ -7,17 +7,10 @@ import type {
   TermsKind,
   TermsRecord,
 } from "@/server/catalog/catalog-service";
+import { number, text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
 const catalog = { type: "public-catalog" as const };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
-function number(value: unknown) {
-  return typeof value === "number" ? value : 0;
-}
 
 function numberOrNull(value: unknown) {
   return typeof value === "number" ? value : null;

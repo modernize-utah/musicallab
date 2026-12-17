@@ -2,7 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { queryKeys } from "@/lib/query-keys";
 
 type FrozenVersion = {
   id: string;
@@ -14,19 +16,19 @@ type FrozenVersion = {
 
 export function VersionReader({ projectId, versionId }: { projectId: string; versionId: string }) {
   const version = useQuery({
-    queryKey: ["version", projectId, versionId],
-    queryFn: async () => readJson<{ version: FrozenVersion }>(await fetch(`/api/bff/lab-projects/${projectId}/versions/${versionId}`)),
+    queryKey: queryKeys.labProjects.version(projectId, versionId),
+    queryFn: async () => apiFetch<{ version: FrozenVersion }>(`/api/bff/lab-projects/${projectId}/versions/${versionId}`),
   });
   const current = version.data?.version;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+    <PageContainer>
       <p className="text-sm">
         <Link className="underline underline-offset-4" href={`/app/lab-projects/${projectId}`}>
           Lab project
         </Link>
       </p>
-      <h1 className="text-2xl font-semibold">{current ? `Version ${current.number}` : "Version"}</h1>
+      <PageHeader title={current ? `Version ${current.number}` : "Version"} />
       {version.isPending ? <p className="text-sm text-muted-foreground">Loading version…</p> : null}
       {version.error ? <p role="alert">{version.error.message}</p> : null}
       {current?.label ? <p className="text-sm">{current.label}</p> : null}
@@ -57,6 +59,6 @@ export function VersionReader({ projectId, versionId }: { projectId: string; ver
           ))}
         </section>
       ) : null}
-    </div>
+    </PageContainer>
   );
 }

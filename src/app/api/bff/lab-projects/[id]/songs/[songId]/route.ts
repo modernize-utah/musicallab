@@ -1,19 +1,29 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getSongService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function PATCH(request: Request, context: { params: Promise<{ id: string; songId: string }> }) {
-  const { id, songId } = await context.params;
-  const body = (await request.json().catch(() => ({}))) as { title?: string; description?: string };
-  return scriptRequest(async (actor) => {
-    const song = await getSongService().update(actor, id, songId, body);
-    return song ? Response.json({ song }) : null;
-  });
-}
+const NOT_FOUND = "Project was not found";
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string; songId: string }> }) {
-  const { id, songId } = await context.params;
-  return scriptRequest(async (actor) => {
-    const song = await getSongService().remove(actor, id, songId);
-    return song ? new Response(null, { status: 204 }) : null;
-  });
-}
+const updateSong = z
+  .object({
+    title: z.string().optional(),
+    description: z.string().optional(),
+  })
+  .default({});
+
+export const PATCH = bffRoute({
+  body: updateSong,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const song = await getSongService().update(actor, params.id, params.songId, body);
+    return song && Response.json({ song });
+  },
+});
+
+export const DELETE = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const song = await getSongService().remove(actor, params.id, params.songId);
+    return song && new Response(null, { status: 204 });
+  },
+});

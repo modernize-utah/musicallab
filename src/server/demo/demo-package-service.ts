@@ -9,7 +9,7 @@ import {
   type DemoSlot,
   type MissingSlot,
 } from "@/lib/demo";
-import { assertDemoAssetPath } from "@/server/files/demo-path";
+import { assertDemoAssetPath } from "@/server/files/lab-asset-path";
 import type { ScriptGate } from "@/server/script/access";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
 

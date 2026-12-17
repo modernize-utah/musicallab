@@ -9,13 +9,10 @@ import type {
   StoredProject,
   StoredRole,
 } from "@/server/projects/lab-project-service";
+import { text } from "@/server/db/row";
 
 const ROLES = new Set<LabRole>(["owner", "project_manager", "collaborator", "voter", "commenter", "service_provider"]);
 const INVITES = new Set<InviteRole>(["collaborator", "voter", "commenter"]);
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function roleOf(value: unknown): LabRole {
   if (typeof value === "string" && ROLES.has(value as LabRole)) {

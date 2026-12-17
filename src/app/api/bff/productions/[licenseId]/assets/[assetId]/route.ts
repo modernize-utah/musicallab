@@ -1,15 +1,12 @@
 import { get } from "@vercel/blob";
-import { isResponse, requireSession } from "@/server/auth/require-session";
+import { bffRoute } from "@/server/bff";
 import { getLicenseService } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function GET(_request: Request, context: { params: Promise<{ licenseId: string; assetId: string }> }) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const { licenseId, assetId } = await context.params;
-  try {
-    const asset = await getLicenseService().readAsset(actor, licenseId, assetId);
-    if (!asset) return Response.json({ error: "Production was not found" }, { status: 404 });
+export const GET = bffRoute({
+  notFound: "Production was not found",
+  run: async ({ actor, params }) => {
+    const asset = await getLicenseService().readAsset(actor, params.licenseId, params.assetId);
+    if (!asset) return null;
     if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
       return Response.json({ error: "Blob storage is not configured" }, { status: 503 });
     }
@@ -20,7 +17,5 @@ export async function GET(_request: Request, context: { params: Promise<{ licens
     return new Response(result.stream, {
       headers: { "content-type": asset.contentType || "application/octet-stream" },
     });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+  },
+});

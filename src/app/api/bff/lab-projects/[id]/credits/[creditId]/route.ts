@@ -1,22 +1,22 @@
+import { bffRoute } from "@/server/bff";
 import { getCreditService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
+import { creditUpdate } from "@/server/script/schemas";
 
-export async function PATCH(request: Request, context: { params: Promise<{ id: string; creditId: string }> }) {
-  const { id, creditId } = await context.params;
-  const body = (await request.json().catch(() => null)) as { kind?: string; name?: string; detail?: string } | null;
-  if (!body) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  return scriptRequest(async (actor) => {
-    const credit = await getCreditService().update(actor, id, creditId, body);
-    return credit ? Response.json({ credit }) : Response.json({ error: "Credit was not found" }, { status: 404 });
-  });
-}
+const NOT_FOUND = "Credit was not found";
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string; creditId: string }> }) {
-  const { id, creditId } = await context.params;
-  return scriptRequest(async (actor) => {
-    const credit = await getCreditService().remove(actor, id, creditId);
-    return credit ? new Response(null, { status: 204 }) : Response.json({ error: "Credit was not found" }, { status: 404 });
-  });
-}
+export const PATCH = bffRoute({
+  body: creditUpdate,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const credit = await getCreditService().update(actor, params.id, params.creditId, body);
+    return credit && Response.json({ credit });
+  },
+});
+
+export const DELETE = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const credit = await getCreditService().remove(actor, params.id, params.creditId);
+    return credit && new Response(null, { status: 204 });
+  },
+});

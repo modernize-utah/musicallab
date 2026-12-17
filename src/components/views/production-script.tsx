@@ -1,56 +1,45 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { readJson } from "@/lib/api";
-
-type Script = {
-  title: string;
-  characters: Array<{ sourceId: string; name: string }>;
-  acts: Array<{ title: string; scenes: Array<{ id: string; title: string; lines: Array<{ rendered: string }> }> }>;
-};
+import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { ErrorState, LoadingState } from "@/components/common/states";
+import { useProductionScript } from "@/hooks/use-production";
 
 export function ProductionScript({ licenseId }: { licenseId: string }) {
-  const script = useQuery({
-    queryKey: ["production-script", licenseId],
-    queryFn: async () => {
-      const response = await fetch(`/api/bff/productions/${licenseId}/script`);
-      if (response.status === 404) return null;
-      return readJson<{ script: Script }>(response).then((body) => body.script);
-    },
-  });
-  if (script.isLoading) return <p>Loading production…</p>;
-  if (!script.data) return <p>Production was not found.</p>;
+  const script = useProductionScript(licenseId);
+  if (script.isPending) return <LoadingState label="Loading production…" />;
+  if (!script.data) return <ErrorState error={script.error} retry={() => void script.refetch()} />;
+  const data = script.data;
   return (
-    <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
-      <h1 className="text-3xl font-semibold">{script.data.title}</h1>
-      <Link href={`/app/productions/${licenseId}/people`}>People</Link>
-      <Link href={`/app/productions/${licenseId}/auditions/new`}>Auditions</Link>
-      <Link href={`/app/productions/${licenseId}/casts`}>Casts</Link>
-      <Link href={`/app/productions/${licenseId}/schedule`}>Schedule</Link>
-      <Link href={`/app/productions/${licenseId}/announce`}>Announcements</Link>
-      <Link href={`/app/productions/${licenseId}/chat`}>Chat</Link>
-      <Link href={`/app/productions/${licenseId}/tickets`}>Tickets</Link>
-      <ul>
-        {script.data.characters.map((character) => (
-          <li key={character.sourceId}>{character.name}</li>
-        ))}
-      </ul>
-      {script.data.acts.map((act) => (
-        <section key={act.title}>
-          <h2>{act.title}</h2>
-          {act.scenes.map((scene) => (
-            <div key={scene.id}>
-              <h3>
-                <Link href={`/app/productions/${licenseId}/scenes/${scene.id}`}>{scene.title}</Link>
-              </h3>
-              {scene.lines.map((line, index) => (
-                <p key={`${scene.title}-${index}`}>{line.rendered}</p>
-              ))}
-            </div>
+    <PageContainer>
+      <PageHeader title={data.title} description="The licensed script. It cannot be edited." />
+      <PageSection title="Characters">
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {data.characters.map((character) => (
+            <li key={character.sourceId} className="rounded-md bg-muted px-2.5 py-1">
+              {character.name}
+            </li>
           ))}
-        </section>
+        </ul>
+      </PageSection>
+      {data.acts.map((act) => (
+        <PageSection key={act.title} title={act.title}>
+          {act.scenes.map((scene) => (
+            <article key={scene.id} className="flex flex-col gap-2">
+              <h3 className="text-base font-medium">
+                <Link className="underline-offset-4 hover:underline" href={`/app/productions/${licenseId}/scenes/${scene.id}`}>
+                  {scene.title}
+                </Link>
+              </h3>
+              <div className="flex flex-col gap-1 text-sm leading-relaxed">
+                {scene.lines.map((line, index) => (
+                  <p key={`${scene.id}-${index}`}>{line.rendered}</p>
+                ))}
+              </div>
+            </article>
+          ))}
+        </PageSection>
       ))}
-    </main>
+    </PageContainer>
   );
 }

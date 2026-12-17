@@ -1,14 +1,9 @@
-import { createApi } from "@/server/api/create-api";
+import { createTestApi } from "@/test/api";
 import type { Actor } from "@/server/auth/actor";
-import type { CastingService } from "@/server/casting/casting-service";
 import type { NotesService } from "@/server/notes/notes-service";
-import type { PlatformService } from "@/server/platform/platform-service";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { createPitchService, type PitchRepository, type StoredPitch } from "@/server/pitches/pitch-service";
 import type { RatingService } from "@/server/pitches/rating-service";
-import type { StaffDecisionService } from "@/server/pitches/staff-decision-service";
-import type { LabProjectService } from "@/server/projects/lab-project-service";
-import type { ProjectService } from "@/server/projects/project-service";
 
 function app() {
   const pitches: StoredPitch[] = [];
@@ -64,37 +59,11 @@ function app() {
   ]);
   return {
     pitches,
-    api: createApi({
+    api: createTestApi({
       authenticate: async (request) => actors.get(request.headers.get("x-api-key") ?? "") ?? null,
       notes: { list: async () => [], create: async () => { throw new Error("unused"); } } as NotesService,
-      projects: { list: async () => [] } as unknown as ProjectService,
-      casting: { listNeeds: async () => [] } as unknown as CastingService,
-      platform: { me: async () => ({ role: null, tenantKind: "producer" }) } as unknown as PlatformService,
       pitches: createPitchService(repository),
       ratings: { summary: async () => { throw new Error("unused"); } } as unknown as RatingService,
-      decisions: { listQueue: async () => [] } as unknown as StaffDecisionService,
-      labProjects: { list: async () => [] } as unknown as LabProjectService,
-      credits: { list: async () => [] } as never,
-      company: { listCharacters: async () => [] } as never,
-      script: { tree: async () => null } as never,
-      songs: { list: async () => null } as never,
-      labNotes: { listNotes: async () => null } as never,
-      labAssets: { listAssets: async () => null } as never,
-      versions: { listVersions: async () => null } as never,
-      plans: { getPlan: async () => null } as never,
-      campaigns: { getCampaign: async () => null } as never,
-      demos: { status: async () => null } as never,
-      vetting: { status: async () => null } as never,
-      betas: { status: async () => null } as never,
-      catalogs: { listCatalog: async () => [] } as never,
-      licenses: { accept: async () => null } as never,
-      deliveries: { readScene: async () => null } as never,
-      people: { list: async () => null } as never,
-      auditions: { publish: async () => null } as never,
-      schedule: { list: async () => null } as never,
-      announcements: { send: async () => null } as never,
-      chat: { listChannels: async () => null } as never,
-      tickets: { createOffer: async () => null } as never,
     }),
   };
 }

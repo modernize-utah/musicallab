@@ -1,10 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
 import type { Actor } from "@/server/auth/actor";
 import { requireTenant } from "@/server/auth/actor";
 import { canManageCommunity, type RoleRecord } from "@/server/access";
-import { createId } from "@/server/db/scoped";
 import { requireSlug } from "@/lib/slug";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type CommunitySummary = {
   id: string;
@@ -16,17 +15,6 @@ export type CommunitySummary = {
 
 export type OrganizationRecord = { id: string; tenantId: string; name: string; slug: string };
 
-export type InviteRecord = {
-  id: string;
-  tenantId: string;
-  email: string;
-  role: string;
-  expiresAt: string;
-  acceptedAt: string | null;
-};
-
-export type MailMessage = { to: string; subject: string; text: string };
-
 export type CommunityRepository = {
   insertCommunity(input: { id: string; slug: string; name: string; description: string; ownerId: string }): Promise<void>;
   listForUser(userId: string): Promise<CommunitySummary[]>;
@@ -35,9 +23,6 @@ export type CommunityRepository = {
   listOrganizations(tenantId: string): Promise<OrganizationRecord[]>;
   listRoles(tenantId: string): Promise<RoleRecord[]>;
   assignRole(input: { id: string; tenantId: string; userId: string; role: string; organizationId: string | null }): Promise<void>;
-  createInvite(input: { id: string; tenantId: string; email: string; role: string; tokenHash: string; expiresAt: string }): Promise<void>;
-  findInvite(tokenHash: string): Promise<InviteRecord | null>;
-  acceptInvite(input: { inviteId: string; tenantId: string; userId: string; role: string }): Promise<void>;
 };
 
 function requireUser(actor: Actor): string {
@@ -47,15 +32,7 @@ function requireUser(actor: Actor): string {
   return actor.userId;
 }
 
-export function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-export function createCommunityService(
-  repository: CommunityRepository,
-  mail: { send(message: MailMessage): Promise<void> },
-  appUrl = "http://localhost:3000",
-) {
+export function createCommunityService(repository: CommunityRepository) {
   return {
     async list(actor: Actor) {
       return repository.listForUser(requireUser(actor));
@@ -128,55 +105,6 @@ export function createCommunityService(
         role: input.role,
         organizationId: input.organizationId ?? null,
       });
-    },
-    async invite(actor: Actor, input: { email: string; role: string }) {
-      const tenantId = requireTenant(actor);
-      const roles = await repository.listRoles(tenantId);
-      if (!canManageCommunity(roles, actor.userId, actor.method === "api-key")) {
-        throw new ValidationError("You cannot manage this community");
-      }
-      if (input.role !== "admin" && input.role !== "member") {
-        throw new ValidationError("Invite someone as an admin or a member");
-      }
-      const email = input.email.trim().toLowerCase();
-      if (!email.includes("@")) {
-        throw new ValidationError("Enter an email address");
-      }
-      const token = randomBytes(24).toString("base64url");
-      const expires = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
-      await repository.createInvite({
-        id: createId("invite"),
-        tenantId,
-        email,
-        role: input.role,
-        tokenHash: hashToken(token),
-        expiresAt: expires,
-      });
-      await mail.send({
-        to: email,
-        subject: "Join a community on Musical beta",
-        text: `Open this link to join: ${appUrl}/app/invites/${token}`,
-      });
-      return { email };
-    },
-    async acceptInvite(actor: Actor, token: string) {
-      const userId = requireUser(actor);
-      const email = actor.email?.trim().toLowerCase() ?? "";
-      const invite = await repository.findInvite(hashToken(token));
-      if (!invite || invite.acceptedAt || Date.parse(invite.expiresAt) < Date.now()) {
-        throw new ValidationError("This invite is no longer valid");
-      }
-      if (!email || invite.email !== email) {
-        throw new ValidationError("Sign in with the invited email address");
-      }
-      await repository.acceptInvite({
-        inviteId: invite.id,
-        tenantId: invite.tenantId,
-        userId,
-        role: invite.role,
-      });
-      await repository.setActiveTenant(userId, invite.tenantId);
-      return { tenantId: invite.tenantId };
     },
   };
 }

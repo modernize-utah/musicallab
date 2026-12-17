@@ -2,18 +2,20 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { queryKeys } from "@/lib/query-keys";
 
 type Asset = { id: string; label: string; tags: string[]; uploaderEmail: string };
 
 export function AssetLibrary({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const assets = useQuery({
-    queryKey: ["assets", projectId],
-    queryFn: async () => readJson<{ canWrite: boolean; assets: Asset[] }>(await fetch(`/api/bff/lab-projects/${projectId}/assets`)),
+    queryKey: queryKeys.labProjects.assets(projectId),
+    queryFn: async () => apiFetch<{ canWrite: boolean; assets: Asset[] }>(`/api/bff/lab-projects/${projectId}/assets`),
   });
   const [label, setLabel] = useState("");
   const [tags, setTags] = useState("");
@@ -24,25 +26,20 @@ export function AssetLibrary({ projectId }: { projectId: string }) {
       form.set("label", label);
       form.set("tags", tags);
       if (file) form.set("file", file);
-      return readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/assets`, {
-          method: "POST",
-          body: form,
-        }),
-      );
+      return apiFetch(`/api/bff/lab-projects/${projectId}/assets`, { method: "POST", body: form });
     },
     onSuccess: () => {
       setLabel("");
       setTags("");
       setFile(null);
-      void queryClient.invalidateQueries({ queryKey: ["assets", projectId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.assets(projectId) });
     },
   });
   const rows = assets.data?.assets ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-2xl font-semibold">Assets</h1>
+    <PageContainer>
+      <PageHeader title="Assets" />
       {assets.isPending ? <p className="text-sm text-muted-foreground">Loading assets…</p> : null}
       {assets.error || upload.error ? <p role="alert">{(assets.error ?? upload.error)?.message}</p> : null}
       {assets.data && rows.length === 0 ? <p className="text-sm">No assets yet.</p> : null}
@@ -84,6 +81,6 @@ export function AssetLibrary({ projectId }: { projectId: string }) {
           </Button>
         </form>
       ) : null}
-    </div>
+    </PageContainer>
   );
 }

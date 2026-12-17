@@ -1,12 +1,19 @@
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getVettingService } from "@/server/composition";
-import { scriptRequest } from "@/server/script/bff-handler";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as { targetType?: string; songId?: string | null; score?: number | null; body?: string } | null;
-  if (!body) return Response.json({ error: "invalid request" }, { status: 400 });
-  return scriptRequest(async (actor) => {
-    const vetting = await getVettingService().review(actor, id, body);
-    return vetting ? Response.json({ vetting }, { status: 201 }) : null;
-  });
-}
+const review = z.object({
+  targetType: z.string().optional(),
+  songId: z.string().nullish(),
+  score: z.number().nullish(),
+  body: z.string().optional(),
+});
+
+export const POST = bffRoute({
+  body: review,
+  notFound: "Project was not found",
+  run: async ({ actor, params, body }) => {
+    const vetting = await getVettingService().review(actor, params.id, body);
+    return vetting && Response.json({ vetting }, { status: 201 });
+  },
+});

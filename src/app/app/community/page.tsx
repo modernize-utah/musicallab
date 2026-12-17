@@ -1,8 +1,5 @@
-import { CommunityView } from "@/components/views/community-view";
-
-export const instant = false;
-export const metadata = { title: "Community" };
+import { redirect } from "next/navigation";
 
 export default function CommunityPage() {
-  return <CommunityView />;
+  redirect("/app");
 }

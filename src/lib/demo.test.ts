@@ -1,5 +1,5 @@
 import { assertDemoAuthorship, missingSlots } from "@/lib/demo";
-import { ValidationError } from "@/server/tenancy/errors";
+import { ValidationError } from "@/lib/errors";
 
 describe("demo authorship", () => {
   it("allows an AI demo only on the demo recording", () => {

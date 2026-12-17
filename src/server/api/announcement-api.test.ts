@@ -1,4 +1,4 @@
-import { createApi } from "@/server/api/create-api";
+import { createTestApi } from "@/test/api";
 import type { Actor } from "@/server/auth/actor";
 import { createAnnouncementService, type AnnouncementRepository, type NoticeRow } from "@/server/productions/announcement-service";
 
@@ -28,6 +28,7 @@ function api() {
       notices.push(notice);
     },
     noticesForUser: async () => [],
+    tenantIds: async () => ["tenant_a"],
     markRead: async () => false,
     saveReminder: async () => undefined,
     reminderPrefs: async () => [],
@@ -39,37 +40,10 @@ function api() {
     ["wak_admin", { tenantId: "tenant_a", userId: "user_admin", email: null, method: "api-key" }],
     ["wak_cast", { tenantId: "tenant_a", userId: "user_cast", email: null, method: "api-key" }],
   ]);
-  const app = createApi({
+  const app = createTestApi({
     authenticate: async (request) => actors.get(request.headers.get("x-api-key") ?? "") ?? null,
-    notes: { list: async () => [] } as never,
-    projects: { list: async () => [] } as never,
-    casting: { listNeeds: async () => [] } as never,
-    platform: { me: async () => ({ role: null, tenantKind: "producer" }) } as never,
-    pitches: { listPublished: async () => [] } as never,
     ratings: { summary: async () => { throw new Error("unused"); } } as never,
-    decisions: { listQueue: async () => [] } as never,
-    labProjects: { list: async () => [] } as never,
-    credits: { list: async () => [] } as never,
-    company: { listCharacters: async () => [] } as never,
-    script: { tree: async () => null } as never,
-    songs: { list: async () => null } as never,
-    labNotes: { listNotes: async () => null } as never,
-    labAssets: { listAssets: async () => null } as never,
-    versions: { listVersions: async () => null } as never,
-    plans: { getPlan: async () => null } as never,
-    campaigns: { getCampaign: async () => null } as never,
-    demos: { status: async () => null } as never,
-    vetting: { status: async () => null } as never,
-    betas: { status: async () => null } as never,
-    catalogs: { listCatalog: async () => [] } as never,
-    licenses: { accept: async () => null } as never,
-    deliveries: { readScene: async () => null } as never,
-    people: { list: async () => null } as never,
-    auditions: { publish: async () => null } as never,
-    schedule: { list: async () => null } as never,
     announcements: createAnnouncementService(repository, { now: () => new Date("2026-12-09T12:00:00Z"), createId: () => "notice_1" }),
-    chat: { listChannels: async () => null } as never,
-    tickets: { createOffer: async () => null } as never,
   });
   return { app, notices };
 }

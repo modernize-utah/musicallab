@@ -1,17 +1,31 @@
 "use client";
 
-import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { readJson } from "@/lib/api";
+import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { FormError, FormField } from "@/components/common/form-field";
+import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { ErrorState, LoadingState } from "@/components/common/states";
+import { humanize } from "@/components/common/status-badge";
+import { personLabel } from "@/hooks/use-production-people";
+import { apiFetch } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
 
 type Review = {
   application: {
     id: string;
     userId: string;
     videoPathname: string;
-    profile: { vocalRange: string; training: string; interests: string; media: Array<{ kind: string; pathname: string }> };
+    profile: {
+      name: string;
+      email: string;
+      vocalRange: string;
+      training: string;
+      interests: string;
+      media: Array<{ kind: string; pathname: string }>;
+    };
     answers: Array<{ prompt: string; body: string }>;
     notes?: Array<{ id: string; body: string }>;
   };
@@ -19,61 +33,90 @@ type Review = {
 
 export function ApplicationReview({ auditionId, applicationId }: { auditionId: string; applicationId: string }) {
   const client = useQueryClient();
+  const queryKey = queryKeys.productions.application(applicationId);
   const review = useQuery({
-    queryKey: ["application", applicationId],
-    queryFn: async () => readJson<Review>(await fetch(`/api/bff/auditions/${auditionId}/applications/${applicationId}`)),
+    queryKey,
+    queryFn: () => apiFetch<Review>(`/api/bff/auditions/${auditionId}/applications/${applicationId}`),
   });
   const [body, setBody] = useState("");
   const save = useMutation({
-    mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/applications/${applicationId}/notes`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ body }),
-        }),
-      ),
+    mutationFn: () => apiFetch(`/api/bff/applications/${applicationId}/notes`, { body: { body } }),
     onSuccess: async () => {
       setBody("");
-      await client.invalidateQueries({ queryKey: ["application", applicationId] });
+      await client.invalidateQueries({ queryKey });
+      toast.success("Note saved");
     },
   });
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    save.mutate();
-  }
+  if (review.isPending) return <LoadingState label="Loading application…" />;
+  if (!review.data) return <ErrorState error={review.error} retry={() => void review.refetch()} />;
+  const { application } = review.data;
+  const { profile } = application;
 
-  const application = review.data?.application;
-  if (!application) return <p>{review.isError ? review.error.message : "Loading application…"}</p>;
   return (
-    <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
-      <h1 className="text-3xl font-semibold">{application.userId}</h1>
-      <p>Vocal range {application.profile.vocalRange || "not set"}</p>
-      <p>Training {application.profile.training || "not set"}</p>
-      <p>Interests {application.profile.interests || "not set"}</p>
-      {application.profile.media.map((item) => (
-        <p key={item.pathname}>{item.kind}</p>
-      ))}
-      {application.answers.map((answer) => (
-        <p key={answer.prompt}>
-          {answer.prompt} {answer.body}
-        </p>
-      ))}
-      {application.videoPathname ? <a href={`/api/bff/applications/${application.id}/video`}>Audition video</a> : null}
-      <ul>
-        {application.notes?.map((note) => (
-          <li key={note.id}>{note.body}</li>
-        ))}
-      </ul>
-      {application.notes ? (
-        <form className="flex flex-col gap-3" onSubmit={onSubmit}>
-          <Label htmlFor="staff-note">Note</Label>
-          <textarea id="staff-note" className="min-h-24 rounded-lg border px-3 py-2" value={body} onChange={(event) => setBody(event.target.value)} />
-          <Button type="submit">Save note</Button>
-          {save.isError ? <p role="alert">{save.error.message}</p> : null}
-        </form>
+    <PageContainer>
+      <PageHeader title={personLabel({ userId: application.userId, ...profile }, "Applicant")} description="Audition application" />
+      <PageSection title="Performer profile">
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
+          <dt className="text-muted-foreground">Vocal range</dt>
+          <dd>{profile.vocalRange || "not set"}</dd>
+          <dt className="text-muted-foreground">Training</dt>
+          <dd>{profile.training || "not set"}</dd>
+          <dt className="text-muted-foreground">Interests</dt>
+          <dd>{profile.interests || "not set"}</dd>
+          {profile.media.length ? (
+            <>
+              <dt className="text-muted-foreground">Media</dt>
+              <dd>{profile.media.map((item) => humanize(item.kind)).join(", ")}</dd>
+            </>
+          ) : null}
+        </dl>
+      </PageSection>
+      {application.answers.length ? (
+        <PageSection title="Answers">
+          <dl className="flex flex-col gap-3 text-sm">
+            {application.answers.map((answer) => (
+              <div key={answer.prompt} className="flex flex-col gap-1">
+                <dt className="font-medium">{answer.prompt}</dt>
+                <dd className="text-muted-foreground">{answer.body || "No answer"}</dd>
+              </div>
+            ))}
+          </dl>
+        </PageSection>
       ) : null}
-    </main>
+      {application.videoPathname ? (
+        <a className="w-fit text-sm font-medium underline underline-offset-4" href={`/api/bff/applications/${application.id}/video`}>
+          Audition video
+        </a>
+      ) : null}
+      {application.notes ? (
+        <PageSection title="Staff notes" description="Only production staff see these.">
+          {application.notes.length ? (
+            <ul className="flex flex-col gap-2 text-sm">
+              {application.notes.map((note) => (
+                <li key={note.id} className="rounded-md bg-muted px-3 py-2">
+                  {note.body}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              save.mutate();
+            }}
+          >
+            <FormField label="Note">
+              {(field) => <Textarea {...field} required value={body} onChange={(event) => setBody(event.target.value)} />}
+            </FormField>
+            <FormError error={save.error} />
+            <Button type="submit" className="w-fit" disabled={save.isPending}>
+              Save note
+            </Button>
+          </form>
+        </PageSection>
+      ) : null}
+    </PageContainer>
   );
 }

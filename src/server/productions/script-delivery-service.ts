@@ -1,7 +1,7 @@
 import type { Actor } from "@/server/auth/actor";
-import { createId } from "@/server/db/scoped";
 import { pdfFilename, renderScenePdf, renderScriptPdf, type PdfScene } from "@/server/productions/script-pdf";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type OrderStatus = "requested" | "sent" | "cancelled";
 

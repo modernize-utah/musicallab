@@ -1,4 +1,4 @@
-import { createApi } from "@/server/api/create-api";
+import { createTestApi } from "@/test/api";
 import type { Actor } from "@/server/auth/actor";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { createVettingService, type VettingRepository, type VettingSnapshot } from "@/server/vetting/vetting-service";
@@ -61,37 +61,10 @@ function api() {
     },
   );
   const actor: Actor = { tenantId: PLATFORM_TENANT_ID, userId: "user_pm", email: null, method: "session" };
-  const app = createApi({
+  const app = createTestApi({
     authenticate: async () => actor,
-    notes: { list: async () => [] } as never,
-    projects: { list: async () => [] } as never,
-    casting: { listNeeds: async () => [] } as never,
-    platform: { me: async () => ({ role: null, tenantKind: "producer" }) } as never,
-    pitches: { listPublished: async () => [] } as never,
     ratings: { summary: async () => { throw new Error("unused"); } } as never,
-    decisions: { listQueue: async () => [] } as never,
-    labProjects: { list: async () => [] } as never,
-    credits: { list: async () => [] } as never,
-    company: { listCharacters: async () => [] } as never,
-    script: { tree: async () => null } as never,
-    songs: { list: async () => null } as never,
-    labNotes: { listNotes: async () => null } as never,
-    labAssets: { listAssets: async () => null } as never,
-    versions: { listVersions: async () => null } as never,
-    plans: { getPlan: async () => null } as never,
-    campaigns: { getCampaign: async () => null } as never,
-    demos: { status: async () => null } as never,
     vetting: createVettingService(repository, gate, async () => [{ projectId: "proj_a", role: "project_manager" }], async () => true, async () => null, (prefix) => `${prefix}_x`),
-    betas: { status: async () => null } as never,
-    catalogs: { listCatalog: async () => [] } as never,
-    licenses: { accept: async () => null } as never,
-    deliveries: { readScene: async () => null } as never,
-    people: { list: async () => null } as never,
-    auditions: { publish: async () => null } as never,
-    schedule: { list: async () => null } as never,
-    announcements: { send: async () => null } as never,
-    chat: { listChannels: async () => null } as never,
-    tickets: { createOffer: async () => null } as never,
   });
   return { app, state };
 }

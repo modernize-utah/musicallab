@@ -2,8 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/common/native-select";
+import { queryKeys } from "@/lib/query-keys";
 
 type SceneRevision = {
   id: string;
@@ -22,9 +24,9 @@ type SongRevision = {
 
 export function SceneRevisions({ projectId, sceneId }: { projectId: string; sceneId: string }) {
   const revisions = useQuery({
-    queryKey: ["scene-revisions", projectId, sceneId],
+    queryKey: queryKeys.labProjects.sceneRevisions(projectId, sceneId),
     queryFn: async () =>
-      readJson<{ revisions: SceneRevision[] }>(await fetch(`/api/bff/lab-projects/${projectId}/scenes/${sceneId}/revisions`)),
+      apiFetch<{ revisions: SceneRevision[] }>(`/api/bff/lab-projects/${projectId}/scenes/${sceneId}/revisions`),
   });
   const rows = revisions.data?.revisions ?? [];
   const earlier = rows.slice(0, -1);
@@ -35,9 +37,8 @@ export function SceneRevisions({ projectId, sceneId }: { projectId: string; scen
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={`revision-${sceneId}`}>Earlier revision</Label>
-      <select
+      <NativeSelect
         id={`revision-${sceneId}`}
-        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
         value={selected}
         onChange={(event) => setSelected(event.target.value)}
       >
@@ -47,7 +48,7 @@ export function SceneRevisions({ projectId, sceneId }: { projectId: string; scen
             Revision {row.number}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {current ? (
         <section aria-label={`Revision ${current.number}`} className="rounded-md border border-border p-3">
           <h4 className="text-sm font-medium">{current.title}</h4>
@@ -65,8 +66,8 @@ export function SceneRevisions({ projectId, sceneId }: { projectId: string; scen
 
 export function SongRevisions({ projectId, songId }: { projectId: string; songId: string }) {
   const revisions = useQuery({
-    queryKey: ["song-revisions", projectId, songId],
-    queryFn: async () => readJson<{ revisions: SongRevision[] }>(await fetch(`/api/bff/lab-projects/${projectId}/songs/${songId}/revisions`)),
+    queryKey: queryKeys.labProjects.songRevisions(projectId, songId),
+    queryFn: async () => apiFetch<{ revisions: SongRevision[] }>(`/api/bff/lab-projects/${projectId}/songs/${songId}/revisions`),
   });
   const rows = revisions.data?.revisions ?? [];
   const earlier = rows.slice(0, -1);
@@ -77,9 +78,8 @@ export function SongRevisions({ projectId, songId }: { projectId: string; songId
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={`song-revision-${songId}`}>Earlier revision</Label>
-      <select
+      <NativeSelect
         id={`song-revision-${songId}`}
-        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
         value={selected}
         onChange={(event) => setSelected(event.target.value)}
       >
@@ -89,7 +89,7 @@ export function SongRevisions({ projectId, songId }: { projectId: string; songId
             Revision {row.number}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {current ? (
         <section aria-label={`Revision ${current.number}`} className="rounded-md border border-border p-3">
           <h4 className="text-sm font-medium">{current.title}</h4>

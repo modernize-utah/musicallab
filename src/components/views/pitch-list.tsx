@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { queryKeys } from "@/lib/query-keys";
 
 type PitchSummary = {
   id: string;
@@ -22,28 +24,22 @@ export function PitchList() {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const pitches = useQuery({
-    queryKey: ["pitches"],
-    queryFn: async () => readJson<{ pitches: PitchSummary[] }>(await fetch("/api/bff/pitches")),
+    queryKey: queryKeys.pitches.mine,
+    queryFn: async () => apiFetch<{ pitches: PitchSummary[] }>("/api/bff/pitches"),
   });
   const create = useMutation({
     mutationFn: async (nextTitle: string) =>
-      readJson<{ pitch: { id: string } }>(
-        await fetch("/api/bff/pitches", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ title: nextTitle }),
-        }),
-      ),
+      apiFetch<{ pitch: { id: string } }>("/api/bff/pitches", { method: "POST", body: { title: nextTitle } }),
     onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: ["pitches"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.pitches.mine });
       router.push(`/app/pitches/${result.pitch.id}`);
     },
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+    <PageContainer>
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Pitches</h1>
+        <PageHeader title="Pitches" />
         <p className="text-sm text-muted-foreground">A pitch can be a premise or a full storyline. Drafts stay private.</p>
       </div>
       <form
@@ -80,6 +76,6 @@ export function PitchList() {
           </li>
         ))}
       </ul>
-    </div>
+    </PageContainer>
   );
 }

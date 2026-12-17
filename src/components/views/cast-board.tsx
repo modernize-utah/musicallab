@@ -1,11 +1,19 @@
 "use client";
 
-import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { readJson } from "@/lib/api";
+import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/common/checkbox";
+import { FormError, FormField } from "@/components/common/form-field";
+import { NativeSelect } from "@/components/common/native-select";
+import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { PersonEmailInput } from "@/components/productions/person-email-input";
+import { useProductionPeople } from "@/hooks/use-production-people";
+import { apiFetch } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
 
 type Board = {
   canManage: boolean;
@@ -15,94 +23,125 @@ type Board = {
 
 export function CastBoard({ licenseId }: { licenseId: string }) {
   const client = useQueryClient();
+  const queryKey = queryKeys.productions.casts(licenseId);
   const board = useQuery({
-    queryKey: ["casts", licenseId],
-    queryFn: async () => readJson<Board>(await fetch(`/api/bff/productions/${licenseId}/casts`)),
+    queryKey,
+    queryFn: () => apiFetch<Board>(`/api/bff/productions/${licenseId}/casts`),
   });
+  const { people, nameOf, resolve } = useProductionPeople(licenseId);
   const [name, setName] = useState("");
   const [castId, setCastId] = useState("");
-  const [personId, setPersonId] = useState("");
+  const [personEmail, setPersonEmail] = useState("");
   const [characterId, setCharacterId] = useState("");
   const [understudy, setUnderstudy] = useState(false);
+
   const create = useMutation({
-    mutationFn: async () =>
-      readJson(await fetch(`/api/bff/productions/${licenseId}/casts`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name }),
-      })),
+    mutationFn: () => apiFetch(`/api/bff/productions/${licenseId}/casts`, { body: { name } }),
     onSuccess: async () => {
       setName("");
-      await client.invalidateQueries({ queryKey: ["casts", licenseId] });
+      await client.invalidateQueries({ queryKey });
+      toast.success("Cast created");
     },
   });
   const place = useMutation({
     mutationFn: async () =>
-      readJson(await fetch(`/api/bff/casts/${castId}/placements`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ userId: personId, characterId, understudy }),
-      })),
+      apiFetch(`/api/bff/casts/${castId}/placements`, {
+        body: { userId: await resolve(personEmail), characterId, understudy },
+      }),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ["casts", licenseId] });
+      await client.invalidateQueries({ queryKey });
+      toast.success("Placement saved");
     },
   });
 
-  function submit(event: FormEvent, run: () => void) {
-    event.preventDefault();
-    run();
-  }
+  if (board.isPending) return <LoadingState label="Loading casts…" />;
+  if (!board.data) return <ErrorState error={board.error} retry={() => void board.refetch()} />;
+  const data = board.data;
 
-  if (!board.data) return <p>{board.isError ? board.error.message : "Loading casts…"}</p>;
   return (
-    <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
-      <h1 className="text-3xl font-semibold">Casts</h1>
-      {board.data.casts.map((cast) => (
-        <section key={cast.id}>
-          <h2 className="text-xl font-semibold">{cast.name}</h2>
-          <ul>
-            {cast.placements.map((placement) => (
-              <li key={`${cast.id}-${placement.userId}-${placement.characterName}-${placement.understudy}`}>
-                {placement.userId} · {placement.characterName} · {placement.understudy ? "understudy" : "principal"}
-              </li>
-            ))}
-          </ul>
-        </section>
+    <PageContainer>
+      <PageHeader title="Casts" description="Each cast list places people in roles. A show can run more than one cast." />
+      {data.casts.length === 0 ? <EmptyState title="No casts yet" description="Create a cast list to start placing people." /> : null}
+      {data.casts.map((cast) => (
+        <PageSection key={cast.id} title={cast.name}>
+          {cast.placements.length ? (
+            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border text-sm">
+              {cast.placements.map((placement) => (
+                <li key={`${placement.userId}-${placement.characterName}-${placement.understudy}`} className="px-4 py-2">
+                  {nameOf(placement.userId)} · {placement.characterName} · {placement.understudy ? "understudy" : "principal"}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No one is placed yet.</p>
+          )}
+        </PageSection>
       ))}
-      {board.data.canManage ? (
-        <>
-          <form className="flex flex-col gap-3" onSubmit={(event) => submit(event, () => create.mutate())}>
-            <Label htmlFor="cast-name">Cast name</Label>
-            <Input id="cast-name" value={name} onChange={(event) => setName(event.target.value)} />
-            <Button type="submit">Create cast</Button>
-            {create.isError ? <p role="alert">{create.error.message}</p> : null}
-          </form>
-          <form className="flex flex-col gap-3" onSubmit={(event) => submit(event, () => place.mutate())}>
-            <Label htmlFor="cast-choice">Cast list</Label>
-            <select id="cast-choice" value={castId} onChange={(event) => setCastId(event.target.value)}>
-              <option value="">Choose a cast</option>
-              {board.data.casts.map((cast) => (
-                <option key={cast.id} value={cast.id}>{cast.name}</option>
-              ))}
-            </select>
-            <Label htmlFor="cast-person">Person</Label>
-            <Input id="cast-person" value={personId} onChange={(event) => setPersonId(event.target.value)} />
-            <Label htmlFor="cast-character">Character</Label>
-            <select id="cast-character" value={characterId} onChange={(event) => setCharacterId(event.target.value)}>
-              <option value="">Choose a character</option>
-              {board.data.characters.map((character) => (
-                <option key={character.id} value={character.id}>{character.name}</option>
-              ))}
-            </select>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={understudy} onChange={(event) => setUnderstudy(event.target.checked)} />
-              Understudy
-            </label>
-            <Button type="submit">Place</Button>
-            {place.isError ? <p role="alert">{place.error.message}</p> : null}
-          </form>
-        </>
+      {data.canManage ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <PageSection title="New cast">
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                create.mutate();
+              }}
+            >
+              <FormField label="Cast name">
+                {(field) => <Input {...field} required value={name} onChange={(event) => setName(event.target.value)} />}
+              </FormField>
+              <FormError error={create.error} />
+              <Button type="submit" className="w-fit" disabled={create.isPending}>
+                Create cast
+              </Button>
+            </form>
+          </PageSection>
+          <PageSection title="Place someone">
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                place.mutate();
+              }}
+            >
+              <FormField label="Cast list">
+                {(field) => (
+                  <NativeSelect {...field} required value={castId} onChange={(event) => setCastId(event.target.value)}>
+                    <option value="">Choose a cast</option>
+                    {data.casts.map((cast) => (
+                      <option key={cast.id} value={cast.id}>
+                        {cast.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                )}
+              </FormField>
+              <FormField label="Person" description="Their email address.">
+                {(field) => (
+                  <PersonEmailInput {...field} people={people} required value={personEmail} onChange={(event) => setPersonEmail(event.target.value)} />
+                )}
+              </FormField>
+              <FormField label="Character">
+                {(field) => (
+                  <NativeSelect {...field} required value={characterId} onChange={(event) => setCharacterId(event.target.value)}>
+                    <option value="">Choose a character</option>
+                    {data.characters.map((character) => (
+                      <option key={character.id} value={character.id}>
+                        {character.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                )}
+              </FormField>
+              <Checkbox label="Understudy" checked={understudy} onChange={(event) => setUnderstudy(event.target.checked)} />
+              <FormError error={place.error} />
+              <Button type="submit" className="w-fit" disabled={place.isPending}>
+                Place
+              </Button>
+            </form>
+          </PageSection>
+        </div>
       ) : null}
-    </main>
+    </PageContainer>
   );
 }

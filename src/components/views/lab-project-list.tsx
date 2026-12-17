@@ -2,8 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { readJson } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { catalogLabel, workflowLabel } from "@/lib/lab-project";
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { queryKeys } from "@/lib/query-keys";
 
 type ProjectRow = {
   id: string;
@@ -14,14 +16,14 @@ type ProjectRow = {
 
 export function LabProjectList() {
   const projects = useQuery({
-    queryKey: ["lab-projects"],
-    queryFn: async () => readJson<{ projects: ProjectRow[] }>(await fetch("/api/bff/lab-projects")),
+    queryKey: queryKeys.labProjects.list,
+    queryFn: async () => apiFetch<{ projects: ProjectRow[] }>("/api/bff/lab-projects"),
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <PageContainer>
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Lab projects</h1>
+        <PageHeader title="Lab projects" />
       </div>
       {projects.isPending ? <p className="text-sm text-muted-foreground">Loading lab projects…</p> : null}
       {projects.error ? <p role="alert">{projects.error.message}</p> : null}
@@ -39,6 +41,6 @@ export function LabProjectList() {
           ))}
         </ul>
       ) : null}
-    </div>
+    </PageContainer>
   );
 }

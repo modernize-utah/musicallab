@@ -1,55 +1,38 @@
+import { bffRoute, invalidRequest, readUploadForm } from "@/server/bff";
 import { getBetaService } from "@/server/composition";
-import { createId } from "@/server/db/scoped";
-import { deleteLabAssetBlob, uploadBetaAsset } from "@/server/files/blob-store";
-import { scriptRequest } from "@/server/script/bff-handler";
-import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { saveOrDiscard, uploadProjectFile } from "@/server/files/blob-store";
+import { TenantScopeError, ValidationError } from "@/lib/errors";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const contentType = request.headers.get("content-type") ?? "";
-  if (!contentType.includes("multipart/form-data")) {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  const form = await request.formData();
-  const file = form.get("file");
-  const slot = form.get("slot");
-  const label = form.get("label");
-  const authorship = form.get("authorship");
-  const songId = form.get("songId");
-  const humanConfirmed = form.get("humanConfirmed");
-  const tags = form.get("tags");
-  if (!(file instanceof File) || typeof slot !== "string" || typeof label !== "string" || typeof authorship !== "string") {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  if (humanConfirmed !== "true") {
-    return Response.json({ error: "Confirm that a person made this file" }, { status: 400 });
-  }
-  return scriptRequest(async (actor) => {
-    const preview = await getBetaService().status(actor, id);
+export const POST = bffRoute({
+  notFound: "Project was not found",
+  run: async ({ actor, params, request }) => {
+    const form = await readUploadForm(request);
+    const file = form?.file();
+    const slot = form?.text("slot");
+    const label = form?.text("label");
+    const authorship = form?.text("authorship");
+    if (!form || !file || slot == null || label == null || authorship == null) return invalidRequest();
+    if (form.text("humanConfirmed") !== "true") throw new ValidationError("Confirm that a person made this file");
+    if (authorship !== "human") throw new ValidationError("That authorship is not allowed for this slot");
+
+    const betas = getBetaService();
+    const preview = await betas.status(actor, params.id);
     if (!preview) return null;
-    if (!preview.canUpload) {
-      throw new TenantScopeError("You cannot change this project");
-    }
-    if (authorship !== "human") {
-      throw new ValidationError("That authorship is not allowed for this slot");
-    }
-    const assetId = createId("asset");
-    const stored = await uploadBetaAsset(id, assetId, file);
-    try {
-      const saved = await getBetaService().putSlot(actor, id, {
+    if (!preview.canUpload) throw new TenantScopeError("You cannot change this project");
+
+    const stored = await uploadProjectFile("beta", params.id, file);
+    const saved = await saveOrDiscard(stored, (blob) =>
+      betas.putSlot(actor, params.id, {
         slot,
-        songId: typeof songId === "string" && songId ? songId : null,
+        songId: form.text("songId") || null,
         authorship,
-        pathname: stored.pathname,
         label,
-        tags: typeof tags === "string" ? tags.split(",") : [],
-        contentType: stored.contentType,
-        size: stored.size,
-      });
-      return saved ? Response.json({ file: saved }, { status: 201 }) : null;
-    } catch (error) {
-      await deleteLabAssetBlob(stored.pathname).catch(() => undefined);
-      throw error;
-    }
-  });
-}
+        tags: form.list("tags"),
+        pathname: blob.pathname,
+        contentType: blob.contentType,
+        size: blob.size,
+      }),
+    );
+    return saved && Response.json({ file: saved }, { status: 201 });
+  },
+});

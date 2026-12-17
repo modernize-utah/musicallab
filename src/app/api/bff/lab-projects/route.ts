@@ -1,16 +1,9 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
+import { bffRoute } from "@/server/bff";
 import { getLabProjectService } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function GET() {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) {
-    return actor;
-  }
-  try {
+export const GET = bffRoute({
+  run: async ({ actor }) => {
     const projects = await getLabProjectService().list(actor);
     return Response.json({ projects });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+  },
+});

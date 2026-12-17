@@ -2,13 +2,20 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { readJson } from "@/lib/api";
+import { ConfirmButton } from "@/components/common/confirm-button";
+import { DualConfirmation } from "@/components/common/dual-confirmation";
+import { FormError, FormField } from "@/components/common/form-field";
+import { NativeSelect } from "@/components/common/native-select";
+import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { apiFetch } from "@/lib/api";
 import { catalogLabel } from "@/lib/lab-project";
 import { formatCents } from "@/lib/plan";
+import { queryKeys } from "@/lib/query-keys";
 
 type Terms = {
   id: string;
@@ -33,73 +40,96 @@ type Desk = {
 
 export function TermsDesk({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
+  const queryKey = queryKeys.labProjects.terms(projectId);
   const desk = useQuery({
-    queryKey: ["lab-terms", projectId],
-    queryFn: async () => {
-      const body = await readJson<{ desk: Desk }>(await fetch(`/api/bff/lab-projects/${projectId}/terms`));
-      return body.desk;
-    },
+    queryKey,
+    queryFn: async () => (await apiFetch<{ desk: Desk }>(`/api/bff/lab-projects/${projectId}/terms`)).desk,
   });
   const [versionId, setVersionId] = useState("");
+  const refresh = () => queryClient.invalidateQueries({ queryKey });
 
-  function refresh() {
-    return queryClient.invalidateQueries({ queryKey: ["lab-terms", projectId] });
-  }
+  const confirm = useMutation({
+    mutationFn: (termsId: string) => apiFetch(`/api/bff/lab-projects/${projectId}/terms/${termsId}/confirm`, { method: "POST" }),
+    onSuccess: async () => {
+      await refresh();
+      toast.success("Terms confirmed");
+    },
+  });
+  const list = useMutation({
+    mutationFn: () => apiFetch(`/api/bff/lab-projects/${projectId}/public`, { method: "PUT", body: { publicAvailable: true } }),
+    onSuccess: async () => {
+      await refresh();
+      toast.success("Listed in the public catalog");
+    },
+  });
 
-  if (desk.isLoading) return <p className="text-sm text-muted">Loading terms…</p>;
-  if (!desk.data) return <p className="text-sm text-danger">These terms are unavailable.</p>;
+  if (desk.isPending) return <LoadingState label="Loading terms…" />;
+  if (!desk.data) return <ErrorState error={desk.error ?? new Error("These terms are unavailable.")} />;
   const data = desk.data;
   const selected = data.versions.find((version) => version.id === versionId) ?? data.versions.at(-1) ?? null;
   const saved = data.terms.find((terms) => terms.versionId === selected?.id) ?? null;
+  const canOwner = data.confirmAs === "owner" || data.confirmAs === "both";
+  const canManager = data.confirmAs === "project_manager" || data.confirmAs === "both";
 
   return (
-    <div className="grid gap-6">
-      <div>
-        <h1 className="text-3xl font-semibold">Terms</h1>
-        <p className="mt-2 text-sm text-muted">{catalogLabel(data.catalogStatus)}</p>
-        {saved ? <p className="mt-2 text-sm">License price {formatCents(saved.licensePriceCents)}</p> : null}
-        <p className="mt-2 text-sm">{saved?.ownerConfirmed ? "Owner confirmed" : "Owner has not confirmed"}</p>
-        <p className="text-sm">{saved?.pmConfirmed ? "Project manager confirmed" : "Project manager has not confirmed"}</p>
-        {data.publicAvailable ? <p className="mt-2 text-sm">This show is listed publicly.</p> : null}
-      </div>
+    <PageContainer>
+      <PageHeader title="Terms" description={catalogLabel(data.catalogStatus)} />
+      {saved ? <p className="text-sm">License price {formatCents(saved.licensePriceCents)}</p> : null}
+      {data.publicAvailable ? <p className="text-sm">This show is listed publicly.</p> : null}
+
       {selected ? (
-        <div className="grid gap-2">
-          <Label htmlFor="version">Version</Label>
-          <select
-            id="version"
-            className="h-8 max-w-xl rounded-lg border border-input bg-transparent px-2 text-sm"
-            value={selected.id}
-            onChange={(event) => setVersionId(event.target.value)}
-          >
-            {data.versions.map((version) => (
-              <option key={version.id} value={version.id}>
-                Version {version.number}
-              </option>
-            ))}
-          </select>
-        </div>
+        <>
+          <FormField label="Version" className="max-w-xl">
+            {(field) => (
+              <NativeSelect {...field} value={selected.id} onChange={(event) => setVersionId(event.target.value)}>
+                {data.versions.map((version) => (
+                  <option key={version.id} value={version.id}>
+                    Version {version.number}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </FormField>
+          <TermsForm
+            key={`${selected.id}:${saved?.licensePriceCents ?? "new"}:${saved?.restrictions}`}
+            projectId={projectId}
+            versionId={selected.id}
+            saved={saved}
+            onSaved={refresh}
+          />
+        </>
       ) : (
-        <p className="text-sm text-muted">Snapshot a version before writing terms.</p>
+        <EmptyState title="No version yet" description="Snapshot a version before writing terms." />
       )}
-      {selected ? (
-        <TermsForm
-          key={`${selected.id}:${saved?.licensePriceCents ?? "new"}:${saved?.ownerConfirmed}:${saved?.pmConfirmed}:${saved?.restrictions}`}
-          projectId={projectId}
-          versionId={selected.id}
-          saved={saved}
-          onSaved={refresh}
-        />
-      ) : null}
-      {saved && (data.confirmAs === "owner" || data.confirmAs === "both") && !saved.ownerConfirmed ? (
-        <Confirm projectId={projectId} termsId={saved.id} label="Confirm as owner" onSaved={refresh} />
-      ) : null}
-      {saved && (data.confirmAs === "project_manager" || data.confirmAs === "both") && !saved.pmConfirmed ? (
-        <Confirm projectId={projectId} termsId={saved.id} label="Confirm as project manager" onSaved={refresh} />
-      ) : null}
-      {!data.publicAvailable && (data.confirmAs === "owner" || data.confirmAs === "project_manager" || data.confirmAs === "both") ? (
-        <ListPublicly projectId={projectId} onSaved={refresh} />
-      ) : null}
-    </div>
+
+      <PageSection title="Sign-off" description="Both leads confirm the terms before the show can be listed.">
+        <DualConfirmation verb="confirmed" owner={saved?.ownerConfirmed ?? false} manager={saved?.pmConfirmed ?? false}>
+          {saved && canOwner && !saved.ownerConfirmed ? (
+            <Button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(saved.id)}>
+              Confirm as owner
+            </Button>
+          ) : null}
+          {saved && canManager && !saved.pmConfirmed ? (
+            <Button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(saved.id)}>
+              Confirm as project manager
+            </Button>
+          ) : null}
+          {!data.publicAvailable && data.confirmAs ? (
+            <ConfirmButton
+              variant="outline"
+              title="List this show publicly?"
+              description="Producers will see the show in the public catalog and can request a license under these terms."
+              confirmLabel="List publicly"
+              disabled={list.isPending}
+              onConfirm={() => list.mutate()}
+            >
+              List publicly
+            </ConfirmButton>
+          ) : null}
+        </DualConfirmation>
+        <FormError error={confirm.error ?? list.error} />
+      </PageSection>
+    </PageContainer>
   );
 }
 
@@ -115,100 +145,70 @@ function TermsForm({
   onSaved: () => Promise<void>;
 }) {
   const [kind, setKind] = useState(saved?.kind ?? "beta");
-  const [price, setPrice] = useState(saved ? String(saved.licensePriceCents) : "");
+  const [price, setPrice] = useState(saved ? (saved.licensePriceCents / 100).toFixed(2) : "");
   const [restrictions, setRestrictions] = useState(saved?.restrictions ?? "");
   const [minProductions, setMinProductions] = useState(saved?.minProductions?.toString() ?? "1");
   const [maxProductions, setMaxProductions] = useState(saved?.maxProductions?.toString() ?? "1");
   const save = useMutation({
-    mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/versions/${versionId}/terms`, {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            kind,
-            licensePriceCents: price === "" ? undefined : Number(price),
-            restrictions,
-            minProductions: kind === "beta" ? Number(minProductions) : null,
-            maxProductions: kind === "beta" ? Number(maxProductions) : null,
-          }),
-        }),
-      ),
-    onSuccess: () => onSaved(),
+    mutationFn: () =>
+      apiFetch(`/api/bff/lab-projects/${projectId}/versions/${versionId}/terms`, {
+        method: "PUT",
+        body: {
+          kind,
+          licensePriceCents: price === "" ? undefined : Math.round(Number(price) * 100),
+          restrictions,
+          minProductions: kind === "beta" ? Number(minProductions) : null,
+          maxProductions: kind === "beta" ? Number(maxProductions) : null,
+        },
+      }),
+    onSuccess: async () => {
+      await onSaved();
+      toast.success("Terms saved");
+    },
   });
 
   return (
     <form
-      className="grid max-w-xl gap-4"
+      className="flex max-w-xl flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         save.mutate();
       }}
     >
-      <div className="grid gap-2">
-        <Label htmlFor="kind">Kind</Label>
-        <select id="kind" className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm" value={kind} onChange={(event) => setKind(event.target.value as "beta" | "final")}>
-          <option value="beta">Beta</option>
-          <option value="final">Final</option>
-        </select>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="price">License price in cents</Label>
-        <Input id="price" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} />
-        {kind === "beta" ? <p className="text-sm text-muted">A beta license is free.</p> : null}
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="restrictions">Restrictions</Label>
-        <Textarea id="restrictions" value={restrictions} onChange={(event) => setRestrictions(event.target.value)} />
-      </div>
+      <FormField label="Kind">
+        {(field) => (
+          <NativeSelect {...field} value={kind} onChange={(event) => setKind(event.target.value as "beta" | "final")}>
+            <option value="beta">Beta</option>
+            <option value="final">Final</option>
+          </NativeSelect>
+        )}
+      </FormField>
+      <FormField label="License price (USD)" description={kind === "beta" ? "A beta license is free." : undefined}>
+        {(field) => (
+          <Input {...field} type="number" min={0} step="0.01" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
+        )}
+      </FormField>
+      <FormField label="Restrictions">
+        {(field) => <Textarea {...field} value={restrictions} onChange={(event) => setRestrictions(event.target.value)} />}
+      </FormField>
       {kind === "beta" ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="min-productions">Minimum productions</Label>
-            <Input id="min-productions" inputMode="numeric" value={minProductions} onChange={(event) => setMinProductions(event.target.value)} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="max-productions">Maximum productions</Label>
-            <Input id="max-productions" inputMode="numeric" value={maxProductions} onChange={(event) => setMaxProductions(event.target.value)} />
-          </div>
+          <FormField label="Minimum productions">
+            {(field) => (
+              <Input {...field} type="number" min={1} step={1} value={minProductions} onChange={(event) => setMinProductions(event.target.value)} />
+            )}
+          </FormField>
+          <FormField label="Maximum productions">
+            {(field) => (
+              <Input {...field} type="number" min={1} step={1} value={maxProductions} onChange={(event) => setMaxProductions(event.target.value)} />
+            )}
+          </FormField>
         </div>
       ) : null}
-      {save.error ? <p className="text-sm text-danger">{save.error.message}</p> : null}
-      <Button type="submit">Save terms</Button>
-    </form>
-  );
-}
-
-function Confirm({ projectId, termsId, label, onSaved }: { projectId: string; termsId: string; label: string; onSaved: () => Promise<void> }) {
-  const confirm = useMutation({
-    mutationFn: async () => readJson(await fetch(`/api/bff/lab-projects/${projectId}/terms/${termsId}/confirm`, { method: "POST" })),
-    onSuccess: () => onSaved(),
-  });
-  return (
-    <div className="grid gap-2">
-      {confirm.error ? <p className="text-sm text-danger">{confirm.error.message}</p> : null}
-      <Button type="button" onClick={() => confirm.mutate()}>
-        {label}
+      <FormError error={save.error} />
+      <Button type="submit" className="w-fit" disabled={save.isPending}>
+        {save.isPending ? "Saving…" : "Save terms"}
       </Button>
-    </div>
-  );
-}
-
-function ListPublicly({ projectId, onSaved }: { projectId: string; onSaved: () => Promise<void> }) {
-  const list = useMutation({
-    mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/public`, {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ publicAvailable: true }),
-        }),
-      ),
-    onSuccess: () => onSaved(),
-  });
-  return (
-    <Button type="button" onClick={() => list.mutate()}>
-      List publicly
-    </Button>
+    </form>
   );
 }

@@ -9,10 +9,7 @@ import {
   type PublicPitch,
   type StoredPitch,
 } from "@/server/pitches/pitch-service";
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
+import { text } from "@/server/db/row";
 
 function iso(value: unknown) {
   if (value instanceof Date) {

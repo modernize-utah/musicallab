@@ -7,10 +7,7 @@ import type {
   StoredDecisionEvent,
 } from "@/server/pitches/staff-decision-service";
 import type { StaffDecisionName } from "@/lib/pitch-standing";
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
+import { text } from "@/server/db/row";
 
 function decisionName(value: unknown): StaffDecisionName {
   return value === "rejected" ? "rejected" : "greenlit";

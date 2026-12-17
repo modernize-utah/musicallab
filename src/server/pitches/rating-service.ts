@@ -1,8 +1,9 @@
-import { randomBytes } from "node:crypto";
 import type { RatingSummary } from "@/lib/pitch-rating";
 import type { Actor } from "@/server/auth/actor";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
+import { platformAccess } from "@/server/pitches/access";
 
 export type { RatingSummary };
 
@@ -44,10 +45,6 @@ export type RatingService = {
   getThresholds(actor: Actor): Promise<RatingThresholds>;
 };
 
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
-
 function assertScore(score: number) {
   if (!Number.isInteger(score) || score < 1 || score > 5) {
     throw new ValidationError("A rating is a whole number from 1 to 5");
@@ -81,28 +78,15 @@ function blank(thresholds: RatingThresholds): RatingSummary {
   return summarize([], thresholds, null);
 }
 
-async function accessOf(actor: Actor, repository: RatingRepository) {
-  if (actor.method === "api-key") {
-    if (actor.tenantId !== PLATFORM_TENANT_ID) {
-      throw new TenantScopeError("platform membership required");
-    }
-    return { role: "staff" as const, userId: actor.userId };
-  }
-  if (!actor.userId) {
-    throw new TenantScopeError("platform membership required");
-  }
-  const membership = await repository.membership(actor.userId);
-  if (!membership || (membership.role !== "member" && membership.role !== "staff")) {
-    throw new TenantScopeError("platform membership required");
-  }
-  return { role: membership.role === "staff" ? ("staff" as const) : ("member" as const), userId: actor.userId };
-}
-
-export function createRatingService(repository: RatingRepository): RatingService {
+export function createRatingService(
+  repository: RatingRepository,
+  options: { ensureMember?: (actor: Actor) => Promise<unknown> } = {},
+): RatingService {
+  const accessOf = (actor: Actor) => platformAccess(actor, (userId) => repository.membership(userId), options.ensureMember);
   return {
     async rate(actor, pitchId, score) {
       assertScore(score);
-      const access = await accessOf(actor, repository);
+      const access = await accessOf(actor);
       if (!access.userId) {
         throw new ValidationError("A platform member is required");
       }
@@ -146,7 +130,7 @@ export function createRatingService(repository: RatingRepository): RatingService
       return { pitchId: pitch.id, role, summary };
     },
     async updateThresholds(actor, next) {
-      const access = await accessOf(actor, repository);
+      const access = await accessOf(actor);
       if (access.role !== "staff") {
         throw new TenantScopeError("staff required");
       }
@@ -160,7 +144,7 @@ export function createRatingService(repository: RatingRepository): RatingService
       return next;
     },
     async getThresholds(actor) {
-      const access = await accessOf(actor, repository);
+      const access = await accessOf(actor);
       if (access.role !== "staff") {
         throw new TenantScopeError("staff required");
       }

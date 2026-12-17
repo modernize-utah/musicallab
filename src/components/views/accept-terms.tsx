@@ -1,45 +1,41 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { readJson } from "@/lib/api";
+import { FormError, FormField } from "@/components/common/form-field";
+import { apiFetch } from "@/lib/api";
 
 export function AcceptTerms({ slug }: { slug: string }) {
   const [companyName, setCompanyName] = useState("");
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const accept = useMutation({
+    mutationFn: () =>
+      apiFetch<{ license: { id: string; status: string } }>(`/api/bff/catalog/${slug}/licenses`, { body: { companyName } }),
+    onSuccess: ({ license }) => {
+      window.location.assign(
+        license.status === "awaiting_payment"
+          ? `/payments/return?purpose=license_fee&localId=${license.id}`
+          : `/app/productions/${license.id}`,
+      );
+    },
+  });
+  const pending = accept.isPending || accept.isSuccess;
 
   return (
     <form
-      className="flex max-w-sm flex-col gap-3"
-      onSubmit={async (event) => {
+      className="flex max-w-sm flex-col gap-4"
+      onSubmit={(event) => {
         event.preventDefault();
-        setPending(true);
-        setError("");
-        try {
-          const body = await readJson<{ license: { id: string } }>(
-            await fetch(`/api/bff/catalog/${slug}/licenses`, {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ companyName }),
-            }),
-          );
-          window.location.assign(`/app/productions/${body.license.id}`);
-        } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "Request failed");
-          setPending(false);
-        }
+        accept.mutate();
       }}
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="company-name">Company name</Label>
-        <Input id="company-name" value={companyName} onChange={(event) => setCompanyName(event.target.value)} />
-      </div>
-      {error ? <p>{error}</p> : null}
-      <Button type="submit" disabled={pending}>
-        Accept terms
+      <FormField label="Company name" description="The theater company producing the show.">
+        {(field) => <Input {...field} required value={companyName} onChange={(event) => setCompanyName(event.target.value)} />}
+      </FormField>
+      <FormError error={accept.error} />
+      <Button type="submit" className="w-fit" disabled={pending}>
+        {pending ? "Accepting…" : "Accept terms"}
       </Button>
     </form>
   );

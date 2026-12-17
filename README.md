@@ -1,8 +1,8 @@
-# Web app template
+# Musical Lab
 
-A starter for multi-tenant web apps on Vercel.
+Musical Lab is a nonprofit subsidiary of Modernize Utah. The public site is [musicallab.org](https://musicallab.org). Creators pitch musicals. Producers accept a license and receive a frozen copy in their own tenant.
 
-Public pages render on the server. Signed-in pages load their data in the browser. External clients use a Hono API or the MCP server, with an API key. Postgres row-level security is forced on every tenant-owned and user-owned table. A community is the tenant.
+Public pages render on the server. Signed-in pages load their data in the browser. External clients use a Hono API or the MCP server, with an API key. Postgres row-level security is forced on every tenant-owned and user-owned table. The platform tenant is Musical Lab. Each producer is its own tenant.
 
 ## Start here
 

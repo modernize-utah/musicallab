@@ -21,6 +21,8 @@ export function workflowLabel(phase: string) {
   if (phase === "demo_vetting") return "Demo vetting";
   if (phase === "beta_prep") return "Beta prep";
   if (phase === "beta_production") return "Beta production";
+  if (phase === "polish") return "Polish";
+  if (phase === "released") return "Released";
   return phase;
 }
 

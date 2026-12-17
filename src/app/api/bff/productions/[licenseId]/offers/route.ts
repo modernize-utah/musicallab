@@ -1,19 +1,29 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getTicketService } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function POST(request: Request, context: { params: Promise<{ licenseId: string }> }) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const { licenseId } = await context.params;
-  const body = (await request.json().catch(() => null)) as { name?: string; priceCents?: number; quantity?: number } | null;
-  if (!body?.name || typeof body.priceCents !== "number" || typeof body.quantity !== "number") {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  try {
-    const offer = await getTicketService().createOffer(actor, licenseId, { name: body.name, priceCents: body.priceCents, quantity: body.quantity });
-    return offer ? Response.json({ offer }, { status: 201 }) : Response.json({ error: "Production was not found" }, { status: 404 });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+const NOT_FOUND = "Production was not found";
+
+export const GET = bffRoute({
+  notFound: NOT_FOUND,
+  run: async ({ actor, params }) => {
+    const offers = await getTicketService().listOffers(actor, params.licenseId);
+    return offers && Response.json({ offers });
+  },
+});
+
+const createOffer = z.object({
+  name: z.string().min(1),
+  priceCents: z.number(),
+  quantity: z.number(),
+  chartId: z.string().nullish(),
+});
+
+export const POST = bffRoute({
+  body: createOffer,
+  notFound: NOT_FOUND,
+  run: async ({ actor, params, body }) => {
+    const offer = await getTicketService().createOffer(actor, params.licenseId, { ...body, chartId: body.chartId ?? null });
+    return offer && Response.json({ offer }, { status: 201 });
+  },
+});

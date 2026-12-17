@@ -27,5 +27,6 @@ async function Gate({ children }: { children: React.ReactNode }) {
     redirect("/sign-in");
   }
 
-  return <AppShell>{children}</AppShell>;
+  const user = { name: session.user.name ?? null, email: session.user.email ?? null };
+  return <AppShell user={user}>{children}</AppShell>;
 }

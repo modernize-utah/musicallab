@@ -26,17 +26,13 @@ Isolation tests that every phase adds:
 - A platform actor whose credential is not the platform tenant receives no platform rows.
 - A producer actor receives no canonical script rows, only their frozen copy.
 
-## Names while legacy tables exist
+## Names
 
-The current `projects` table is the legacy community project. New musicals are stored as `lab_projects` while that table still exists. [Phase 29](29-legacy-removal.md) drops the legacy table. It renames `lab_projects` to `projects` only when that rename is the whole change. If the prefix stays, phase 29 updates this paragraph so the schema and this file agree. Services and routes say "project" to people. Schema and code use the `lab_` prefix until a rename actually ships.
+The community `projects` table is gone. Musicals stay in `lab_projects` and the other `lab_` tables. Renaming those tables to drop the prefix is a later change, because that rename would also rewrite the application. Services and routes say "project" to people. Schema and code keep the `lab_` prefix.
 
-Do not add columns, routes, or MCP tools to these legacy models:
+`file_assets` stays for private Blob objects. It no longer has a project or proposal column. New uploads use phase-owned asset tables. Object keys still start with `tenants/<tenantId>/`.
 
-`Project`, `ProjectMembership`, `ProjectLink`, `ProjectPage`, `ProjectEvent`, `ProjectNeed`, `NeedEvent`, `PageNeed`, `VolunteerProposal`, `ProposalAvailability`, `ProjectMessage`, `MessageRecipient`.
-
-`FileAsset` stays the legacy attachment table. New uploads use phase-owned asset tables and the same Blob rule: object keys start with `tenants/<tenantId>/`.
-
-`GuardianLink` is not the production guardian model. Phase 19 specifies the replacement. Leave the old table in place until phase 29.
+Production guardianship is `prod_relationships`. The old `guardian_links` table is gone.
 
 ## Sponsorship gates
 
@@ -113,4 +109,4 @@ Do not merge a phase whose only coverage is a manual click. Visible flows also g
 
 ## Legacy removal
 
-Phases 01 through 28 leave the legacy screens working for data already stored there. They do not link the new Musical Lab home to those screens. Phase 29 deletes them after the replacement outcome exists.
+The community-project, casting-need, volunteer-proposal, guardian-link, and project-message paths are gone. New work uses lab projects and producer tenants.

@@ -1,15 +1,16 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getChatService } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function PUT(request: Request) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const body = (await request.json().catch(() => null)) as { enabled?: boolean } | null;
-  if (typeof body?.enabled !== "boolean") return Response.json({ error: "invalid request" }, { status: 400 });
-  try {
-    return Response.json(await getChatService().setChatOptIn(actor, body.enabled));
-  } catch (error) {
-    return httpError(error);
-  }
-}
+export const GET = bffRoute({
+  run: async ({ actor }) => Response.json(await getChatService().chatPreference(actor)),
+});
+
+const chatOptIn = z.object({
+  enabled: z.boolean(),
+});
+
+export const PUT = bffRoute({
+  body: chatOptIn,
+  run: async ({ actor, body }) => Response.json(await getChatService().setChatOptIn(actor, body.enabled)),
+});

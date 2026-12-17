@@ -27,6 +27,9 @@ function memory() {
     },
     relationships: async (tenantId) => links.filter((row) => row.tenantId === tenantId),
     invites: async () => [],
+    members: async () => [],
+    people: async (userIds) => userIds.map((userId) => ({ userId, name: "", email: "" })),
+    userByEmail: async (email) => ({ userId: email.split("@")[0] ?? email, name: "", email }),
     insertRelationship: async (tenantId, link) => {
       links.push({ tenantId, ...link });
     },

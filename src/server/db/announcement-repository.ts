@@ -1,18 +1,12 @@
 import { getPrisma } from "@/server/db/client";
-import { createId, withScope } from "@/server/db/scoped";
+import { withScope } from "@/server/db/scoped";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
 import type { PersonRelationship } from "@/lib/minors";
-import type { AnnouncementRepository, Audience, NoticeRow } from "@/server/productions/announcement-service";
+import type { AnnouncementRepository, NoticeRow } from "@/server/productions/announcement-service";
+import { createId } from "@/server/ids";
+import { text } from "@/server/db/row";
 
 const platform = { type: "tenant" as const, tenantId: PLATFORM_TENANT_ID };
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
-function audience(value: unknown): Audience {
-  return value && typeof value === "object" ? (value as Audience) : {};
-}
 
 export function announcementRepository(): AnnouncementRepository {
   return {
@@ -125,6 +119,10 @@ export function announcementRepository(): AnnouncementRepository {
         });
       });
     },
+    async tenantIds(userId) {
+      const rows = await withScope({ type: "user", userId }, async (db) => db.membership.findMany({}));
+      return rows.map((row) => text(row.tenantId));
+    },
     async noticesForUser(tenantId, userId) {
       const rows = await withScope({ type: "tenant", tenantId }, async (db) => db.prodNotice.findMany({ where: { userId, channel: "app" } }));
       const announcements = await withScope({ type: "tenant", tenantId }, async (db) => db.prodAnnouncement.findMany({}));
@@ -196,4 +194,4 @@ export function announcementRepository(): AnnouncementRepository {
   };
 }
 
-export type { Audience, NoticeRow };
+export type { NoticeRow };

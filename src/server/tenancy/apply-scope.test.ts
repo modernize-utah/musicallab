@@ -210,8 +210,7 @@ describe("applyScope", () => {
     expect(publicGifts.where).toEqual({
       AND: [{ campaignId: "camp_a" }, { status: "paid", campaign: { status: "published" } }],
     });
-    expect(() => applyScope({ type: "public-listed" }, "LabProject", "findMany", {})).toThrow(TenantScopeError);
-    expect(() => applyScope({ type: "public-listed" }, "StaffDecision", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope({ type: "public-campaign" }, "StaffDecision", "findMany", {})).toThrow(TenantScopeError);
   });
 
   it("limits the public platform read to name, slug, and description", () => {
@@ -241,28 +240,48 @@ describe("applyScope", () => {
     ).toThrow(TenantScopeError);
   });
 
-  it("limits a user to their own profile and blocks proposal decisions", () => {
+  it("limits a user to their own profile and refuses other models", () => {
     const user = { type: "user", userId: "user_1234" } as const;
     expect(applyScope(user, "UserProfile", "findFirst", {}).where).toEqual({
       AND: [{}, { userId: "user_1234" }],
     });
-    expect(() =>
-      applyScope(user, "VolunteerProposal", "updateMany", {
-        data: { status: "accepted" },
-      }),
-    ).toThrow(TenantScopeError);
-  });
-
-  it("lists only published projects and reads one unlisted project by token", () => {
-    expect(applyScope({ type: "public-listed" }, "Project", "findMany", {}).where).toEqual({
-      AND: [{}, { status: "published", visibility: "listed" }],
-    });
-    const token = "a".repeat(24);
-    expect(applyScope({ type: "public-token", token }, "Project", "findFirst", {}).where).toEqual({
-      AND: [{}, { publicToken: token, status: "published", visibility: "unlisted" }],
-    });
-    expect(() => applyScope({ type: "public-listed" }, "VolunteerProposal", "findMany", {})).toThrow(
+    expect(() => applyScope(user, "Membership", "updateMany", { data: { role: "staff" } })).toThrow(
       TenantScopeError,
     );
+    expect(() => applyScope(user, "Pitch", "findMany", {})).toThrow(TenantScopeError);
+  });
+
+  it("reads one file asset by id and nothing else", () => {
+    const asset = { type: "asset", assetId: "asset_abcdefgh" } as const;
+    expect(applyScope(asset, "FileAsset", "findFirst", {}).where).toEqual({
+      AND: [{}, { id: "asset_abcdefgh" }],
+    });
+    expect(() => applyScope(asset, "FileAsset", "findMany", {})).toThrow(TenantScopeError);
+    expect(() => applyScope(asset, "LabAsset", "findFirst", {})).toThrow(TenantScopeError);
+  });
+
+  it("keeps a ticket payment event inside the producer tenant", () => {
+    const school = applyScope({ type: "tenant", tenantId: "tenant_school" }, "PaymentEvent", "findMany", {});
+    expect(school.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(school.where)).not.toContain("tenant_other");
+    const lookup = applyScope({ type: "payment", key: "reference", value: "zeffy_ticket_order_order_1" }, "ProdOrder", "findFirst", {});
+    expect(lookup.where).toEqual({ AND: [{}, { zeffyReference: "zeffy_ticket_order_order_1" }] });
+    expect(() => applyScope({ type: "payment", key: "reference", value: "zeffy_1" }, "ProdTicket", "findMany", {})).toThrow(TenantScopeError);
+  });
+
+  it("opens a program by its public token without a private profile", () => {
+    const token = "prog_public_token";
+    const opened = applyScope({ type: "program", token }, "ProdProgram", "findFirst", {});
+    expect(opened.where).toEqual({ AND: [{}, { publicToken: token }] });
+    expect(JSON.stringify(opened.select)).not.toContain("email");
+    expect(() => applyScope({ type: "program", token }, "User", "findFirst", {})).toThrow("A public program cannot include a private profile");
+    expect(() => applyScope({ type: "program", token }, "ProdAssignment", "findMany", {})).toThrow(TenantScopeError);
+    const packets = applyScope({ type: "tenant", tenantId: "tenant_school" }, "LabFeedbackPacket", "findMany", {});
+    expect(packets.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(packets.where)).not.toContain("tenant_other");
+    expect(() => applyScope({ type: "public-catalog" }, "LabFeedbackPacket", "findMany", {})).toThrow(TenantScopeError);
+    const school = applyScope({ type: "tenant", tenantId: "tenant_school" }, "ProdSponsor", "findMany", {});
+    expect(school.where).toEqual({ AND: [{}, { tenantId: "tenant_school" }] });
+    expect(JSON.stringify(school.where)).not.toContain("tenant_other");
   });
 });

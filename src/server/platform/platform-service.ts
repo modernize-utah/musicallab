@@ -21,6 +21,10 @@ export type PlatformService = {
   ensureMember(actor: Actor): Promise<{ role: string }>;
   grantStaff(actor: Actor, userId: string): Promise<{ userId: string }>;
   requireStaff(actor: Actor): Promise<void>;
+  /** Like requireStaff, but answers instead of throwing. */
+  isStaff(actor: Actor): Promise<boolean>;
+  /** True when the user is a platform member or staff. */
+  isMember(userId: string): Promise<boolean>;
   me(actor: Actor): Promise<{ role: string | null; tenantKind: TenantKind }>;
 };
 
@@ -93,6 +97,18 @@ export function createPlatformService(repository: PlatformRepository): PlatformS
       if (!(await platformStaff(actor, repository))) {
         throw new TenantScopeError("staff required");
       }
+    },
+    async isStaff(actor) {
+      try {
+        return await platformStaff(actor, repository);
+      } catch (error) {
+        if (error instanceof TenantScopeError) return false;
+        throw error;
+      }
+    },
+    async isMember(userId) {
+      const membership = await repository.findMembership(PLATFORM_TENANT_ID, userId);
+      return membership?.role === "member" || membership?.role === "staff";
     },
     async me(actor) {
       if (!actor.tenantId) {

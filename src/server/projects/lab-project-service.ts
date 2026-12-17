@@ -1,8 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { InviteRole, LabRole } from "@/lib/lab-project";
 import type { Actor } from "@/server/auth/actor";
 import type { PlatformService } from "@/server/platform/platform-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId, hashToken } from "@/server/ids";
 
 export type LabPitch = {
   id: string;
@@ -86,14 +87,6 @@ export type LabProjectService = {
 
 const INVITE_ROLES = new Set<InviteRole>(["collaborator", "voter", "commenter"]);
 const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
-
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
-
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
 
 function canManage(roles: StoredRole[], userId: string | null) {
   return roles.some((role) => role.userId === userId && (role.role === "owner" || role.role === "project_manager"));

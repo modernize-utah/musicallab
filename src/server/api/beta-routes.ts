@@ -1,30 +1,13 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { BETA_SLOTS } from "@/lib/beta";
-import type { Actor } from "@/server/auth/actor";
 import type { BetaService } from "@/server/beta/beta-package-service";
-import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { type ApiEnv, missingProject } from "@/server/api/hono-helpers";
 
-type Env = { Variables: { actor: Actor } };
-
-function caught(error: unknown) {
-  if (error instanceof ValidationError) return Response.json({ error: error.message }, { status: 400 });
-  if (error instanceof TenantScopeError) return Response.json({ error: error.message }, { status: 403 });
-  throw error;
-}
-
-function missing() {
-  return Response.json({ error: "Project was not found" }, { status: 404 });
-}
-
-export function registerBetaRoutes(app: Hono<Env>, betas: BetaService) {
+export function registerBetaRoutes(app: Hono<ApiEnv>, betas: BetaService) {
   app.get("/lab-projects/:id/beta-package", async (c) => {
-    try {
-      const beta = await betas.status(c.get("actor"), c.req.param("id"));
-      return beta ? c.json({ beta }) : missing();
-    } catch (error) {
-      return caught(error);
-    }
+    const beta = await betas.status(c.get("actor"), c.req.param("id"));
+    return beta ? c.json({ beta }) : missingProject();
   });
 
   app.put("/lab-projects/:id/beta-slots", async (c) => {
@@ -41,29 +24,17 @@ export function registerBetaRoutes(app: Hono<Env>, betas: BetaService) {
       })
       .safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "invalid request" }, 400);
-    try {
-      const file = await betas.putSlot(c.get("actor"), c.req.param("id"), parsed.data);
-      return file ? c.json({ file }, 201) : missing();
-    } catch (error) {
-      return caught(error);
-    }
+    const file = await betas.putSlot(c.get("actor"), c.req.param("id"), parsed.data);
+    return file ? c.json({ file }, 201) : missingProject();
   });
 
   app.post("/lab-projects/:id/beta-package/accept", async (c) => {
-    try {
-      const beta = await betas.accept(c.get("actor"), c.req.param("id"));
-      return beta ? c.json({ beta }) : missing();
-    } catch (error) {
-      return caught(error);
-    }
+    const beta = await betas.accept(c.get("actor"), c.req.param("id"));
+    return beta ? c.json({ beta }) : missingProject();
   });
 
   app.post("/lab-projects/:id/beta-package/revoke", async (c) => {
-    try {
-      const beta = await betas.revoke(c.get("actor"), c.req.param("id"));
-      return beta ? c.json({ beta }) : missing();
-    } catch (error) {
-      return caught(error);
-    }
+    const beta = await betas.revoke(c.get("actor"), c.req.param("id"));
+    return beta ? c.json({ beta }) : missingProject();
   });
 }

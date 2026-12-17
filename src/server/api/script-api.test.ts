@@ -1,14 +1,8 @@
-import { createApi } from "@/server/api/create-api";
+import { createTestApi } from "@/test/api";
 import type { Actor } from "@/server/auth/actor";
-import type { CastingService } from "@/server/casting/casting-service";
-import type { NotesService } from "@/server/notes/notes-service";
 import type { LabRole } from "@/lib/lab-project";
 import { PLATFORM_TENANT_ID } from "@/server/platform/platform-tenant";
-import type { PitchService } from "@/server/pitches/pitch-service";
 import type { RatingService } from "@/server/pitches/rating-service";
-import type { StaffDecisionService } from "@/server/pitches/staff-decision-service";
-import type { LabProjectService } from "@/server/projects/lab-project-service";
-import type { ProjectService } from "@/server/projects/project-service";
 import { createScriptGate } from "@/server/script/access";
 import { createCompanyService, type NamedRepository, type NamedRow } from "@/server/script/company-service";
 import { createCreditService, type Credit, type CreditRepository } from "@/server/script/credit-service";
@@ -82,37 +76,11 @@ function app() {
     ["wak_out", { tenantId: PLATFORM_TENANT_ID, userId: "user_out", email: "out@example.com", method: "session" }],
     ["wak_school", { tenantId: "tenant_school", userId: null, email: null, method: "api-key" }],
   ]);
-  return createApi({
+  return createTestApi({
     authenticate: async (request) => actors.get(request.headers.get("x-api-key") ?? "") ?? null,
-    notes: { list: async () => [] } as unknown as NotesService,
-    projects: { list: async () => [] } as unknown as ProjectService,
-    casting: { listNeeds: async () => [] } as unknown as CastingService,
-    platform: { me: async () => ({ role: null, tenantKind: "producer" }) } as never,
-    pitches: { listPublished: async () => [] } as unknown as PitchService,
     ratings: { summary: async () => { throw new Error("unused"); } } as unknown as RatingService,
-    decisions: { listQueue: async () => [] } as unknown as StaffDecisionService,
-    labProjects: { list: async () => [] } as unknown as LabProjectService,
     credits: createCreditService(creditRepository, gate),
     company: createCompanyService({ characters: named(), ensembles: named(), locations: named() }, gate),
-    script: { tree: async () => null } as never,
-    songs: { list: async () => null } as never,
-    labNotes: { listNotes: async () => null } as never,
-    labAssets: { listAssets: async () => null } as never,
-    versions: { listVersions: async () => null } as never,
-    plans: { getPlan: async () => null } as never,
-    campaigns: { getCampaign: async () => null } as never,
-    demos: { status: async () => null } as never,
-    vetting: { status: async () => null } as never,
-    betas: { status: async () => null } as never,
-    catalogs: { listCatalog: async () => [] } as never,
-    licenses: { accept: async () => null } as never,
-    deliveries: { readScene: async () => null } as never,
-    people: { list: async () => null } as never,
-    auditions: { publish: async () => null } as never,
-    schedule: { list: async () => null } as never,
-    announcements: { send: async () => null } as never,
-    chat: { listChannels: async () => null } as never,
-    tickets: { createOffer: async () => null } as never,
   });
 }
 
@@ -225,36 +193,9 @@ function linesApi() {
     ["wak_owner", { tenantId: PLATFORM_TENANT_ID, userId: "user_owner", email: "owner@example.com", method: "session" }],
     ["wak_note", { tenantId: PLATFORM_TENANT_ID, userId: "user_note", email: "note@example.com", method: "session" }],
   ]);
-  return createApi({
+  return createTestApi({
     authenticate: async (request) => actors.get(request.headers.get("x-api-key") ?? "") ?? null,
-    notes: { list: async () => [] } as unknown as NotesService,
-    projects: { list: async () => [] } as unknown as ProjectService,
-    casting: { listNeeds: async () => [] } as unknown as CastingService,
-    platform: { me: async () => ({ role: null, tenantKind: "producer" }) } as never,
-    pitches: { listPublished: async () => [] } as unknown as PitchService,
     ratings: { summary: async () => { throw new Error("unused"); } } as unknown as RatingService,
-    decisions: { listQueue: async () => [] } as unknown as StaffDecisionService,
-    labProjects: { list: async () => [] } as unknown as LabProjectService,
-    credits: { list: async () => [] } as never,
-    company: { listCharacters: async () => [] } as never,
     script: createScriptService(repository, gate),
-    songs: { list: async () => null } as never,
-    labNotes: { listNotes: async () => null } as never,
-    labAssets: { listAssets: async () => null } as never,
-    versions: { listVersions: async () => null } as never,
-    plans: { getPlan: async () => null } as never,
-    campaigns: { getCampaign: async () => null } as never,
-    demos: { status: async () => null } as never,
-    vetting: { status: async () => null } as never,
-    betas: { status: async () => null } as never,
-    catalogs: { listCatalog: async () => [] } as never,
-    licenses: { accept: async () => null } as never,
-    deliveries: { readScene: async () => null } as never,
-    people: { list: async () => null } as never,
-    auditions: { publish: async () => null } as never,
-    schedule: { list: async () => null } as never,
-    announcements: { send: async () => null } as never,
-    chat: { listChannels: async () => null } as never,
-    tickets: { createOffer: async () => null } as never,
   });
 }

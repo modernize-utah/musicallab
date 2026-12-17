@@ -1,5 +1,5 @@
-import { ValidationError } from "@/server/tenancy/errors";
-import { assertTenantSlug } from "@/server/tenancy/tenant-id";
+import { ValidationError } from "@/lib/errors";
+import { assertTenantSlug } from "@/lib/tenant-id";
 
 export function slugify(value: string): string {
   return value

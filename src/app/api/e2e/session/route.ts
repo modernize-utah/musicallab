@@ -8,8 +8,12 @@ export const instant = false;
 
 type Body = { userId?: string; role?: string };
 
-function devOnly(): Response | null {
-  if (process.env.NODE_ENV === "production") {
+function devOnly(request: Request): Response | null {
+  const secret = process.env.E2E_SESSION_SECRET;
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV || !secret) {
+    return new Response(null, { status: 404 });
+  }
+  if (request.headers.get("x-e2e-secret") !== secret) {
     return new Response(null, { status: 404 });
   }
   if (!process.env.DATABASE_URL) {
@@ -23,7 +27,7 @@ function ids(rows: Array<Record<string, unknown>>) {
 }
 
 export async function POST(request: Request) {
-  const blocked = devOnly();
+  const blocked = devOnly(request);
   if (blocked) return blocked;
   const body = (await request.json()) as Body;
   const userId = body.userId ?? "";
@@ -64,7 +68,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const blocked = devOnly();
+  const blocked = devOnly(request);
   if (blocked) return blocked;
   const body = (await request.json()) as Body;
   const userId = body.userId ?? "";

@@ -1,33 +1,14 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
-import { getPitchService, getPlatformService } from "@/server/composition";
+import { bffRoute, invalidRequest } from "@/server/bff";
+import { getPitchService } from "@/server/composition";
 import { uploadPitchFile } from "@/server/files/blob-store";
-import { httpError } from "@/server/http";
-import type { MaterialInput } from "@/server/pitches/pitch-service";
+import { materialCreate } from "@/server/pitches/schemas";
 
-async function actorOrResponse() {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) {
-    return actor;
-  }
-  try {
-    await getPlatformService().ensureMember(actor);
-  } catch (error) {
-    return httpError(error);
-  }
-  return actor;
-}
-
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const actor = await actorOrResponse();
-  if (isResponse(actor)) {
-    return actor;
-  }
-  const { id } = await context.params;
-  try {
+export const POST = bffRoute({
+  notFound: "Pitch was not found",
+  run: async ({ actor, params, request }) => {
+    const { id } = params;
     const existing = await getPitchService().get(actor, id);
-    if (!existing) {
-      return Response.json({ error: "Pitch was not found" }, { status: 404 });
-    }
+    if (!existing) return null;
     const contentType = request.headers.get("content-type") ?? "";
     if (contentType.includes("multipart/form-data")) {
       const form = await request.formData();
@@ -48,13 +29,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       });
       return Response.json({ pitch }, { status: 201 });
     }
-    const body = (await request.json().catch(() => null)) as MaterialInput | null;
-    if (!body || typeof body.kind !== "string") {
-      return Response.json({ error: "invalid request" }, { status: 400 });
-    }
-    const pitch = await getPitchService().addMaterial(actor, id, body);
+    const parsed = materialCreate.safeParse(await request.json().catch(() => undefined));
+    if (!parsed.success) return invalidRequest(parsed.error.issues);
+    const pitch = await getPitchService().addMaterial(actor, id, parsed.data);
     return Response.json({ pitch }, { status: 201 });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+  },
+});

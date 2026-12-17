@@ -1,6 +1,6 @@
 # Overview
 
-This repository is a template, not a finished product. Copy it when a new app needs the same shape.
+Musical Lab is the product in this repository. Creators pitch musicals on the platform tenant. A producer accepts a license and works in a separate tenant. The public site is https://musicallab.org.
 
 ## What is already decided
 
@@ -27,7 +27,7 @@ People using the site:
 1. Auth.js session cookie.
 2. The layout checks the session and redirects when it is missing.
 3. Browser code calls `/api/bff/*`, and those handlers check the session again.
-4. The route reads the active community from the profile, after a membership check, and calls a service.
+4. The route reads the active tenant from the profile, after a membership check, and calls a service.
 
 External clients:
 

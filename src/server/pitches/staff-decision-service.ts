@@ -1,10 +1,10 @@
-import { randomBytes } from "node:crypto";
 import type { PitchStanding, StaffDecisionName } from "@/lib/pitch-standing";
 import { averageDisplay } from "@/server/pitches/rating-service";
 import type { Actor } from "@/server/auth/actor";
 import { sponsorshipGates } from "@/server/pitches/eligibility";
 import type { PlatformService } from "@/server/platform/platform-service";
 import { TenantScopeError, ValidationError } from "@/server/tenancy/errors";
+import { createId } from "@/server/ids";
 
 export type DecisionInput = {
   score: number;
@@ -86,10 +86,6 @@ export type StaffDecisionService = {
   eligibility(actor: Actor, pitchId: string): Promise<PitchStanding | null>;
   isSponsorshipEligible(pitchId: string): Promise<boolean>;
 };
-
-function createId(prefix: string) {
-  return `${prefix}_${randomBytes(12).toString("base64url")}`;
-}
 
 function assertInput(input: DecisionInput) {
   if (!Number.isInteger(input.score) || input.score < 1 || input.score > 5) {

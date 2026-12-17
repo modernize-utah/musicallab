@@ -15,7 +15,7 @@ The database is Prisma Postgres. Set `DATABASE_URL` to its connection string. Se
 Set these yourself if the integration did not:
 
 - `AUTH_SECRET` = a long random string, stored as a secret
-- `AUTH_URL` = the production origin, such as `https://musicaldraft.app`
+- `AUTH_URL` = the production origin, `https://musicallab.org`
 - `MU_AUTH_CLIENT_ID` = the Modernize Utah client id
 - `MU_AUTH_CLIENT_SECRET` = the Modernize Utah client secret, stored as a secret
 - `AUTH_RESEND_KEY` = the Resend API key
@@ -45,10 +45,10 @@ Attach the apex and a wildcard `*.example.com` if each tenant has a subdomain. P
 
 On a preview deployment:
 
-1. Open `/` and confirm the server-rendered heading.
-2. Sign in with Modernize Utah.
-3. Create a project in community A and confirm community B cannot see it.
-4. Call `GET /api/v1/projects` with an API key from `scripts/create-api-key.ts`.
+1. Open `/` and confirm the heading is Musical Lab.
+2. Sign in with Modernize Utah and open the pitch list.
+3. Open a lab project as one member and confirm another tenant cannot see it.
+4. Call `GET /api/v1/notes` with an API key from `scripts/create-api-key.ts`. `GET /api/v1/projects` returns 404.
 5. Upload a file at `POST /api/bff/files` and confirm the object key starts with `tenants/<tenantId>/`.
 
 ## Local production build

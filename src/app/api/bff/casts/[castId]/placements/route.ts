@@ -1,23 +1,18 @@
-import { isResponse, requireSession } from "@/server/auth/require-session";
+import { z } from "zod";
+import { bffRoute } from "@/server/bff";
 import { getAuditionService } from "@/server/composition";
-import { httpError } from "@/server/http";
 
-export async function POST(request: Request, context: { params: Promise<{ castId: string }> }) {
-  const actor = await requireSession({ tenant: false });
-  if (isResponse(actor)) return actor;
-  const { castId } = await context.params;
-  const body = (await request.json().catch(() => null)) as { userId?: string; characterId?: string; understudy?: boolean } | null;
-  if (!body?.userId || !body.characterId || typeof body.understudy !== "boolean") {
-    return Response.json({ error: "invalid request" }, { status: 400 });
-  }
-  try {
-    const placement = await getAuditionService().place(actor, castId, {
-      userId: body.userId,
-      characterId: body.characterId,
-      understudy: body.understudy,
-    });
-    return placement ? Response.json({ placement }, { status: 201 }) : Response.json({ error: "Production was not found" }, { status: 404 });
-  } catch (error) {
-    return httpError(error);
-  }
-}
+const place = z.object({
+  userId: z.string().min(1),
+  characterId: z.string().min(1),
+  understudy: z.boolean(),
+});
+
+export const POST = bffRoute({
+  body: place,
+  notFound: "Production was not found",
+  run: async ({ actor, params, body }) => {
+    const placement = await getAuditionService().place(actor, params.castId, body);
+    return placement && Response.json({ placement }, { status: 201 });
+  },
+});

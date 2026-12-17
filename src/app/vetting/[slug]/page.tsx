@@ -7,6 +7,7 @@ import { PublicHeader } from "@/components/layout/public-header";
 import { VettingReview } from "@/components/views/vetting-review";
 import { hasDatabase } from "@/server/db/client";
 import { getVettingService } from "@/server/composition";
+import { PublicPage } from "@/components/common/page";
 
 export const instant = false;
 
@@ -28,7 +29,7 @@ async function Vetting({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <>
       <PublicHeader />
-      <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
+      <PublicPage>
         <h1 className="text-2xl font-semibold tracking-tight">{summary.title}</h1>
         <p>Vetting is open.</p>
         {summary.lines.map((line, index) => (
@@ -48,7 +49,7 @@ async function Vetting({ params }: { params: Promise<{ slug: string }> }) {
             </Link>
           </p>
         )}
-      </main>
+      </PublicPage>
     </>
   );
 }

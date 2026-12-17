@@ -5,6 +5,7 @@ import { isResponse, requireSession } from "@/server/auth/require-session";
 import { getPeopleService } from "@/server/composition";
 
 export const instant = false;
+export const metadata = { title: "People" };
 
 export default async function PeoplePage({ params }: { params: Promise<{ licenseId: string }> }) {
   await io();

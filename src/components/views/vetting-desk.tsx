@@ -3,8 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { readJson } from "@/lib/api";
+import { Input } from "@/components/ui/input";
+import { apiFetch } from "@/lib/api";
 import { catalogLabel, workflowLabel } from "@/lib/lab-project";
+import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { NativeSelect } from "@/components/common/native-select";
+import { FormError, FormField } from "@/components/common/form-field";
+import { Checkbox } from "@/components/common/checkbox";
+import { ErrorState, LoadingState } from "@/components/common/states";
+import { queryKeys } from "@/lib/query-keys";
 
 type Target = {
   targetType: "book" | "song";
@@ -29,76 +36,90 @@ export function VettingDesk({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const [audience, setAudience] = useState("public");
   const vetting = useQuery({
-    queryKey: ["vetting", projectId],
-    queryFn: async () => {
-      const body = await readJson<{ vetting: Vetting }>(await fetch(`/api/bff/lab-projects/${projectId}/vetting`));
-      return body.vetting;
-    },
+    queryKey: queryKeys.labProjects.vetting(projectId),
+    queryFn: async () => (await apiFetch<{ vetting: Vetting }>(`/api/bff/lab-projects/${projectId}/vetting`)).vetting,
   });
   function refresh() {
-    return queryClient.invalidateQueries({ queryKey: ["vetting", projectId] });
+    return queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.vetting(projectId) });
   }
   const start = useMutation({
-    mutationFn: async () => readJson(await fetch(`/api/bff/lab-projects/${projectId}/vetting/rounds`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ audience }) })),
+    mutationFn: () => apiFetch(`/api/bff/lab-projects/${projectId}/vetting/rounds`, { body: { audience } }),
     onSuccess: () => refresh(),
   });
   const enter = useMutation({
-    mutationFn: async () => readJson(await fetch(`/api/bff/lab-projects/${projectId}/vetting/enter-beta-prep`, { method: "POST" })),
+    mutationFn: () => apiFetch(`/api/bff/lab-projects/${projectId}/vetting/enter-beta-prep`, { method: "POST" }),
     onSuccess: () => refresh(),
   });
 
-  if (vetting.isLoading) return <p className="text-sm text-muted">Loading vetting…</p>;
-  if (!vetting.data) return <p className="text-sm text-danger">This vetting round is unavailable.</p>;
+  if (vetting.isPending) {
+    return (
+      <PageContainer>
+        <LoadingState label="Loading vetting…" />
+      </PageContainer>
+    );
+  }
+  if (!vetting.data) {
+    return (
+      <PageContainer>
+        <ErrorState error={vetting.error} retry={() => void vetting.refetch()} />
+      </PageContainer>
+    );
+  }
   const data = vetting.data;
+  const managing = data.canManage && data.workflowPhase === "demo_vetting";
   const ready = data.targets.length > 0 && data.targets.every((target) => target.ownerApproved && target.pmApproved);
 
   return (
-    <div className="grid gap-6">
-      <div>
-        <h1 className="text-3xl font-semibold">Vetting</h1>
-        <p className="mt-2 text-sm text-muted">
-          {workflowLabel(data.workflowPhase)} · {catalogLabel(data.catalogStatus)}
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Vetting"
+        description={`${workflowLabel(data.workflowPhase)} · ${catalogLabel(data.catalogStatus)}`}
+        actions={
+          managing ? (
+            <Button type="button" disabled={!ready || enter.isPending} onClick={() => enter.mutate()}>
+              Enter Beta prep
+            </Button>
+          ) : null
+        }
+      />
+      <FormError error={enter.error} />
+      {managing ? (
+        <PageSection title="Round" description="Public rounds take reviews from anyone signed in. Project rounds stay inside the team.">
+          <form
+            className="flex flex-wrap items-end gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              start.mutate();
+            }}
+          >
+            <FormField label="Audience">
+              {(field) => (
+                <NativeSelect {...field} value={audience} onChange={(event) => setAudience(event.target.value)}>
+                  <option value="public">Public</option>
+                  <option value="project">Project</option>
+                </NativeSelect>
+              )}
+            </FormField>
+            <Button type="submit" disabled={start.isPending}>
+              Start round
+            </Button>
+          </form>
+          <FormError error={start.error} />
+        </PageSection>
+      ) : null}
       {data.lines.length > 0 ? (
-        <section className="grid gap-2">
-          <h2 className="text-xl font-semibold">Scene text</h2>
-          {data.lines.map((line, index) => (
-            <p key={`${index}-${line}`}>{line}</p>
-          ))}
-        </section>
+        <PageSection title="Scene text">
+          <div className="flex flex-col gap-2 text-sm">
+            {data.lines.map((line, index) => (
+              <p key={`${index}-${line}`}>{line}</p>
+            ))}
+          </div>
+        </PageSection>
       ) : null}
-      {data.canManage && data.workflowPhase === "demo_vetting" ? (
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            start.mutate();
-          }}
-        >
-          <label className="grid gap-1 text-sm">
-            Audience
-            <select className="rounded-md border border-line px-3 py-2" value={audience} onChange={(event) => setAudience(event.target.value)}>
-              <option value="public">Public</option>
-              <option value="project">Project</option>
-            </select>
-          </label>
-          <Button type="submit" disabled={start.isPending}>
-            Start round
-          </Button>
-        </form>
-      ) : null}
-      {start.error ? <p className="text-sm text-danger">{start.error.message}</p> : null}
       {data.targets.map((target) => (
-        <TargetRule key={`${target.targetType}-${target.songId ?? "book"}`} projectId={projectId} target={target} canManage={data.canManage && data.workflowPhase === "demo_vetting"} onSaved={refresh} />
+        <TargetRule key={`${target.targetType}-${target.songId ?? "book"}`} projectId={projectId} target={target} canManage={managing} onSaved={refresh} />
       ))}
-      {data.canManage && data.workflowPhase === "demo_vetting" ? (
-        <Button type="button" disabled={!ready || enter.isPending} onClick={() => enter.mutate()}>
-          Enter Beta prep
-        </Button>
-      ) : null}
-      {enter.error ? <p className="text-sm text-danger">{enter.error.message}</p> : null}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -117,71 +138,64 @@ function TargetRule({
   const [minScore, setMinScore] = useState("");
   const [requireComment, setRequireComment] = useState(true);
   const save = useMutation({
-    mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/vetting/rules`, {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            targetType: target.targetType,
-            songId: target.songId,
-            minReviews: Number(minReviews),
-            minScore: minScore === "" ? null : Number(minScore),
-            requireComment,
-          }),
-        }),
-      ),
+    mutationFn: () =>
+      apiFetch(`/api/bff/lab-projects/${projectId}/vetting/rules`, {
+        method: "PUT",
+        body: {
+          targetType: target.targetType,
+          songId: target.songId,
+          minReviews: Number(minReviews),
+          minScore: minScore === "" ? null : Number(minScore),
+          requireComment,
+        },
+      }),
     onSuccess: () => onSaved(),
   });
   const approve = useMutation({
-    mutationFn: async () =>
-      readJson(
-        await fetch(`/api/bff/lab-projects/${projectId}/vetting/approvals`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ targetType: target.targetType, songId: target.songId }),
-        }),
-      ),
+    mutationFn: () => apiFetch(`/api/bff/lab-projects/${projectId}/vetting/approvals`, { body: { targetType: target.targetType, songId: target.songId } }),
     onSuccess: () => onSaved(),
   });
   return (
-    <section className="grid gap-3 rounded-lg border border-line p-4">
-      <h2 className="text-xl font-semibold">{target.title}</h2>
-      <p className="text-sm text-muted">
-        {target.count} qualifying {target.met ? "· rule met" : "· rule not met"} · Owner {target.ownerApproved ? "approved" : "has not approved"} · Project manager {target.pmApproved ? "approved" : "has not approved"}
-      </p>
+    <PageSection
+      title={target.title}
+      className="rounded-xl border border-border p-4"
+      description={`${target.count} qualifying · ${target.met ? "rule met" : "rule not met"} · Owner ${target.ownerApproved ? "approved" : "has not approved"} · Project manager ${target.pmApproved ? "approved" : "has not approved"}`}
+      actions={
+        canManage ? (
+          <Button type="button" variant="outline" size="sm" disabled={!target.met || approve.isPending} onClick={() => approve.mutate()}>
+            Approve {target.title}
+          </Button>
+        ) : null
+      }
+    >
       {canManage ? (
         <form
-          className="grid gap-3"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             save.mutate();
           }}
         >
-          <label className="grid gap-1 text-sm">
-            Min reviews
-            <input className="rounded-md border border-line px-3 py-2" value={minReviews} onChange={(event) => setMinReviews(event.target.value)} />
-          </label>
-          <label className="grid gap-1 text-sm">
-            Minimum score
-            <input className="rounded-md border border-line px-3 py-2" value={minScore} onChange={(event) => setMinScore(event.target.value)} placeholder="Any score" />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={requireComment} onChange={(event) => setRequireComment(event.target.checked)} />
-            Require a comment
-          </label>
-          <Button type="submit" size="sm" disabled={save.isPending}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Minimum reviews">
+              {(field) => (
+                <Input {...field} type="number" min={1} step={1} required value={minReviews} onChange={(event) => setMinReviews(event.target.value)} />
+              )}
+            </FormField>
+            <FormField label="Minimum score" description="From 1 to 5. Leave blank for any score.">
+              {(field) => (
+                <Input {...field} type="number" min={1} max={5} step={1} value={minScore} onChange={(event) => setMinScore(event.target.value)} />
+              )}
+            </FormField>
+          </div>
+          <Checkbox label="Require a comment" checked={requireComment} onChange={(event) => setRequireComment(event.target.checked)} />
+          <FormError error={save.error} />
+          <Button type="submit" size="sm" variant="outline" className="w-fit" disabled={save.isPending}>
             Save rule
           </Button>
         </form>
       ) : null}
-      {canManage ? (
-        <Button type="button" variant="outline" size="sm" disabled={!target.met || approve.isPending} onClick={() => approve.mutate()}>
-          Approve {target.title}
-        </Button>
-      ) : null}
-      {save.error ? <p className="text-sm text-danger">{save.error.message}</p> : null}
-      {approve.error ? <p className="text-sm text-danger">{approve.error.message}</p> : null}
-    </section>
+      <FormError error={approve.error} />
+    </PageSection>
   );
 }
