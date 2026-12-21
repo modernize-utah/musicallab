@@ -74,6 +74,11 @@ test("the owner and project manager check off a complete demo package", async ({
 
   const book = demo.locator("form").filter({ has: page.getByRole("heading", { name: "Book" }) });
   await book.getByLabel("Book file").setInputFiles(pdf);
+  await expect(demo.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(book.getByRole("button", { name: "Upload book" })).toBeEnabled();
   await book.getByRole("button", { name: "Upload book" }).click();
   await expect(book.getByText("Saved Book as human")).toBeVisible({ timeout: 45_000 });
 

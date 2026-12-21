@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
@@ -56,6 +57,7 @@ export function SlotUpload({
   const [confirmed, setConfirmed] = useState(false);
   const [chosen, setChosen] = useState<File | null>(null);
   const [fileKey, setFileKey] = useState(0);
+  useUnsavedField(useId(), canUpload && Boolean(chosen || confirmed || tagText.trim()));
   const upload = useMutation({
     mutationFn: () => {
       if (!chosen) throw new Error("Choose a file");
@@ -72,6 +74,7 @@ export function SlotUpload({
     onSuccess: async () => {
       setChosen(null);
       setConfirmed(false);
+      setTagText("");
       setFileKey((key) => key + 1);
       await onSaved();
       toast.success(`${title} saved`);

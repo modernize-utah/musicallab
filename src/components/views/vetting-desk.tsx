@@ -12,6 +12,7 @@ import { ConfirmButton } from "@/components/common/confirm-button";
 import { FormError, FormField } from "@/components/common/form-field";
 import { Checkbox } from "@/components/common/checkbox";
 import { ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftProvider, useUnsavedField } from "@/components/common/unsaved-draft";
 import { queryKeys } from "@/lib/query-keys";
 
 type Target = {
@@ -98,6 +99,7 @@ export function VettingDesk({ projectId }: { projectId: string }) {
           ) : null
         }
       />
+      <UnsavedDraftProvider>
       {managing && enterReason ? <p>{enterReason}</p> : null}
       <FormError error={enter.error} />
       {managing ? (
@@ -158,6 +160,7 @@ export function VettingDesk({ projectId }: { projectId: string }) {
           />
         );
       })}
+      </UnsavedDraftProvider>
     </PageContainer>
   );
 }
@@ -178,6 +181,13 @@ function TargetRule({
   const [minReviews, setMinReviews] = useState(rule ? String(rule.minReviews) : "1");
   const [minScore, setMinScore] = useState(rule?.minScore == null ? "" : String(rule.minScore));
   const [requireComment, setRequireComment] = useState(rule ? rule.requireComment : true);
+  useUnsavedField(
+    `rule-${target.targetType}-${target.songId ?? "book"}`,
+    canManage &&
+      (minReviews !== (rule ? String(rule.minReviews) : "1") ||
+        minScore !== (rule?.minScore == null ? "" : String(rule.minScore)) ||
+        requireComment !== (rule ? rule.requireComment : true)),
+  );
   const save = useMutation({
     mutationFn: () =>
       apiFetch(`/api/bff/lab-projects/${projectId}/vetting/rules`, {

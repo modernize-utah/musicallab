@@ -5,6 +5,7 @@ import { DualConfirmation } from "@/components/common/dual-confirmation";
 import { FormError } from "@/components/common/form-field";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { SlotUpload } from "@/components/common/slot-upload";
+import { UnsavedDraftProvider } from "@/components/common/unsaved-draft";
 import { ErrorState, LoadingState } from "@/components/common/states";
 import { useLabPackage } from "@/hooks/use-lab-package";
 import { catalogLabel, workflowLabel } from "@/lib/lab-project";
@@ -81,6 +82,7 @@ export function DemoPackage({ projectId }: { projectId: string }) {
         title="Demo package"
         description={`${workflowLabel(data.workflowPhase)} · ${catalogLabel(data.catalogStatus)}`}
       />
+      <UnsavedDraftProvider>
       <DualConfirmation verb="accepted" owner={data.ownerAccepted} manager={data.pmAccepted}>
         {gaps.length > 0 ? (
           <ul aria-label="Still needed" className="flex flex-col gap-1 text-sm">
@@ -133,6 +135,7 @@ export function DemoPackage({ projectId }: { projectId: string }) {
           ))}
         </PageSection>
       ))}
+      </UnsavedDraftProvider>
     </PageContainer>
   );
 }

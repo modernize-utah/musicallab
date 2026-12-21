@@ -11,6 +11,7 @@ import { NativeSelect } from "@/components/common/native-select";
 import { PageActions, PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { humanize } from "@/components/common/status-badge";
+import { UnsavedDraftProvider, useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -62,6 +63,15 @@ function EventRowView({
   const [startsAt, setStartsAt] = useState(localValue(event.startsAt));
   const [endsAt, setEndsAt] = useState(localValue(event.endsAt));
   const [location, setLocation] = useState(event.location);
+  useUnsavedField(
+    `event-${event.id}`,
+    editing &&
+      (title !== event.title ||
+        kind !== event.kind ||
+        startsAt !== localValue(event.startsAt) ||
+        endsAt !== localValue(event.endsAt) ||
+        location !== event.location),
+  );
   const save = useMutation({
     mutationFn: () =>
       apiFetch(`/api/bff/productions/${licenseId}/events/${event.id}`, {
@@ -181,6 +191,8 @@ export function ScheduleBoard({ licenseId }: { licenseId: string }) {
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
   const [location, setLocation] = useState("");
+  // Times carry over to the next event, so only a change from the last added event is a draft.
+  const [carried, setCarried] = useState({ kind: "rehearsal", startsAt: "", endsAt: "" });
 
   const add = useMutation({
     mutationFn: () =>
@@ -195,6 +207,8 @@ export function ScheduleBoard({ licenseId }: { licenseId: string }) {
       }),
     onSuccess: async () => {
       setTitle("");
+      setLocation("");
+      setCarried({ kind, startsAt, endsAt });
       await client.invalidateQueries({ queryKey });
       toast.success("Event added");
     },
@@ -202,6 +216,9 @@ export function ScheduleBoard({ licenseId }: { licenseId: string }) {
   const rotate = useMutation({
     mutationFn: () => apiFetch<{ path?: string }>(`/api/bff/productions/${licenseId}/calendar-token`, { method: "POST" }),
   });
+
+  const addDirty =
+    adding && Boolean(title.trim() || location.trim() || startsAt !== carried.startsAt || endsAt !== carried.endsAt || kind !== carried.kind);
 
   if (board.isPending) return <LoadingState label="Loading schedule…" />;
   if (!board.data) return <ErrorState error={board.error} retry={() => void board.refetch()} />;
@@ -242,6 +259,8 @@ export function ScheduleBoard({ licenseId }: { licenseId: string }) {
           />
         }
       />
+      <UnsavedDraftProvider>
+      <AddDraft dirty={addDirty} />
       {rotate.data?.path ? (
         <p className="rounded-md bg-muted px-3 py-2 text-sm break-all">Subscribe: {rotate.data.path}</p>
       ) : data.canEdit ? null : (
@@ -327,6 +346,12 @@ export function ScheduleBoard({ licenseId }: { licenseId: string }) {
           </PageSection>
         ) : null}
       </div>
+      </UnsavedDraftProvider>
     </PageContainer>
   );
+}
+
+function AddDraft({ dirty }: { dirty: boolean }) {
+  useUnsavedField("add-event", dirty);
+  return null;
 }

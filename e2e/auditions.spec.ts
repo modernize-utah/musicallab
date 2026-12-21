@@ -20,6 +20,11 @@ test("staff publish an audition, an applicant sends a video, and staff place two
   await page.goto(`/app/productions/${licenseId}/auditions/new`);
   const form = main(page);
   await form.getByLabel("Title").fill("Spring auditions");
+  await expect(form.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "People" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(form.getByLabel("Title")).toHaveValue("Spring auditions");
   await form.getByLabel("Question").fill("Why this show?");
   await form.getByRole("button", { name: "Publish audition" }).click();
   await expect(page).toHaveURL(/\/auditions\/audition_/, { timeout: 45_000 });

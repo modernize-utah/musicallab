@@ -85,6 +85,11 @@ test("members review the demo and both leads move the project into beta prep", a
   await book.getByRole("button", { name: "Save rule" }).click();
   await bookSaved;
   await book.getByLabel("Minimum reviews").fill("2");
+  await expect(desk.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(book.getByLabel("Minimum reviews")).toHaveValue("2");
   const tighter = page.waitForResponse((response) => response.url().includes("/vetting/rules") && response.ok(), { timeout: 45_000 });
   await book.getByRole("button", { name: "Save rule" }).click();
   await tighter;

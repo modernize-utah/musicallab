@@ -84,7 +84,7 @@ Phases 1–5 shipped on 2026-12-16. Later phases start from that tree, not from 
 - **Shell and home:** Grouped `AppNav`, header `CompanySwitcher`, next-actions `LabHome`. Section nav groups lab work into Overview, Writing, Planning, and Package, and production work into Script, People, and Schedule plus Casting, Communicate, and Show day.
 - **Public:** Landing hero and catalog CTA, catalog rows with status and filters, stronger public pitch type and rating controls, campaign progress, clearer payment-return copy.
 - **Pitches:** Deferred create, sectioned editor, unsaved-navigation guard, standing checklist, staff review cards with a confirmed decision save. Materials can be opened or downloaded, the file input resets, and Remove names the material. Save keeps text typed while the request is in flight. A staff decision needs an explicit score and decision. Sponsorship waits for a chosen project manager.
-- **Still uneven:** People, announcements, tickets, plan, package desks, and program still show most controls at once. Demo, beta, terms, and vetting desks, chat, feedback, schedule, and audition drafts can still be left without a warning. Scene reading still competes with chrome. The decisions in Phases 6–10 are the remaining product-truth work.
+- **Still uneven:** People, announcements, tickets, plan, package desks, and program still show most controls at once. Chat, feedback, people, ticket desk, and the public vetting review and licence-acceptance forms can still be left without a warning. Scene reading still competes with chrome. The decisions in Phases 6–10 are the remaining product-truth work.
 
 ---
 
@@ -396,6 +396,11 @@ On a narrow viewport, the current grouped tab is scrolled into view and reachabl
 8. **Unsaved campaign, company, invite, polish, program, and announcement drafts stay until Stay or Discard** — Done (2026-12-21)
    The same notice and Stay or Discard guard now covers the campaign story, package, and payment reference; character, ensemble, location, and credit drafts; the lab-home invite form; polish instructions and marks; program look, sponsor, and file drafts; and announcement drafts. Stay keeps the draft. A hash-only jump does not ask.
    **Evidence:** Typing a story, a character name, polish instructions, a sponsor name, or an announcement message shows `You have unsaved changes.`. A section, breadcrumb, or Lab project link then asks `Discard unsaved changes?`, and Stay kept every typed value. Jest: `campaign-editor.test.tsx`, `script-sections.test.tsx`, `polish-desk.test.tsx`, `program-desk.test.tsx`, `announce-form.test.tsx` (full suite 558 passed). Playwright desktop and mobile: `e2e/fundraising.spec.ts`, `e2e/company.spec.ts`, `e2e/release.spec.ts`, `e2e/program.spec.ts`, `e2e/announcements.spec.ts`. The fundraising spec now waits for the notice to clear after Save story, which also stops it racing the package request into a duplicate campaign. The Next dev badge covered bottom-left buttons at phone width and blocked two mobile clicks, so `next.config.ts` sets `devIndicators: false`. IronBee browser and 320px checks were not repeated for this slice.
+   **Principle:** User Control & Forgiveness; Speed & System Feedback.
+
+9. **Unsaved demo, beta, terms, vetting, schedule, and audition drafts stay until Stay or Discard** — Done (2026-12-21)
+   Demo and beta uploads (a chosen file, a ticked human-made box, or typed tags), terms, vetting rules, a new or edited schedule event, and the new-audition form show `You have unsaved changes.` and ask Stay or Discard before section or in-app navigation. A schedule event keeps its start and end times for the next event, so only a change from the last added event counts as a draft. The public vetting review and licence-acceptance forms sit outside the app shell and are not covered.
+   **Evidence:** Jest: `demo-package.test.tsx`, `beta-package.test.tsx`, `terms-desk.test.tsx`, `vetting-desk.test.tsx`, `schedule-board.test.tsx`, `audition-form.test.tsx` (full suite 565 passed; typecheck clean; lint 0 errors). Playwright desktop and mobile: `e2e/demo-package.spec.ts`, `e2e/schedule.spec.ts` (terms and new event), `e2e/vetting.spec.ts`, `e2e/auditions.spec.ts`; each types a draft, opens a section link, sees `Discard unsaved changes?`, chooses Stay, and keeps the value (10 passed). Browser: on the terms desk, Restrictions showed the notice, Overview asked, Stay kept `No cuts to the finale` on `/terms`, Discard went to the project home, and a 320px page had no horizontal overflow; the console had no errors.
    **Principle:** User Control & Forgiveness; Speed & System Feedback.
 
 ### Verification
@@ -747,7 +752,7 @@ On a narrow viewport, the current grouped tab is scrolled into view and reachabl
 | 3 | Project and production section navigation | Nested nav e2e pass on a mobile viewport. Done. |
 | 4 | Public surfaces | Public, catalog, and pitch e2e pass. Done. Money words match Phase 7: Money received. |
 | 5 | Creator: pitches and sponsorship | Pitch and greenlight e2e pass. Done. Materials follow-up done. In-flight edits, explicit decision, and manager follow-up done. |
-| 6 | Creator: lab project workspace | Script, song, character, plan, and version e2e pass, including one failure path each. Done. Unsaved script, plan, asset, company, and invite follow-ups done. |
+| 6 | Creator: lab project workspace | Script, song, character, plan, and version e2e pass, including one failure path each. Done. Unsaved script, plan, asset, company, invite, campaign, polish, program, announcement, demo, beta, terms, vetting, schedule, and audition follow-ups done. |
 | 7 | Sponsored development desks | Demo, vetting, beta, release, and fundraising e2e pass, including the money, acceptance, listing, and release truth tests. Done. |
 | 8 | Producer operations | People, schedule, announce, chat, license, profile, and invite e2e pass. Done. |
 | 9 | Tickets, seating, door, and program | Tickets, seating, program, and Zeffy e2e pass, including door default and a real UI purchase. Done. |
@@ -757,7 +762,7 @@ On a narrow viewport, the current grouped tab is scrolled into view and reachabl
 
 Phases 6–10 may proceed in parallel after Phase 1, as long as each PR updates the tests it touches and does not fork primitives that belong in `src/components/common`. The Phase 2 cache follow-up has landed, so profile or brand work that saves tenant data can proceed. The public campaign total already uses the Phase 7 label, Money received.
 
-Highest user-harm, when choosing the next step: remaining product-truth decisions in Phases 6–10, starting with unsaved edits on the demo, beta, terms, vetting, schedule, and audition desks.
+Highest user-harm, when choosing the next step: remaining product-truth decisions in Phases 6–10, starting with unsaved edits on chat, feedback, people, and ticket desk forms and the public vetting review form.
 
 ## Implementor checklist (every PR)
 

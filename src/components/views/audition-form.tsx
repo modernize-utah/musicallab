@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/common/checkbox";
 import { FormError, FormField } from "@/components/common/form-field";
 import { PageContainer, PageHeader } from "@/components/common/page";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 
 const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000;
@@ -21,6 +22,7 @@ export function AuditionForm({ licenseId }: { licenseId: string }) {
   const [videoAllowed, setVideoAllowed] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [required, setRequired] = useState(true);
+  const draftDirty = Boolean(title.trim() || opensAt || closesAt || prompt.trim() || !videoAllowed || !required);
   const publish = useMutation({
     mutationFn: async () => {
       const opens = opensAt ? new Date(opensAt) : new Date();
@@ -45,6 +47,7 @@ export function AuditionForm({ licenseId }: { licenseId: string }) {
   return (
     <PageContainer size="narrow">
       <PageHeader title="New audition" description="People apply with their performer profile, answers, and an optional video." />
+      <UnsavedDraftNotice dirty={draftDirty} />
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {

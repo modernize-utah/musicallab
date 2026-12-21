@@ -112,6 +112,11 @@ test("a company adds a rehearsal and opening night, downloads the PDF, and opens
   await desk.getByLabel("Kind").selectOption("beta");
   await desk.getByLabel("License price (USD)").fill("25");
   await desk.getByLabel("Restrictions").fill(restrictions);
+  await expect(desk.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(desk.getByLabel("Restrictions")).toHaveValue(restrictions);
   await desk.getByLabel("Minimum productions").fill("1");
   await desk.getByLabel("Maximum productions").fill("3");
   await desk.getByRole("button", { name: "Save terms" }).click();
@@ -146,6 +151,11 @@ test("a company adds a rehearsal and opening night, downloads the PDF, and opens
   const schedule = main(page);
   await schedule.getByRole("button", { name: "Add an event" }).click();
   await schedule.getByLabel("Title").fill("Harbor rehearsal");
+  await expect(schedule.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "People" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(schedule.getByLabel("Title")).toHaveValue("Harbor rehearsal");
   await schedule.getByLabel("Starts").fill("2027-05-02T17:00");
   await schedule.getByLabel("Kind").selectOption("rehearsal");
   await schedule.getByRole("button", { name: "Add event" }).click();

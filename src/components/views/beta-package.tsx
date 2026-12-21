@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/states
 import { FormError } from "@/components/common/form-field";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { SlotUpload } from "@/components/common/slot-upload";
+import { UnsavedDraftProvider } from "@/components/common/unsaved-draft";
 import { useLabPackage } from "@/hooks/use-lab-package";
 import { catalogLabel, workflowLabel } from "@/lib/lab-project";
 import { queryKeys } from "@/lib/query-keys";
@@ -87,6 +88,7 @@ export function BetaPackage({ projectId }: { projectId: string }) {
       <p className="text-sm text-muted-foreground">
         The app will not generate these files. Demo audio cannot be reused here. Arrangements and tracks must be made by people.
       </p>
+      <UnsavedDraftProvider>
       <DualConfirmation verb="accepted" owner={data.ownerAccepted} manager={data.pmAccepted}>
         {gaps.length > 0 ? (
           <ul aria-label="Still needed" className="flex flex-col gap-1 text-sm">
@@ -167,6 +169,7 @@ export function BetaPackage({ projectId }: { projectId: string }) {
           />
         ) : null}
       </PageSection>
+      </UnsavedDraftProvider>
     </PageContainer>
   );
 }

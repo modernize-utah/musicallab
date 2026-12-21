@@ -13,6 +13,7 @@ import { FormError, FormField } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftProvider, useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { listingGaps } from "@/lib/catalog-listing";
 import { catalogLabel } from "@/lib/lab-project";
@@ -82,6 +83,7 @@ export function TermsDesk({ projectId }: { projectId: string }) {
   return (
     <PageContainer>
       <PageHeader title="Terms" description={catalogLabel(data.catalogStatus)} />
+      <UnsavedDraftProvider>
       {saved ? <p className="text-sm">License price {formatCents(saved.licensePriceCents)}</p> : null}
       {data.publicAvailable ? (
         <p className="text-sm">
@@ -159,6 +161,7 @@ export function TermsDesk({ projectId }: { projectId: string }) {
         </DualConfirmation>
         <FormError error={confirm.error ?? list.error} />
       </PageSection>
+      </UnsavedDraftProvider>
     </PageContainer>
   );
 }
@@ -179,6 +182,14 @@ function TermsForm({
   const [restrictions, setRestrictions] = useState(saved?.restrictions ?? "");
   const [minProductions, setMinProductions] = useState(saved?.minProductions?.toString() ?? "1");
   const [maxProductions, setMaxProductions] = useState(saved?.maxProductions?.toString() ?? "1");
+  useUnsavedField(
+    "terms",
+    kind !== (saved?.kind ?? "beta") ||
+      price !== (saved ? (saved.licensePriceCents / 100).toFixed(2) : "") ||
+      restrictions !== (saved?.restrictions ?? "") ||
+      minProductions !== (saved?.minProductions?.toString() ?? "1") ||
+      maxProductions !== (saved?.maxProductions?.toString() ?? "1"),
+  );
   const save = useMutation({
     mutationFn: () =>
       apiFetch(`/api/bff/lab-projects/${projectId}/versions/${versionId}/terms`, {
