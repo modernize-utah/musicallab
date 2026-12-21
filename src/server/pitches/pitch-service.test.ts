@@ -62,14 +62,22 @@ function memory() {
         slug: pitch.slug ?? "",
         authorName: names.get(pitch.ownerUserId) ?? "",
         materials: pitch.materials.map((material) => ({
+          id: material.id,
           kind: material.kind,
           title: material.title,
           body: material.body,
           url: material.url,
           contentType: material.contentType,
           position: material.position,
+          hasFile: Boolean(material.pathname),
         })),
       };
+    },
+    async findPublishedMaterial(slug, materialId) {
+      const pitch = pitches.find((item) => item.slug === slug && item.status === "published");
+      const material = pitch?.materials.find((item) => item.id === materialId);
+      if (!material?.pathname) return null;
+      return { pathname: material.pathname, contentType: material.contentType, title: material.title };
     },
     async listPublished() {
       return pitches
@@ -135,6 +143,37 @@ describe("pitch service", () => {
       contentType: "application/pdf",
     });
     expect(saved.materials[0]?.pathname).toContain(`/pitches/${created.id}/`);
+  });
+
+  it("lets the author and the public read a published file, and hides a draft file", async () => {
+    const { repository } = memory();
+    const service = createPitchService(repository);
+    const created = await service.create(author, { title: "Songs" });
+    const pathname = `tenants/${PLATFORM_TENANT_ID}/pitches/${created.id}/score.pdf`;
+    const saved = await service.addMaterial(author, created.id, {
+      kind: "file",
+      title: "Score",
+      pathname,
+      contentType: "application/pdf",
+    });
+    const materialId = saved.materials[0]?.id ?? "";
+
+    await expect(service.readMaterialFile(author, created.id, materialId)).resolves.toEqual({
+      pathname,
+      contentType: "application/pdf",
+      title: "Score",
+    });
+    await expect(service.readMaterialFile(other, created.id, materialId)).rejects.toThrow(TenantScopeError);
+    await expect(service.readMaterialFile(producer, created.id, materialId)).rejects.toThrow(TenantScopeError);
+    await expect(service.readPublicMaterialFile("songs", materialId)).resolves.toBeNull();
+
+    const published = await service.publish(author, created.id);
+    await expect(service.readPublicMaterialFile(published.slug ?? "", materialId)).resolves.toEqual({
+      pathname,
+      contentType: "application/pdf",
+      title: "Score",
+    });
+    expect(published).not.toHaveProperty("ownerUserId");
   });
 
   it("returns a published pitch to the public and hides it again when unpublished", async () => {

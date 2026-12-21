@@ -44,12 +44,20 @@ export type PitchSummary = {
 };
 
 export type PublicMaterial = {
+  id: string;
   kind: MaterialKind;
   title: string;
   body: string;
   url: string;
   contentType: string;
   position: number;
+  hasFile: boolean;
+};
+
+export type PitchMaterialFile = {
+  pathname: string;
+  contentType: string;
+  title: string;
 };
 
 export type PublicPitch = {
@@ -78,6 +86,7 @@ export type PitchRepository = {
   removeMaterial(pitchId: string, materialId: string): Promise<void>;
   slugOwner(slug: string): Promise<string | null>;
   findBySlug(slug: string): Promise<(PublicPitch & { status: PitchStatus }) | null>;
+  findPublishedMaterial(slug: string, materialId: string): Promise<PitchMaterialFile | null>;
   listPublished(): Promise<Array<Pick<PublicPitch, "title" | "slug" | "authorName">>>;
 };
 
@@ -91,6 +100,8 @@ export type PitchService = {
   get(actor: Actor, id: string): Promise<PitchDetail | null>;
   list(actor: Actor): Promise<PitchSummary[]>;
   getPublic(slug: string): Promise<PublicPitch | null>;
+  readMaterialFile(actor: Actor, id: string, materialId: string): Promise<PitchMaterialFile | null>;
+  readPublicMaterialFile(slug: string, materialId: string): Promise<PitchMaterialFile | null>;
   listPublished(): Promise<Array<Pick<PublicPitch, "title" | "slug" | "authorName">>>;
 };
 
@@ -350,6 +361,15 @@ export function createPitchService(
         authorName: pitch.authorName,
         materials: pitch.materials,
       };
+    },
+    async readMaterialFile(actor, id, materialId) {
+      const pitch = await this.get(actor, id);
+      const material = pitch?.materials.find((item) => item.id === materialId);
+      if (!material?.pathname) return null;
+      return { pathname: material.pathname, contentType: material.contentType, title: material.title };
+    },
+    async readPublicMaterialFile(slug, materialId) {
+      return repository.findPublishedMaterial(slug, materialId);
     },
     async listPublished() {
       const rows = await repository.listPublished();

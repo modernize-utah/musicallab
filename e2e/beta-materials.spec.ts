@@ -120,8 +120,19 @@ test("both leads accept human beta files and an AI demo is refused", async ({ pa
   const desk = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: "Beta materials" }) });
   await expect(desk.getByText("The app will not generate these files.")).toBeVisible({ timeout: 45_000 });
   const example = desk.locator("form").filter({ has: page.getByRole("heading", { name: "Example track" }) });
-  await uploadBeta(example, "Example track for Verse", { name: "demo.mp3", mimeType: "audio/mpeg", buffer: audio }, "ai_demo");
-  await expect(example.getByText("That authorship is not allowed for this slot")).toBeVisible({ timeout: 45_000 });
+  await expect(example.getByRole("combobox", { name: "Authorship" })).toHaveCount(0);
+  const refused = await page.request.post(`/api/bff/lab-projects/${project.id}/beta-slots`, {
+    multipart: {
+      file: { name: "demo.mp3", mimeType: "audio/mpeg", buffer: audio },
+      slot: "example_track",
+      songId: song.id,
+      label: "Example",
+      authorship: "ai_demo",
+      humanConfirmed: "true",
+    },
+  });
+  expect(refused.ok()).toBeFalsy();
+  expect(await refused.text()).toContain("That authorship is not allowed");
   await expect(example.getByText("Missing")).toBeVisible();
 
   const book = desk.locator("form").filter({ has: page.getByRole("heading", { name: "Book", level: 3 }) });
@@ -133,7 +144,6 @@ test("both leads accept human beta files and an AI demo is refused", async ({ pa
   const rehearsal = desk.locator("form").filter({ has: page.getByRole("heading", { name: "Rehearsal score" }) });
   await uploadBeta(rehearsal, "Rehearsal score for Verse", { name: "rehearsal.pdf", mimeType: "application/pdf", buffer: pdf });
   await expect(rehearsal.getByText("Saved Rehearsal score")).toBeVisible({ timeout: 45_000 });
-  await example.getByLabel("Authorship").selectOption("human");
   await uploadBeta(example, "Example track for Verse", { name: "example.mp3", mimeType: "audio/mpeg", buffer: audio });
   await expect(example.getByText("Saved Example track")).toBeVisible({ timeout: 45_000 });
   const backing = desk.locator("form").filter({ has: page.getByRole("heading", { name: "Backing track" }) });

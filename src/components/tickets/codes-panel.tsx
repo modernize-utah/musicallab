@@ -11,27 +11,55 @@ import { PageSection } from "@/components/common/page";
 import { personLabel, type ProductionPerson } from "@/hooks/use-production-people";
 import { apiFetch } from "@/lib/api";
 
-export function CodesPanel({ licenseId, people }: { licenseId: string; people: ProductionPerson[] }) {
+function fieldError(error: unknown) {
+  return error instanceof Error && error.message === "That code is already in use" ? error.message : null;
+}
+
+export function CodesPanel({
+  licenseId,
+  people,
+  canManage,
+}: {
+  licenseId: string;
+  people: ProductionPerson[];
+  canManage: boolean;
+}) {
   const [memberId, setMemberId] = useState("");
   const [referralCode, setReferralCode] = useState("");
   const [discountCode, setDiscountCode] = useState("");
   const [percent, setPercent] = useState("10");
+  const [savedReferral, setSavedReferral] = useState("");
+  const [savedDiscount, setSavedDiscount] = useState("");
 
   const referral = useMutation({
     mutationFn: () => apiFetch(`/api/bff/productions/${licenseId}/referral-codes`, { body: { userId: memberId, code: referralCode } }),
-    onSuccess: () => toast.success("Referral code saved"),
+    onSuccess: () => {
+      setSavedReferral(referralCode.trim().toUpperCase());
+      toast.success("Referral code saved");
+    },
   });
   const discount = useMutation({
     mutationFn: () =>
       apiFetch(`/api/bff/productions/${licenseId}/discount-codes`, {
         body: { code: discountCode, percent: Number(percent), amountCents: null },
       }),
-    onSuccess: () => toast.success("Discount code saved"),
+    onSuccess: () => {
+      setSavedDiscount(discountCode.trim().toUpperCase());
+      toast.success("Discount code saved");
+    },
   });
+
+  if (!canManage) {
+    return (
+      <PageSection title="Codes" description="Referral and discount codes are created by production staff.">
+        <p className="text-sm text-muted-foreground">Only production staff can add codes. Ask a manager if you need a referral code.</p>
+      </PageSection>
+    );
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <PageSection title="Referral code" description="Sales with this code count toward a member on the sellers board.">
+      <PageSection title="Referral code" description="Sales with this code count toward a member on the sellers board. Copy the code now; this screen cannot list it later.">
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -51,17 +79,25 @@ export function CodesPanel({ licenseId, people }: { licenseId: string; people: P
               </NativeSelect>
             )}
           </FormField>
-          <FormField label="Referral code">
+          <FormField label="Referral code" error={fieldError(referral.error)}>
             {(field) => <Input {...field} required value={referralCode} onChange={(event) => setReferralCode(event.target.value)} />}
           </FormField>
-          <FormError error={referral.error} />
+          {fieldError(referral.error) ? null : <FormError error={referral.error} />}
           <FormStatus message={referral.isSuccess ? "Referral code saved." : null} />
+          {savedReferral ? (
+            <p className="text-sm">
+              Code {savedReferral}.{" "}
+              <Button type="button" variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(savedReferral)}>
+                Copy code
+              </Button>
+            </p>
+          ) : null}
           <Button type="submit" className="w-fit" disabled={referral.isPending}>
             Add referral code
           </Button>
         </form>
       </PageSection>
-      <PageSection title="Discount code" description="Takes a percentage off the order.">
+      <PageSection title="Discount code" description="Takes a percentage off the order. Copy the code now; this screen cannot list it later.">
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -69,7 +105,7 @@ export function CodesPanel({ licenseId, people }: { licenseId: string; people: P
             discount.mutate();
           }}
         >
-          <FormField label="Discount code">
+          <FormField label="Discount code" error={fieldError(discount.error)}>
             {(field) => <Input {...field} required value={discountCode} onChange={(event) => setDiscountCode(event.target.value)} />}
           </FormField>
           <FormField label="Percent off">
@@ -77,8 +113,16 @@ export function CodesPanel({ licenseId, people }: { licenseId: string; people: P
               <Input {...field} type="number" min={1} max={100} step={1} required value={percent} onChange={(event) => setPercent(event.target.value)} />
             )}
           </FormField>
-          <FormError error={discount.error} />
+          {fieldError(discount.error) ? null : <FormError error={discount.error} />}
           <FormStatus message={discount.isSuccess ? "Discount code saved." : null} />
+          {savedDiscount ? (
+            <p className="text-sm">
+              Code {savedDiscount}.{" "}
+              <Button type="button" variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(savedDiscount)}>
+                Copy code
+              </Button>
+            </p>
+          ) : null}
           <Button type="submit" className="w-fit" disabled={discount.isPending}>
             Add discount code
           </Button>

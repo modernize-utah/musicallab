@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useTenantDraftDirty } from "@/hooks/use-tenant-draft-dirty";
 import { useBrand, useSaveBrand } from "@/hooks/use-brand";
-import { meetsTextContrast, type TenantBrand } from "@/lib/brand";
+import { meetsTextContrast, normalizeHex, type TenantBrand } from "@/lib/brand";
+import { ErrorState, LoadingState } from "@/components/common/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FormStatus } from "@/components/common/form-field";
 import { PageContainer, PageHeader } from "@/components/common/page";
 
 const emptyBrand: TenantBrand = {
@@ -24,19 +26,26 @@ export function SettingsView() {
   const brand = useBrand();
 
   if (brand.isLoading) {
-    return <Skeleton className="h-64 w-full max-w-xl" />;
+    return (
+      <PageContainer size="narrow">
+        <LoadingState label="Loading branding…" rows={4} />
+      </PageContainer>
+    );
+  }
+  if (brand.isError || !brand.data) {
+    return (
+      <PageContainer size="narrow">
+        <PageHeader title="Settings" description="Branding stays as it was saved until it can be loaded." />
+        <ErrorState error={brand.error ?? new Error("Branding could not be loaded")} retry={() => void brand.refetch()} />
+      </PageContainer>
+    );
   }
 
-  return (
-    <BrandForm
-      key={brand.data?.brand?.slug ?? "new"}
-      initial={brand.data?.brand ?? emptyBrand}
-      loadError={brand.isError ? brand.error.message : null}
-    />
-  );
+  const initial = brand.data.brand ?? emptyBrand;
+  return <BrandForm key={`${initial.slug}:${initial.name}`} initial={initial} />;
 }
 
-function BrandForm({ initial, loadError }: { initial: TenantBrand; loadError: string | null }) {
+function BrandForm({ initial }: { initial: TenantBrand }) {
   const save = useSaveBrand();
   const [primary, setPrimary] = useState(initial.primary);
   const [foreground, setForeground] = useState(initial.foreground);
@@ -44,17 +53,23 @@ function BrandForm({ initial, loadError }: { initial: TenantBrand; loadError: st
   const [name, setName] = useState(initial.name);
   const [slug, setSlug] = useState(initial.slug);
   const [logoUrl, setLogoUrl] = useState(initial.logoUrl ?? "");
-  const contrastOk = meetsTextContrast(foreground, primary);
+  const dirty =
+    name !== initial.name ||
+    slug !== initial.slug ||
+    primary !== initial.primary ||
+    foreground !== initial.foreground ||
+    radius !== initial.radius ||
+    logoUrl !== (initial.logoUrl ?? "");
+  useTenantDraftDirty(dirty);
+  const primaryHex = normalizeHex(primary);
+  const foregroundHex = normalizeHex(foreground);
+  const hexOk = Boolean(primaryHex && foregroundHex);
+  const contrastOk = hexOk && meetsTextContrast(foregroundHex ?? foreground, primaryHex ?? primary);
+  const colorError = !hexOk ? "Enter hex colors such as #18181b." : contrastOk ? null : "Contrast is too low for text.";
 
   return (
     <PageContainer size="narrow">
       <PageHeader title="Settings" description="Your organization's name, slug, logo, and colors. Colors replace the primary tokens in light and dark mode." />
-      {loadError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Branding could not be loaded</AlertTitle>
-          <AlertDescription>{loadError}</AlertDescription>
-        </Alert>
-      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>Color pair</CardTitle>
@@ -117,8 +132,8 @@ function BrandForm({ initial, loadError }: { initial: TenantBrand; loadError: st
                 placeholder="https://"
               />
             </div>
-            <p className="rounded-lg px-3 py-2 text-sm" style={{ background: primary, color: foreground }}>
-              {contrastOk ? "Contrast passes AA." : "Contrast is too low for text."}
+            <p className="rounded-lg px-3 py-2 text-sm" style={{ background: primaryHex ?? "#18181b", color: foregroundHex ?? "#fafafa" }}>
+              {colorError ?? "Contrast passes AA."}
             </p>
             {save.isError ? (
               <Alert variant="destructive">
@@ -126,7 +141,8 @@ function BrandForm({ initial, loadError }: { initial: TenantBrand; loadError: st
                 <AlertDescription>{save.error.message}</AlertDescription>
               </Alert>
             ) : null}
-            <Button type="submit" disabled={save.isPending || !contrastOk}>
+            <FormStatus message={save.isSuccess ? "Branding saved." : null} />
+            <Button type="submit" disabled={save.isPending || !hexOk || !contrastOk}>
               {save.isPending ? "Saving" : "Save branding"}
             </Button>
           </form>

@@ -42,6 +42,10 @@ test("the owner records credits, characters, ensembles, and locations, and a vot
   await expect(home.getByText("Book Ada Lovelace")).toBeVisible({ timeout: 30_000 });
 
   await home.getByLabel("Character name").fill("Ada");
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Lab projects" }).click();
+  await expect(page.getByRole("heading", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("button", { name: "Stay" }).click();
+  await expect(home.getByLabel("Character name")).toHaveValue("Ada");
   await home.getByRole("button", { name: "Add character" }).click();
   await expect(home.getByText("Ada", { exact: true })).toBeVisible({ timeout: 30_000 });
 
@@ -73,4 +77,29 @@ test("the owner records credits, characters, ensembles, and locations, and a vot
   await expect(reader.getByRole("button", { name: "Add ensemble" })).toHaveCount(0);
   await expect(reader.getByRole("button", { name: "Add location" })).toHaveCount(0);
   await expect(reader.getByLabel("Character name")).toHaveCount(0);
+});
+
+test("switching away from a producer company hides that company's licensed show", async ({
+  page,
+  createSession,
+  applySession,
+  seed,
+}) => {
+  test.setTimeout(660_000);
+  const { title, project, restrictions } = await seed.listedShow();
+  const buyer = await createSession("member");
+  await applySession(buyer);
+  await page.goto(`/catalog/${project.slug}`);
+  await expect(page.getByRole("main").getByText(restrictions, { exact: true })).toBeVisible({ timeout: 45_000 });
+  await page.getByRole("main").getByLabel("Company name").fill("Harbor High");
+  await page.getByRole("main").getByRole("button", { name: "Accept terms" }).click();
+  await expect(page).toHaveURL(/\/app\/productions\//, { timeout: 45_000 });
+
+  await page.goto("/app/productions");
+  await expect(page.getByRole("main").getByRole("link", { name: `Open ${title}` })).toBeVisible({ timeout: 45_000 });
+  await page.getByRole("button", { name: "Company: Harbor High" }).click();
+  await page.getByRole("menuitem", { name: "Use Musical Lab" }).click();
+  await expect(page.getByRole("button", { name: "Company: Musical Lab" })).toBeVisible({ timeout: 30_000 });
+  await page.goto("/app/productions");
+  await expect(page.getByRole("main").getByRole("link", { name: `Open ${title}` })).toHaveCount(0);
 });

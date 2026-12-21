@@ -10,7 +10,7 @@ Producer staff send an announcement to people by position, by cast, by character
 
 ## Decisions
 
-- An audience is a structured filter, not a hand-typed user list. Fields, all optional and combined with AND: `positions` (staff, cast, volunteer, parent, crew), `castId`, `characterId`, `sceneId`, `songId`, `relationship` (`guardians_of` plus a user id, or `siblings_of` plus a user id). At least one field is required so a message cannot silently go to nobody by accident. The service resolves the filter to user ids at send time.
+- An audience is a structured filter, not a hand-typed user list. Fields, all optional and combined with AND: `positions` (staff, cast, volunteer, parent, crew), `castId`, `characterId`, `sceneId`, `songId`, `relationship` (`guardians_of` plus a user id, or `siblings_of` plus a user id). At least one field is required so a message cannot silently go to nobody by accident. The service resolves the filter to user ids at send time. The compose form starts with Position unset. Cast, scene, song, and guardian filters stay behind Narrow audience.
 - Scene and song audiences mean people placed, in any cast, on a character attached to that scene or song in the copied script. Parent and guardian links are added when the filter asks for them, not by default.
 - `assertMayMessage` from phase 19 runs for each recipient. A minor with no guardian is skipped and listed in the send result as skipped. The send does not fail the whole announcement because one youth has no guardian.
 - Delivery preferences live on the user profile: `app` is always true and the service ignores a false value. `emailOptIn` and `smsOptIn` already exist. This phase uses them. Chat is phase 23 and is not a channel for announcements.

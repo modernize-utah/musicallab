@@ -20,6 +20,8 @@ function scene(id: string, title: string, lines: string[]): DeliveredScene {
     actTitle: "Act 1",
     previousId: null,
     nextId: null,
+    previousTitle: null,
+    nextTitle: null,
     locations: ["Dock"],
     characters: ["Marina"],
     lines,
@@ -97,6 +99,7 @@ describe("script delivery", () => {
     const scene = await open.service.readScene(actor("user_member", "tenant_a"), "lic_a", "scene_open");
     expect(scene?.lines).toEqual(["Hello Marina"]);
     expect(scene?.nextId).toBe("scene_close");
+    expect(scene?.nextTitle).toBe("Closing");
   });
 
   it("puts the interpolated name in the download and leaves the token out", async () => {

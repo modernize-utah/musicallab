@@ -8,6 +8,10 @@ const performerProfile = z.object({
   interests: z.string(),
 });
 
+export const GET = bffRoute({
+  run: async ({ actor }) => Response.json({ profile: await getPeopleService().readProfile(actor) }),
+});
+
 export const PUT = bffRoute({
   body: performerProfile,
   run: async ({ actor, body }) => {

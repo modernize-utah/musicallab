@@ -69,12 +69,14 @@ async function materialsFor(pitchId: string) {
 
 function publicMaterial(material: PitchMaterial): PublicPitch["materials"][number] {
   return {
+    id: material.id,
     kind: material.kind,
     title: material.title,
     body: material.body,
     url: material.url,
     contentType: material.contentType,
     position: material.position,
+    hasFile: Boolean(material.pathname),
   };
 }
 
@@ -203,6 +205,23 @@ export function pitchRepository(): PitchRepository {
           slug: text(row.slug),
           authorName: names[0]?.display_name ?? "",
           materials: materials.map((item) => publicMaterial(materialOf(item))),
+        };
+      });
+    },
+    async findPublishedMaterial(slug, materialId) {
+      return withScope({ type: "public-pitch" }, async (db) => {
+        const pitch = await db.pitch.findFirst({ where: { slug } });
+        if (!pitch || pitch.status !== "published") return null;
+        const material = await db.pitchMaterial.findFirst({
+          where: { id: materialId, pitchId: text(pitch.id) },
+        });
+        if (!material) return null;
+        const pathname = text(material.pathname);
+        if (!pathname) return null;
+        return {
+          pathname,
+          contentType: text(material.contentType),
+          title: text(material.title),
         };
       });
     },

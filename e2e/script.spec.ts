@@ -46,6 +46,10 @@ test("the owner writes a dialog line that shows the character name, and delete i
 
   await script.getByLabel("Speaker").selectOption({ label: "Ada" });
   await script.getByLabel("Line").fill("hello");
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("heading", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("button", { name: "Stay" }).click();
+  await expect(script.getByLabel("Line")).toHaveValue("hello");
   await script.getByRole("button", { name: "Add dialog" }).click();
   await expect(script.getByText("Ada hello")).toBeVisible({ timeout: 30_000 });
   await expect(script.getByText("[[character:")).toHaveCount(0);

@@ -24,6 +24,10 @@ test("one beta packet opens polish, and release publishes a final version withou
   await page.goto(`/app/lab-projects/${project.id}/polish`);
   const instructions = main(page);
   await instructions.getByLabel("Instructions").fill("Tell us what to keep.");
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("heading", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("button", { name: "Stay" }).click();
+  await expect(instructions.getByLabel("Instructions")).toHaveValue("Tell us what to keep.");
   await instructions.getByRole("button", { name: "Save instructions" }).click();
   await expect(instructions.getByText("Instructions saved.", { exact: true })).toBeVisible({ timeout: 45_000 });
 
@@ -54,11 +58,30 @@ test("one beta packet opens polish, and release publishes a final version withou
   const releaseDesk = main(page);
   await releaseDesk.getByRole("button", { name: "Confirm marks" }).click();
   await expect(releaseDesk.getByText("Project manager confirmed.", { exact: true })).toBeVisible({ timeout: 45_000 });
-  await releaseDesk.getByRole("button", { name: "Release" }).click();
+  const revised = releaseDesk.getByRole("listitem").filter({ hasText: "Verse revised" });
+  await revised.getByLabel("Mark").selectOption("cut");
+  await revised.getByRole("button", { name: "Save mark" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Save mark" }).click();
+  await expect(releaseDesk.getByText("Owner has not confirmed.", { exact: true })).toBeVisible({ timeout: 45_000 });
+  await expect(releaseDesk.getByText("Project manager has not confirmed.", { exact: true })).toBeVisible();
+  await expect(releaseDesk.getByRole("button", { name: "Release" })).toBeDisabled();
+  await releaseDesk.getByRole("button", { name: "Confirm marks" }).click();
+  await expect(releaseDesk.getByText("Project manager confirmed.", { exact: true })).toBeVisible({ timeout: 45_000 });
+
+  await applySession(author);
+  await page.goto(`/app/lab-projects/${project.id}/polish`);
+  const ownerAgain = main(page);
+  await ownerAgain.getByRole("button", { name: "Confirm marks" }).click();
+  await expect(ownerAgain.getByText("Owner confirmed.", { exact: true })).toBeVisible({ timeout: 45_000 });
+
+  await applySession(staff);
+  await page.goto(`/app/lab-projects/${project.id}/polish`);
+  const releasing = main(page);
+  await releasing.getByRole("button", { name: "Release" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Release", exact: true }).click();
-  await expect(releaseDesk.getByText("Final version published.", { exact: true })).toBeVisible({ timeout: 45_000 });
-  await expect(releaseDesk.getByText("Final", { exact: true })).toBeVisible();
-  await expect(releaseDesk.getByRole("listitem").filter({ hasText: "final" })).toBeVisible();
+  await expect(releasing.getByText("Final version published.", { exact: true })).toBeVisible({ timeout: 45_000 });
+  await expect(releasing.getByText("Final", { exact: true })).toBeVisible();
+  await expect(releasing.getByRole("listitem").filter({ hasText: "final" })).toBeVisible();
 
   await applySession(buyer);
   await page.goto(`/app/productions/${licenseId}/feedback`);

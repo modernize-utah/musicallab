@@ -23,14 +23,20 @@ test("staff greenlight shows eligible and a rejection shows blocked", async ({ p
   await page.goto("/app/staff/pitches");
   const row = page.getByRole("listitem").filter({ hasText: title });
   await expect(row.getByText("Blocked", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await row.getByRole("link", { name: title }).click();
+  await row.getByRole("link", { name: "Review" }).click();
 
   const decision = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: title }) });
+  await expect(decision.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 30_000 });
+  await expect(decision.getByLabel("Staff score")).toHaveValue("");
+  await expect(decision.getByRole("combobox", { name: "Decision" })).toHaveValue("");
+  await expect(decision.getByRole("button", { name: "Save decision" })).toBeDisabled();
+  await expect(decision.getByText("Decision: Waiting")).toBeVisible();
   await decision.getByLabel("Staff score").fill("4");
   await decision.getByRole("combobox", { name: "Decision" }).selectOption("greenlit");
   await decision.getByRole("checkbox", { name: "Terms of service" }).check();
   await decision.getByLabel("Comment").fill("Ready for sponsorship");
   await decision.getByRole("button", { name: "Save decision" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Save decision" }).click();
   await expect(decision.getByText("Decision: Greenlit")).toBeVisible({ timeout: 20_000 });
   await expect(decision.getByText("Eligible", { exact: true }).first()).toBeVisible();
 
@@ -55,6 +61,7 @@ test("staff greenlight shows eligible and a rejection shows blocked", async ({ p
   const rejected = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: title }) });
   await rejected.getByRole("combobox", { name: "Decision" }).selectOption("rejected");
   await rejected.getByRole("button", { name: "Save decision" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Save decision" }).click();
   await expect(rejected.getByText("Decision: Rejected")).toBeVisible({ timeout: 20_000 });
   await expect(rejected.getByText("Blocked", { exact: true }).first()).toBeVisible();
 });

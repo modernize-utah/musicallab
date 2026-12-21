@@ -64,3 +64,12 @@ test("the owner adds a director note and a private logo, and a signed-out reques
   const hidden = await request.get(href ?? "");
   expect(hidden.status()).toBe(401);
 });
+
+test("a notes load error offers retry and does not show the empty state", async ({ page, createSession, applySession }) => {
+  const member = await createSession("member");
+  await applySession(member);
+  await page.route("**/api/bff/notes", (route) => route.fulfill({ status: 500, body: JSON.stringify({ error: "Notes could not be loaded" }) }));
+  await page.goto("/app/notes");
+  await expect(page.getByRole("main").getByRole("button", { name: "Try again" })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("main").getByText("No notes yet")).toHaveCount(0);
+});

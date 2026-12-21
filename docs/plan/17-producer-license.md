@@ -18,6 +18,7 @@ A school or company accepts the terms of a public Beta or Final version. Musical
 - Final: each acceptance is allowed. The price is stored on the license as `amount_cents`. Status is `accepted` for a beta license. For a final license with a price above 0, status is `awaiting_payment` and the copy is not written until phase 26 marks it paid. A final price of 0 copies immediately. This phase's tests cover the free path and the awaiting-payment path. The awaiting-payment license has no `prod_*` rows.
 - Terms must be confirmed by both the owner and the project manager, and the project must be publicly available, and the catalog status must match the terms kind (`beta` terms require catalog status `beta`, `final` terms require `final`).
 - The copied script renders with `interpolateScript` and the copied names.
+- Accepting the terms is the commitment. The catalog list and the show page show the restrictions and the price. A beta price of 0 cents is shown as free. The show page also shows the company field. A signed-out visitor is sent to sign in and returned to the same show. There is no separate request-a-license step.
 
 ## Out of scope
 

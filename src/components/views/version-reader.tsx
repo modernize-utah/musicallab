@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { PageContainer, PageHeader } from "@/components/common/page";
+import { ErrorState, LoadingState } from "@/components/common/states";
 import { queryKeys } from "@/lib/query-keys";
 
 type FrozenVersion = {
@@ -29,8 +30,11 @@ export function VersionReader({ projectId, versionId }: { projectId: string; ver
         </Link>
       </p>
       <PageHeader title={current ? `Version ${current.number}` : "Version"} />
-      {version.isPending ? <p className="text-sm text-muted-foreground">Loading version…</p> : null}
-      {version.error ? <p role="alert">{version.error.message}</p> : null}
+      {version.isPending ? <LoadingState label="Loading version…" /> : null}
+      {version.error ? <ErrorState error={version.error} retry={() => void version.refetch()} /> : null}
+      {current ? (
+        <p>Version {current.number} is a frozen snapshot of this project. It does not change when the working script changes.</p>
+      ) : null}
       {current?.label ? <p className="text-sm">{current.label}</p> : null}
       {current?.acts.map((act) => (
         <section key={act.sourceId} aria-label={act.title} className="flex flex-col gap-3">

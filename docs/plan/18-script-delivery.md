@@ -74,7 +74,7 @@ The same paths under `/api/bff`. The download route returns the PDF with a filen
 
 ### 5. Interface
 
-The production home links to the first scene. The scene page has Next and Previous, a download link, and the notes. At a viewport of 390 pixels wide the scene text is in one column and the controls are reachable. `/app/productions/[licenseId]/order-scripts` is the order form for admins.
+The production home lists scenes under each act and offers Start reading, or Continue reading after a scene has been opened. The scene page keeps the script lines as the focus. Previous and next name the destination scene. Downloads name the PDF and whether the file is one scene or the full script. Production notes appear only when the scene has notes. At a viewport of 390 pixels wide the scene text is in one column and the controls are reachable. `/app/productions/[licenseId]/order-scripts` is the order form for admins. The form shows quantity, recipient, and a total from the unit price before submit. Success names the order id, quantity, total, and status. A failed submit keeps the draft. A requested order can be cancelled here. Earlier orders cannot be listed on this screen. A member who cannot order sees that explanation and a way back to the script.
 
 Playwright: read a scene, follow Next, and place an order whose stored price matches the terms. Run the scene assertion at a narrow viewport.
 

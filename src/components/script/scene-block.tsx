@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { NoteThread } from "@/components/views/note-thread";
 import { SceneRevisions } from "@/components/views/revision-compare";
 import { Button } from "@/components/ui/button";
@@ -80,15 +81,21 @@ function useAddLine(projectId: string, sceneId: string, onSaved: () => void) {
 }
 
 function PresenceForm({ projectId, scene, script, onChange }: FormProps) {
+  const [dirty, setDirty] = useState(false);
+  useUnsavedField(`presence-${scene.id}`, dirty);
   const save = useMutation({
     mutationFn: (presence: Presence) =>
       apiFetch(`/api/bff/lab-projects/${projectId}/scenes/${scene.id}/presence`, { method: "PUT", body: presence }),
-    onSuccess: onChange,
+    onSuccess: () => {
+      setDirty(false);
+      onChange();
+    },
   });
   return (
     <form
       className="flex flex-col gap-3"
       aria-label={`Who is in ${scene.title}`}
+      onChange={() => setDirty(true)}
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -121,6 +128,7 @@ function PresenceForm({ projectId, scene, script, onChange }: FormProps) {
 function DialogForm({ projectId, scene, script, onChange }: FormProps) {
   const [speaker, setSpeaker] = useState("");
   const [line, setLine] = useState("");
+  useUnsavedField(`dialog-${scene.id}`, Boolean(speaker || line.trim()));
   const add = useAddLine(projectId, scene.id, () => {
     setLine("");
     onChange();
@@ -163,6 +171,7 @@ function DialogForm({ projectId, scene, script, onChange }: FormProps) {
 
 function LyricForm({ projectId, scene, onChange }: Omit<FormProps, "script">) {
   const [lyric, setLyric] = useState("");
+  useUnsavedField(`lyric-${scene.id}`, Boolean(lyric.trim()));
   const add = useAddLine(projectId, scene.id, () => {
     setLyric("");
     onChange();
@@ -187,14 +196,27 @@ function LyricForm({ projectId, scene, onChange }: Omit<FormProps, "script">) {
 function SongForm({ projectId, scene, script, onChange }: FormProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  useUnsavedField(`song-${scene.id}`, Boolean(title.trim() || description.trim()));
+  const createdSongId = useRef<string | null>(null);
   const add = useMutation({
     mutationFn: async (singers: { characterIds: string[]; ensembleIds: string[] }) => {
-      const created = await apiFetch<{ song: { id: string } }>(`/api/bff/lab-projects/${projectId}/songs`, {
-        body: { sceneId: scene.id, title, description },
-      });
-      await apiFetch(`/api/bff/lab-projects/${projectId}/songs/${created.song.id}/singers`, { method: "PUT", body: singers });
+      const songId =
+        createdSongId.current ??
+        (
+          await apiFetch<{ song: { id: string } }>(`/api/bff/lab-projects/${projectId}/songs`, {
+            body: { sceneId: scene.id, title, description },
+          })
+        ).song.id;
+      createdSongId.current = songId;
+      try {
+        await apiFetch(`/api/bff/lab-projects/${projectId}/songs/${songId}/singers`, { method: "PUT", body: singers });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : "The singers did not save.";
+        throw new Error(`${title} was created, but the singers did not save. ${detail}. Retry assigns singers without creating another song.`);
+      }
     },
     onSuccess: () => {
+      createdSongId.current = null;
       setTitle("");
       setDescription("");
       onChange();
@@ -234,6 +256,7 @@ function SongForm({ projectId, scene, script, onChange }: FormProps) {
 
 function LyricLink({ projectId, line, songs, onChange }: { projectId: string; line: ScriptLine; songs: ProjectSong[]; onChange: () => void }) {
   const [songId, setSongId] = useState(line.songId ?? "");
+  useUnsavedField(`lyric-link-${line.id}`, songId !== (line.songId ?? ""));
   const link = useMutation({
     mutationFn: () => apiFetch(`/api/bff/lab-projects/${projectId}/contents/${line.id}/song`, { body: { songId: songId || null } }),
     onSuccess: onChange,

@@ -8,7 +8,7 @@ The target is WCAG 2.2 AA.
 - A skip link points at `#main`. Each page has one `main`.
 - Navigation has an accessible name: `Primary`, `Mobile`, or `Application`.
 - The current app link sets `aria-current="page"`.
-- Icon buttons have `aria-label`. The theme toggle sets `aria-pressed`.
+- Icon buttons have `aria-label`. The theme control is a radio menu named for the active choice (`Theme: System`, `Theme: Light`, or `Theme: Dark`).
 - Form fields use `Label` with `htmlFor`.
 - Alerts use the shadcn alert, which has `role="alert"`.
 - The mobile menu is a dialog sheet with a title.

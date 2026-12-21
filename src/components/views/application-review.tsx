@@ -36,7 +36,11 @@ export function ApplicationReview({ auditionId, applicationId }: { auditionId: s
   const queryKey = queryKeys.productions.application(applicationId);
   const review = useQuery({
     queryKey,
-    queryFn: () => apiFetch<Review>(`/api/bff/auditions/${auditionId}/applications/${applicationId}`),
+    queryFn: async () => {
+      const payload = await apiFetch<Review>(`/api/bff/auditions/${auditionId}/applications/${applicationId}`);
+      await client.invalidateQueries({ queryKey: queryKeys.productions.auditionApplications(auditionId) });
+      return payload;
+    },
   });
   const [body, setBody] = useState("");
   const save = useMutation({
@@ -55,7 +59,7 @@ export function ApplicationReview({ auditionId, applicationId }: { auditionId: s
 
   return (
     <PageContainer>
-      <PageHeader title={personLabel({ userId: application.userId, ...profile }, "Applicant")} description="Audition application" />
+      <PageHeader title={personLabel({ userId: application.userId, ...profile }, "Applicant")} description="Opening this application marks it seen." />
       <PageSection title="Performer profile">
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Vocal range</dt>
@@ -67,7 +71,13 @@ export function ApplicationReview({ auditionId, applicationId }: { auditionId: s
           {profile.media.length ? (
             <>
               <dt className="text-muted-foreground">Media</dt>
-              <dd>{profile.media.map((item) => humanize(item.kind)).join(", ")}</dd>
+              <dd>
+                {profile.media.map((item) => (
+                  <a key={item.pathname} className="mr-3 underline underline-offset-4" href={item.pathname.startsWith("http") ? item.pathname : `/api/bff/applications/${application.id}/video`}>
+                    {humanize(item.kind)}
+                  </a>
+                ))}
+              </dd>
             </>
           ) : null}
         </dl>

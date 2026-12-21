@@ -2,38 +2,35 @@
 
 import { useState } from "react";
 import { useCreateNote, useNotes } from "@/hooks/use-notes";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useTenantDraftDirty } from "@/hooks/use-tenant-draft-dirty";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { NotesSkeleton } from "@/components/views/notes-skeleton";
 import { PageContainer, PageHeader } from "@/components/common/page";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 
 export function NotesView() {
   const notes = useNotes();
   const createNote = useCreateNote();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  useTenantDraftDirty(title.trim().length > 0 || body.trim().length > 0);
 
-  if (notes.isLoading) {
-    return <NotesSkeleton />;
+  if (notes.isPending) return <LoadingState label="Loading notes…" />;
+  if (notes.isError) {
+    return (
+      <PageContainer>
+        <PageHeader title="Notes" description="Notes are stored only for the active tenant." />
+        <ErrorState error={notes.error} retry={() => void notes.refetch()} />
+      </PageContainer>
+    );
   }
 
   return (
     <PageContainer>
-      <div className="space-y-1">
-        <PageHeader title="Notes" />
-        <p className="text-sm text-muted-foreground">Notes are stored only for the active tenant.</p>
-      </div>
-
-      {notes.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Notes could not be loaded</AlertTitle>
-          <AlertDescription>{notes.error.message}</AlertDescription>
-        </Alert>
-      ) : null}
+      <PageHeader title="Notes" description="Notes are stored only for the active tenant." />
 
       <Card>
         <CardHeader>
@@ -56,33 +53,16 @@ export function NotesView() {
               );
             }}
           >
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="note-title">Title</Label>
-              <Input
-                id="note-title"
-                name="title"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                required
-                maxLength={160}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="note-body">Body</Label>
-              <Textarea
-                id="note-body"
-                name="body"
-                value={body}
-                onChange={(event) => setBody(event.target.value)}
-                rows={4}
-              />
-            </div>
-            {createNote.isError ? (
-              <Alert variant="destructive">
-                <AlertTitle>Could not save</AlertTitle>
-                <AlertDescription>{createNote.error.message}</AlertDescription>
-              </Alert>
-            ) : null}
+            <FormField label="Title">
+              {(field) => (
+                <Input {...field} name="title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={160} />
+              )}
+            </FormField>
+            <FormField label="Body">
+              {(field) => <Textarea {...field} name="body" value={body} onChange={(event) => setBody(event.target.value)} rows={4} />}
+            </FormField>
+            <FormError error={createNote.error} />
+            <FormStatus message={createNote.isSuccess ? "Note saved." : null} />
             <Button type="submit" disabled={createNote.isPending}>
               {createNote.isPending ? "Saving" : "Save note"}
             </Button>
@@ -111,12 +91,7 @@ export function NotesView() {
           ))}
         </ul>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>No notes yet</CardTitle>
-            <CardDescription>Create the first note for this tenant.</CardDescription>
-          </CardHeader>
-        </Card>
+        <EmptyState title="No notes yet" description="Create the first note for this tenant." />
       )}
     </PageContainer>
   );

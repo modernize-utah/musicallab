@@ -28,7 +28,7 @@ export type ProductionInvite = {
 };
 
 export type PeopleRepository = {
-  license(licenseId: string): Promise<{ producerTenantId: string; status: string; state: string | null } | null>;
+  license(licenseId: string): Promise<{ producerTenantId: string; status: string; state: string | null; title: string } | null>;
   role(tenantId: string, userId: string): Promise<string | null>;
   ensureMember(tenantId: string, userId: string): Promise<void>;
   assignments(tenantId: string, licenseId: string): Promise<ProductionPerson[]>;
@@ -42,6 +42,8 @@ export type PeopleRepository = {
   policies(): Promise<MinorPolicy[]>;
   birthDate(userId: string): Promise<string | null>;
   savePerformer(userId: string, fields: { vocalRange: string; training: string; interests: string }): Promise<void>;
+  readPerformer(userId: string): Promise<{ vocalRange: string; training: string; interests: string }>;
+  listMedia(userId: string): Promise<Array<{ id: string; kind: string; url: string }>>;
   insertMedia(userId: string, media: { kind: string; url: string; pathname: string; contentType: string }): Promise<void>;
   insertInvite(tenantId: string, invite: { licenseId: string; email: string; positions: Position[]; tokenHash: string; expiresAt: Date }): Promise<string>;
   findInvite(tokenHash: string): Promise<{ id: string; tenantId: string; licenseId: string; email: string; positions: string[]; expiresAt: string; acceptedAt: string | null } | null>;
@@ -148,6 +150,22 @@ export function createPeopleService(
       }
       return invite;
     },
+    async previewInvite(actor: Actor, token: string) {
+      const invite = await repository.findInvite(hashToken(token));
+      if (!invite || invite.acceptedAt || new Date(invite.expiresAt).getTime() <= now().getTime()) {
+        throw new ValidationError("This invite is no longer valid");
+      }
+      const license = await repository.license(invite.licenseId);
+      if (!license) throw new ValidationError("This invite is no longer valid");
+      const email = actor.email?.trim().toLowerCase() ?? "";
+      return {
+        title: license.title,
+        positions: invite.positions,
+        email: invite.email,
+        accountEmail: actor.email ?? "",
+        wrongAccount: !email || email !== invite.email,
+      };
+    },
     async accept(actor: Actor, token: string) {
       const invite = await repository.findInvite(hashToken(token));
       if (!invite || invite.acceptedAt || new Date(invite.expiresAt).getTime() <= now().getTime()) {
@@ -207,6 +225,12 @@ export function createPeopleService(
       }
       await repository.insertRelationship(license.producerTenantId, input);
       return input;
+    },
+    async readProfile(actor: Actor) {
+      return repository.readPerformer(actor.userId ?? "");
+    },
+    async listMedia(actor: Actor) {
+      return repository.listMedia(actor.userId ?? "");
     },
     async updateProfile(actor: Actor, fields: { vocalRange: string; training: string; interests: string }) {
       await repository.savePerformer(actor.userId ?? "", {

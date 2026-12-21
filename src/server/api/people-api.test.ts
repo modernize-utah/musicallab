@@ -10,7 +10,7 @@ function api() {
     ["user_admin", "1990-01-01"],
   ]);
   const repository: PeopleRepository = {
-    license: async (id) => (id === "lic_a" ? { producerTenantId: "tenant_a", status: "accepted", state: null } : null),
+    license: async (id) => (id === "lic_a" ? { producerTenantId: "tenant_a", status: "accepted", state: null, title: "Harbor" } : null),
     role: async (tenantId, userId) => (tenantId === "tenant_a" && userId === "user_admin" ? "owner" : tenantId === "tenant_b" && userId === "user_b" ? "owner" : null),
     ensureMember: async () => undefined,
     assignments: async () => assignments.map((position) => ({ userId: "user_youth", position })),
@@ -28,6 +28,8 @@ function api() {
     policies: async () => [{ state: "default", guardianRequiredUnder: 18, chatLimited: true }],
     birthDate: async (userId) => births.get(userId) ?? null,
     savePerformer: async () => undefined,
+    readPerformer: async () => ({ vocalRange: "", training: "", interests: "" }),
+    listMedia: async () => [],
     insertMedia: async () => undefined,
     insertInvite: async () => "invite_1",
     findInvite: async () => null,

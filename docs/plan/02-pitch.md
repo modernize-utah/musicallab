@@ -58,7 +58,7 @@ All of these tables are platform-tenant owned. Each has `tenant_id`, an index on
 | `position` | Integer order |
 | `created_at` | |
 
-Public scope may read a pitch only when `status = published`, and may read materials for that pitch only. The select for a public pitch is the columns the public page renders. It does not include `owner_user_id` until the page is specified to show an author name; this phase shows the author's display name, so the public service returns the display name and not the user id.
+Public scope may read a pitch only when `status = published`, and may read materials for that pitch only. The select for a public pitch is the columns the public page renders, plus `pathname` so the download route can stream the private blob. The public page and public JSON still omit `pathname`. It does not include `owner_user_id` until the page is specified to show an author name; this phase shows the author's display name, so the public service returns the display name and not the user id.
 
 ## Legacy
 
@@ -110,16 +110,20 @@ Route test: the owner of pitch A cannot `PATCH` a pitch owned by someone else in
 | `GET`, `POST /api/bff/pitches` | List mine, create |
 | `GET`, `PATCH /api/bff/pitches/:id` | Read and update |
 | `POST /api/bff/pitches/:id/materials` | Multipart file or JSON link and text |
+| `GET /api/bff/pitches/:id/materials/:materialId` | Streams a private file or artwork for the author or staff |
+| `DELETE /api/bff/pitches/:id/materials/:materialId` | Removes one |
 | `POST /api/bff/pitches/:id/publish` | Publish |
 | `POST /api/bff/pitches/:id/unpublish` | Unpublish |
 
 Session required. 401 with no session. The public page does not use these routes.
 
+`GET /api/pitches/:slug/materials/:materialId` streams a published file or artwork with no session. A draft slug or a missing file is 404.
+
 ### 5. Interface
 
 - `/app/pitches` lists the member's pitches and creates one.
-- `/app/pitches/[id]` edits the title, premise, outline, storyline, and materials, then publishes.
-- `/pitches/[slug]` is a Server Component. It renders the title and any non-empty text and materials. A missing or draft slug is a not-found page.
+- `/app/pitches/[id]` edits the title, premise, outline, storyline, and materials, then publishes. Each material can be opened or downloaded, or it says it is unavailable. The file input clears after a successful or failed upload. Remove names the material, and duplicate titles are numbered.
+- `/pitches/[slug]` is a Server Component. It renders the title and any non-empty text and materials, with the same open, download, or unavailable access. A missing or draft slug is a not-found page.
 
 Playwright: create a pitch, add a theme note, publish, and open the public URL. A second signed-in user does not see the draft in their list.
 

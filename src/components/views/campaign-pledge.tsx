@@ -26,7 +26,7 @@ export function CampaignPledge({ slug, packages }: { slug: string; packages: Cam
           <li key={pkg.id} className="flex flex-col gap-3 rounded-xl border border-border p-4">
             <div className="flex items-baseline justify-between gap-2">
               <p className="font-medium">{pkg.name}</p>
-              <p className="text-sm">{formatCents(pkg.priceCents)}</p>
+              <p className="text-lg font-semibold tracking-tight">{formatCents(pkg.priceCents)}</p>
             </div>
             {pkg.perks.length ? (
               <ul className="text-sm text-muted-foreground">

@@ -58,6 +58,8 @@ function appFor(store: Map<string, Note[]>) {
     get: async () => null,
     list: async () => [],
     getPublic: async () => null,
+    readMaterialFile: async () => null,
+    readPublicMaterialFile: async () => null,
     listPublished: async () => [],
   };
   const ratings = {

@@ -11,6 +11,7 @@ import { catalogLabel, workflowLabel } from "@/lib/lab-project";
 import { queryKeys } from "@/lib/query-keys";
 
 type DemoFile = { id: string; slot: string; songId: string | null; label: string; authorship: string };
+type MissingSlot = { slot: string; songId: string | null; title: string };
 type Demo = {
   workflowPhase: string;
   catalogStatus: string;
@@ -20,6 +21,7 @@ type Demo = {
   pmAccepted: boolean;
   files: DemoFile[];
   songs: Array<{ id: string; title: string }>;
+  missing: MissingSlot[];
 };
 
 const SONG_SLOTS = [
@@ -34,6 +36,24 @@ const AI_DEMO = { value: "ai_demo", label: "AI demo" };
 function savedStatus(file: DemoFile | undefined) {
   if (!file) return "Missing";
   return `Saved ${file.label} as ${file.authorship === "ai_demo" ? "AI demo" : "human"}`;
+}
+
+const SLOT_LABEL: Record<string, string> = {
+  book: "Book",
+  melody_sheet: "Melody sheet",
+  demo_audio: "Demo recording",
+  backing_track: "Backing track",
+};
+
+function stillNeeded(data: Demo) {
+  const slots = (data.missing ?? []).map((item) =>
+    item.slot === "book" ? "Book" : `${SLOT_LABEL[item.slot] ?? item.slot} for ${item.title}`,
+  );
+  return [
+    ...slots,
+    ...(data.ownerAccepted ? [] : ["Owner acceptance"]),
+    ...(data.pmAccepted ? [] : ["Project manager acceptance"]),
+  ];
 }
 
 export function DemoPackage({ projectId }: { projectId: string }) {
@@ -52,6 +72,8 @@ export function DemoPackage({ projectId }: { projectId: string }) {
   const find = (slot: string, songId: string | null) =>
     data.files.find((file) => file.slot === slot && file.songId === songId);
   const endpoint = `/api/bff/lab-projects/${projectId}/demo-slots`;
+  const gaps = stillNeeded(data);
+  const blocked = (data.missing ?? []).length > 0;
 
   return (
     <PageContainer>
@@ -60,9 +82,16 @@ export function DemoPackage({ projectId }: { projectId: string }) {
         description={`${workflowLabel(data.workflowPhase)} · ${catalogLabel(data.catalogStatus)}`}
       />
       <DualConfirmation verb="accepted" owner={data.ownerAccepted} manager={data.pmAccepted}>
+        {gaps.length > 0 ? (
+          <ul aria-label="Still needed" className="flex flex-col gap-1 text-sm">
+            {gaps.map((gap) => (
+              <li key={gap}>{gap}</li>
+            ))}
+          </ul>
+        ) : null}
         {data.acceptAs && data.workflowPhase === "demo_creation" ? (
           <>
-            <Button type="button" disabled={accepted || accept.isPending} onClick={() => accept.mutate()}>
+            <Button type="button" disabled={blocked || accepted || accept.isPending} onClick={() => accept.mutate()}>
               {`Accept as ${who}`}
             </Button>
             {accepted ? (

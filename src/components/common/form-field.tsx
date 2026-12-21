@@ -62,9 +62,10 @@ export function FormError({ error, className }: { error?: unknown; className?: s
 
 /** A polite status message, such as "Saved." Renders nothing without a message. */
 export function FormStatus({ message, className }: { message?: string | null; className?: string }) {
+  if (!message) return null;
   return (
-    <p role="status" className={cn("text-sm text-muted-foreground empty:hidden", className)}>
-      {message ?? ""}
+    <p role="status" className={cn("text-sm text-muted-foreground", className)}>
+      {message}
     </p>
   );
 }

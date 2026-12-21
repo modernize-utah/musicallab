@@ -144,15 +144,16 @@ test("a company adds a rehearsal and opening night, downloads the PDF, and opens
   const licenseId = new URL(page.url()).pathname.split("/").pop();
   await page.goto(`/app/productions/${licenseId}/schedule`);
   const schedule = main(page);
+  await schedule.getByRole("button", { name: "Add an event" }).click();
   await schedule.getByLabel("Title").fill("Harbor rehearsal");
   await schedule.getByLabel("Starts").fill("2027-05-02T17:00");
   await schedule.getByLabel("Kind").selectOption("rehearsal");
   await schedule.getByRole("button", { name: "Add event" }).click();
-  await expect(schedule.getByText("Harbor rehearsal")).toBeVisible({ timeout: 45_000 });
+  await expect(schedule.getByText("Harbor rehearsal", { exact: true })).toBeVisible({ timeout: 45_000 });
   await schedule.getByLabel("Title").fill("Opening night");
   await schedule.getByLabel("Kind").selectOption("opening");
   await schedule.getByRole("button", { name: "Add event" }).click();
-  await expect(schedule.getByText("Opening night")).toBeVisible({ timeout: 45_000 });
+  await expect(schedule.getByText("Opening night", { exact: true })).toBeVisible({ timeout: 45_000 });
   const schedulePdf = await page.request.get(`/api/bff/productions/${licenseId}/schedule.pdf`);
   expect(schedulePdf.ok(), await schedulePdf.text()).toBeTruthy();
   expect(schedulePdf.headers()["content-type"]).toContain("application/pdf");
@@ -160,11 +161,40 @@ test("a company adds a rehearsal and opening night, downloads the PDF, and opens
   await page.getByRole("alertdialog").getByRole("button", { name: "Rotate", exact: true }).click();
   await expect(schedule.getByText(/Subscribe:/)).toBeVisible({ timeout: 45_000 });
   const feed = (await schedule.getByText(/Subscribe:/).textContent()) ?? "";
-  const ical = await page.request.get(feed.replace("Subscribe:", "").trim());
+  const feedPath = feed.replace("Subscribe:", "").trim();
+  const ical = await page.request.get(feedPath);
   expect(ical.ok(), await ical.text()).toBeTruthy();
   const calendar = await ical.text();
   expect(calendar).toContain("Harbor rehearsal");
   expect(calendar).toContain("Opening night");
+  const member = await createSession("member");
+  const invited = (await json(
+    await page.request.post(`/api/bff/productions/${licenseId}/invites`, {
+      data: { email: `${member.userId}@example.com`, positions: ["crew"] },
+    }),
+  )) as { invite: { acceptPath?: string } };
+  const token = invited.invite.acceptPath?.split("/").pop() ?? "";
+  await applySession(member);
+  expect((await page.request.post("/api/bff/productions/invites/accept", { data: { token } })).ok()).toBeTruthy();
+  await page.goto(`/app/productions/${licenseId}/schedule`);
+  const memberSchedule = main(page);
+  await expect(memberSchedule.getByText("No member calendar feed is listed here. An editor can rotate a link and share it.")).toBeVisible({
+    timeout: 45_000,
+  });
+  await expect(memberSchedule.getByRole("button", { name: "Add an event" })).toHaveCount(0);
+  await applySession(buyer);
+  await page.goto(`/app/productions/${licenseId}/schedule`);
+  const editor = main(page);
+  await editor.getByRole("button", { name: "Edit Harbor rehearsal" }).click();
+  await editor.getByLabel("Title for Harbor rehearsal").fill("Harbor call");
+  await editor.getByRole("button", { name: "Save Harbor rehearsal" }).click();
+  await expect(editor.getByText("Harbor call", { exact: true })).toBeVisible({ timeout: 45_000 });
+  await applySession(member);
+  await page.goto(`/app/productions/${licenseId}/schedule`);
+  await expect(main(page).getByText("Harbor call", { exact: true })).toBeVisible({ timeout: 45_000 });
+  const updatedFeed = await page.request.get(feedPath);
+  expect(updatedFeed.ok(), await updatedFeed.text()).toBeTruthy();
+  expect(await updatedFeed.text()).toContain("Harbor call");
   await applySession(outsider);
   const denied = await page.request.get(`/api/bff/productions/${licenseId}/script`);
   expect(denied.status()).toBe(404);

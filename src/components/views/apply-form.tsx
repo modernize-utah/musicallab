@@ -5,8 +5,9 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { PageContainer, PageHeader } from "@/components/common/page";
+import { ErrorState, LoadingState } from "@/components/common/states";
 import { queryKeys } from "@/lib/query-keys";
 
 type Audition = {
@@ -39,26 +40,35 @@ export function ApplyForm({ auditionId }: { auditionId: string }) {
     submit.mutate();
   }
 
-  if (!audition.data) return <p>{audition.isError ? audition.error.message : "Loading audition…"}</p>;
+  if (audition.isPending) return <LoadingState label="Loading audition…" />;
+  if (audition.isError || !audition.data) {
+    return <ErrorState error={audition.error ?? new Error("Audition could not be loaded")} retry={() => void audition.refetch()} />;
+  }
   return (
     <PageContainer size="narrow">
       <PageHeader title={audition.data.audition.title} />
       <form className="flex flex-col gap-3" onSubmit={onSubmit}>
         {audition.data.audition.questions.map((question) => (
-          <div key={question.id} className="flex flex-col gap-2">
-            <Label htmlFor={question.id}>{question.prompt}</Label>
-            <Input id={question.id} value={answers[question.id] ?? ""} onChange={(event) => setAnswers({ ...answers, [question.id]: event.target.value })} />
-          </div>
+          <FormField key={question.id} label={question.prompt}>
+            {(field) => (
+              <Input
+                {...field}
+                value={answers[question.id] ?? ""}
+                onChange={(event) => setAnswers({ ...answers, [question.id]: event.target.value })}
+              />
+            )}
+          </FormField>
         ))}
         {audition.data.audition.videoAllowed ? (
-          <>
-            <Label htmlFor="audition-video">Video</Label>
-            <Input id="audition-video" type="file" accept="video/*" onChange={(event) => setVideo(event.target.files?.[0] ?? null)} />
-          </>
+          <FormField label="Video">
+            {(field) => <Input {...field} type="file" accept="video/*" onChange={(event) => setVideo(event.target.files?.[0] ?? null)} />}
+          </FormField>
         ) : null}
-        <Button type="submit">Submit application</Button>
-        {submit.isError ? <p role="alert">{submit.error.message}</p> : null}
-        {submit.isSuccess ? <p>Application submitted.</p> : null}
+        <Button type="submit" disabled={submit.isPending}>
+          {submit.isPending ? "Submitting…" : "Submit application"}
+        </Button>
+        <FormError error={submit.error} />
+        <FormStatus message={submit.isSuccess ? "Application submitted." : null} />
       </form>
     </PageContainer>
   );

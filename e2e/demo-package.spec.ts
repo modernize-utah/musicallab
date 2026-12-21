@@ -98,6 +98,14 @@ test("the owner and project manager check off a complete demo package", async ({
   const owner = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: "Demo package" }) });
   await owner.getByRole("button", { name: "Accept as owner" }).click();
   await expect(owner.getByText("Owner accepted")).toBeVisible({ timeout: 45_000 });
+  const ownerBook = owner.locator("form").filter({ has: page.getByRole("heading", { name: "Book" }) });
+  await ownerBook.getByLabel("Book file").setInputFiles(pdf);
+  await ownerBook.getByRole("button", { name: "Upload book" }).click();
+  await expect(owner.getByText("Owner has not accepted")).toBeVisible({ timeout: 45_000 });
+  await expect(owner.getByText("Project manager has not accepted")).toBeVisible();
+  await expect(owner.getByRole("list", { name: "Still needed" })).toContainText("Owner acceptance");
+  await owner.getByRole("button", { name: "Accept as owner" }).click();
+  await expect(owner.getByText("Owner accepted")).toBeVisible({ timeout: 45_000 });
 
   await applySession(staff);
   await page.goto(`/app/lab-projects/${project.id}/demo`);

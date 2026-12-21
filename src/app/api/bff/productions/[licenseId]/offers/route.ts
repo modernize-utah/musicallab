@@ -7,8 +7,8 @@ const NOT_FOUND = "Production was not found";
 export const GET = bffRoute({
   notFound: NOT_FOUND,
   run: async ({ actor, params }) => {
-    const offers = await getTicketService().listOffers(actor, params.licenseId);
-    return offers && Response.json({ offers });
+    const desk = await getTicketService().listOffers(actor, params.licenseId);
+    return desk && Response.json(desk);
   },
 });
 

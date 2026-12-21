@@ -17,6 +17,8 @@ export type DeliveredScene = PdfScene & {
   id: string;
   previousId: string | null;
   nextId: string | null;
+  previousTitle: string | null;
+  nextTitle: string | null;
   showTitle: string;
 };
 
@@ -62,6 +64,8 @@ function linked(scenes: DeliveredScene[], showTitle: string): DeliveredScene[] {
     showTitle,
     previousId: scenes[index - 1]?.id ?? null,
     nextId: scenes[index + 1]?.id ?? null,
+    previousTitle: scenes[index - 1]?.title ?? null,
+    nextTitle: scenes[index + 1]?.title ?? null,
   }));
 }
 

@@ -16,7 +16,7 @@ import { NativeSelect } from "@/components/common/native-select";
 import { ConfirmButton } from "@/components/common/confirm-button";
 import { Checkbox } from "@/components/common/checkbox";
 import { FormError, FormField } from "@/components/common/form-field";
-import { QueryState } from "@/components/common/states";
+import { LoadingState, QueryState } from "@/components/common/states";
 
 type Decision = { score: number; decision: StaffDecisionName; tosCompliant: boolean; comment: string };
 
@@ -39,7 +39,7 @@ export function StaffDecisionForm({ pitchId }: { pitchId: string }) {
   return (
     <PageContainer>
       <PageHeader title={pitch.data?.pitch.title ?? "Pitch decision"} back={{ href: "/app/staff/pitches", label: "Pitch queue" }} />
-      <QueryState query={pitch}>
+      <QueryState query={pitch} loading={<LoadingState label="Loading pitch decision…" />}>
         {({ pitch: current, labProjectId }) => (
           <>
             <PitchStandingView standing={current.summary} />
@@ -60,17 +60,27 @@ export function StaffDecisionForm({ pitchId }: { pitchId: string }) {
 
 function DecisionForm({ pitchId, saved }: { pitchId: string; saved: Decision | null }) {
   const queryClient = useQueryClient();
-  const [score, setScore] = useState(String(saved?.score ?? 5));
-  const [decision, setDecision] = useState<StaffDecisionName>(saved?.decision ?? "greenlit");
+  const [score, setScore] = useState(saved ? String(saved.score) : "");
+  const [decision, setDecision] = useState<StaffDecisionName | "">(saved?.decision ?? "");
   const [tosCompliant, setTosCompliant] = useState(saved?.tosCompliant ?? false);
   const [comment, setComment] = useState(saved?.comment ?? "");
+  const scoreNumber = Number(score);
+  const explicit =
+    Number.isInteger(scoreNumber) &&
+    scoreNumber >= 1 &&
+    scoreNumber <= 5 &&
+    (decision === "greenlit" || decision === "rejected");
 
   const save = useMutation({
-    mutationFn: () =>
-      apiFetch<{ pitch: StaffPitch }>(`/api/bff/staff/pitches/${pitchId}/decision`, {
+    mutationFn: () => {
+      if (!explicit || (decision !== "greenlit" && decision !== "rejected")) {
+        throw new Error("Choose a staff score and a decision.");
+      }
+      return apiFetch<{ pitch: StaffPitch }>(`/api/bff/staff/pitches/${pitchId}/decision`, {
         method: "PUT",
-        body: { score: Number(score), decision, tosCompliant, comment },
-      }),
+        body: { score: scoreNumber, decision, tosCompliant, comment },
+      });
+    },
     onSuccess: (result) => {
       queryClient.setQueryData<StaffPitchPayload>(queryKeys.pitches.staffDetail(pitchId), (previous) =>
         previous ? { ...previous, pitch: result.pitch } : previous,
@@ -80,12 +90,11 @@ function DecisionForm({ pitchId, saved }: { pitchId: string; saved: Decision | n
   });
 
   return (
-    <PageSection title="Decision">
+    <PageSection title="Decision" description="Confirm before saving. Greenlit unlocks sponsorship when other gates are met.">
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          save.mutate();
         }}
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -96,7 +105,12 @@ function DecisionForm({ pitchId, saved }: { pitchId: string; saved: Decision | n
           </FormField>
           <FormField label="Decision">
             {(field) => (
-              <NativeSelect {...field} value={decision} onChange={(event) => setDecision(event.target.value as StaffDecisionName)}>
+              <NativeSelect
+                {...field}
+                value={decision}
+                onChange={(event) => setDecision(event.target.value as StaffDecisionName | "")}
+              >
+                <option value="">Choose a decision</option>
                 <option value="greenlit">Greenlit</option>
                 <option value="rejected">Rejected</option>
               </NativeSelect>
@@ -108,9 +122,22 @@ function DecisionForm({ pitchId, saved }: { pitchId: string; saved: Decision | n
           {(field) => <Textarea {...field} value={comment} onChange={(event) => setComment(event.target.value)} />}
         </FormField>
         <FormError error={save.error} />
-        <Button type="submit" className="w-fit" disabled={save.isPending}>
+        <ConfirmButton
+          className="w-fit"
+          title={decision === "rejected" ? "Reject this pitch?" : "Greenlight this pitch?"}
+          description={
+            decision === "rejected"
+              ? `This records a rejection with score ${score}. The pitch stays published but is blocked from sponsorship.`
+              : `This records a staff greenlight with score ${score}. Sponsorship still requires rating gates and terms of service.`
+          }
+          confirmLabel="Save decision"
+          disabled={save.isPending || !explicit}
+          onConfirm={() => {
+            if (explicit) save.mutate();
+          }}
+        >
           Save decision
-        </Button>
+        </ConfirmButton>
       </form>
     </PageSection>
   );
@@ -123,10 +150,12 @@ function SponsorPanel({ pitchId }: { pitchId: string }) {
     queryFn: () => apiFetch<{ people: Array<{ userId: string; email: string }> }>("/api/bff/staff/people"),
   });
   const [chosen, setChosen] = useState("");
-  const managerId = chosen || people.data?.people[0]?.userId || "";
+  const chosenPerson = people.data?.people.find((person) => person.userId === chosen);
   const sponsor = useMutation({
-    mutationFn: () =>
-      apiFetch<{ project: { id: string } }>(`/api/bff/staff/pitches/${pitchId}/sponsor`, { body: { projectManagerUserId: managerId } }),
+    mutationFn: () => {
+      if (!chosen) throw new Error("Choose a project manager.");
+      return apiFetch<{ project: { id: string } }>(`/api/bff/staff/pitches/${pitchId}/sponsor`, { body: { projectManagerUserId: chosen } });
+    },
     onSuccess: (result) => router.push(`/app/lab-projects/${result.project.id}`),
   });
 
@@ -134,7 +163,8 @@ function SponsorPanel({ pitchId }: { pitchId: string }) {
     <PageSection title="Sponsorship" description="Sponsoring creates a lab project and names its project manager.">
       <FormField label="Project manager">
         {(field) => (
-          <NativeSelect {...field} value={managerId} onChange={(event) => setChosen(event.target.value)}>
+          <NativeSelect {...field} value={chosen} disabled={sponsor.isPending} onChange={(event) => setChosen(event.target.value)}>
+            <option value="">Choose a project manager</option>
             {(people.data?.people ?? []).map((person) => (
               <option key={person.userId} value={person.userId}>
                 {person.email}
@@ -147,10 +177,16 @@ function SponsorPanel({ pitchId }: { pitchId: string }) {
       <ConfirmButton
         className="w-fit"
         title="Sponsor this pitch?"
-        description="Sponsoring creates a lab project for the pitch and makes the selected person its project manager."
+        description={
+          chosenPerson
+            ? `Sponsoring creates a lab project for this pitch and makes ${chosenPerson.email} its project manager.`
+            : "Choose a project manager before sponsoring."
+        }
         confirmLabel="Sponsor"
-        disabled={sponsor.isPending || !managerId}
-        onConfirm={() => sponsor.mutate()}
+        disabled={sponsor.isPending || !chosen}
+        onConfirm={() => {
+          if (chosen) sponsor.mutate();
+        }}
       >
         Sponsor
       </ConfirmButton>

@@ -62,7 +62,13 @@ test("a campaign raises the plan's cash goal and opens demo creation", async ({ 
   const campaign = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: "Campaign" }) });
   await expect(campaign.getByLabel("Story")).toBeVisible({ timeout: 30_000 });
   await campaign.getByLabel("Story").fill("Help us arrange the score.");
+  await page.getByRole("link", { name: "Lab project", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("button", { name: "Stay" }).click();
+  await expect(campaign.getByLabel("Story")).toHaveValue("Help us arrange the score.");
+  await expect(campaign.getByText("You have unsaved changes.")).toBeVisible();
   await campaign.getByRole("button", { name: "Save story" }).click();
+  await expect(campaign.getByText("You have unsaved changes.")).toHaveCount(0, { timeout: 30_000 });
   await campaign.getByLabel("Package name").fill("Tickets for two");
   await campaign.getByLabel("Price (USD)").fill("50");
   await campaign.getByLabel("Inventory").fill("2");
@@ -77,6 +83,7 @@ test("a campaign raises the plan's cash goal and opens demo creation", async ({ 
   const publicCampaign = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: title }) });
   await expect(publicCampaign.getByText("Musical Lab runs this fundraiser. Musical Lab is a nonprofit subsidiary of Modernize Utah.")).toBeVisible({ timeout: 30_000 });
   await expect(publicCampaign.getByText("Checkout arrives through Zeffy. This page does not charge a card.")).toBeVisible();
+  await expect(publicCampaign.getByText("Money received $0.00")).toBeVisible();
   await publicCampaign.getByRole("button", { name: "Pledge" }).click();
   await expect(publicCampaign.getByText("Pledged.")).toBeVisible({ timeout: 30_000 });
 
@@ -86,11 +93,15 @@ test("a campaign raises the plan's cash goal and opens demo creation", async ({ 
   await expect(reconcile.getByLabel("Reference")).toBeVisible({ timeout: 30_000 });
   await reconcile.getByLabel("Reference").fill("zeffy-1");
   await reconcile.getByRole("button", { name: "Record paid" }).click();
-  await expect(reconcile.getByText("Raised $50.00")).toBeVisible({ timeout: 30_000 });
-  await reconcile.getByRole("button", { name: "Confirm providers" }).click();
-  await expect(reconcile.getByRole("button", { name: "Open demo creation" })).toBeEnabled({ timeout: 30_000 });
-  await reconcile.getByRole("button", { name: "Open demo creation" }).click();
-  await expect(reconcile.getByText("Demo creation")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("alertdialog").getByRole("button", { name: "Record paid" }).click();
+  await expect(reconcile.getByText("Money received $50.00")).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  const recorded = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: "Campaign" }) });
+  await expect(recorded.getByText("Money received $50.00")).toBeVisible({ timeout: 30_000 });
+  await recorded.getByRole("button", { name: "Confirm providers" }).click();
+  await expect(recorded.getByRole("button", { name: "Open demo creation" })).toBeEnabled({ timeout: 30_000 });
+  await recorded.getByRole("button", { name: "Open demo creation" }).click();
+  await expect(recorded.getByText("Demo creation", { exact: true })).toBeVisible({ timeout: 30_000 });
 
   await page.goto(`/app/lab-projects/${project.id}`);
   const home = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: title }) });

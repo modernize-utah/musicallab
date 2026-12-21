@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { PageSection } from "@/components/common/page";
 import { apiFetch } from "@/lib/api";
 import type { ChartSummary } from "@/hooks/use-tickets";
 
-function seatsFrom(text: string) {
+export function seatsFrom(text: string) {
   return text
     .split("\n")
     .map((line) => line.trim())
@@ -22,17 +22,32 @@ function seatsFrom(text: string) {
     });
 }
 
+export function chartProblem(labels: string) {
+  const seats = seatsFrom(labels);
+  if (!seats.length) return "A chart needs at least one seat";
+  const seen = new Set<string>();
+  for (const seat of seats) {
+    if (seen.has(seat.label)) return "Two seats cannot share a label";
+    seen.add(seat.label);
+  }
+  return null;
+}
+
 export function SeatingPanel({
   licenseId,
   charts,
+  canManage,
   onSaved,
 }: {
   licenseId: string;
   charts: ChartSummary[];
+  canManage: boolean;
   onSaved: (chart: ChartSummary) => Promise<void>;
 }) {
   const [name, setName] = useState("House");
   const [labels, setLabels] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const preview = useMemo(() => seatsFrom(labels), [labels]);
   const save = useMutation({
     mutationFn: () =>
       apiFetch<{ chart: ChartSummary }>(`/api/bff/productions/${licenseId}/charts`, {
@@ -54,34 +69,62 @@ export function SeatingPanel({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">No seating charts yet.</p>
+          <p className="text-sm text-muted-foreground">No seating charts yet. Paste seat labels to create the first chart.</p>
         )}
       </PageSection>
-      <PageSection title="New chart">
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            save.mutate();
-          }}
-        >
-          <FormField label="Chart name">
-            {(field) => <Input {...field} required value={name} onChange={(event) => setName(event.target.value)} />}
-          </FormField>
-          <FormField
-            label="Seat labels"
-            description="One seat per line. Write Section-Row-Seat, such as Orchestra-A-1, or just a label like A1."
+      <PageSection title="New chart" description="Preview the seats, then save. Duplicate labels stay on this form.">
+        {canManage ? (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const problem = chartProblem(labels);
+              setFormError(problem);
+              if (problem) return;
+              save.mutate();
+            }}
           >
-            {(field) => (
-              <Textarea {...field} required rows={6} placeholder={"Orchestra-A-1\nOrchestra-A-2"} value={labels} onChange={(event) => setLabels(event.target.value)} />
-            )}
-          </FormField>
-          <FormError error={save.error} />
-          <FormStatus message={save.data ? `Seats saved. Chart ${save.data.chart.name}.` : null} />
-          <Button type="submit" className="w-fit" disabled={save.isPending}>
-            Save seats
-          </Button>
-        </form>
+            <FormField label="Chart name">
+              {(field) => <Input {...field} required value={name} onChange={(event) => setName(event.target.value)} />}
+            </FormField>
+            <FormField
+              label="Seat labels"
+              description="One seat per line. Write Section-Row-Seat, such as Orchestra-A-1, or just a label like A1."
+              error={formError}
+            >
+              {(field) => (
+                <Textarea
+                  {...field}
+                  required
+                  rows={6}
+                  placeholder={"Orchestra-A-1\nOrchestra-A-2"}
+                  value={labels}
+                  onChange={(event) => {
+                    setLabels(event.target.value);
+                    setFormError(null);
+                  }}
+                />
+              )}
+            </FormField>
+            {preview.length ? (
+              <div>
+                <p className="mb-2 text-sm font-medium">Seats that would be created</p>
+                <ul className="flex flex-col gap-1 text-sm">
+                  {preview.map((seat, index) => (
+                    <li key={`${seat.label}-${index}`}>{seat.label}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <FormError error={save.error} />
+            <FormStatus message={save.data ? `Seats saved. Chart ${save.data.chart.name}.` : null} />
+            <Button type="submit" className="w-fit" disabled={save.isPending}>
+              Save seats
+            </Button>
+          </form>
+        ) : (
+          <p className="text-sm text-muted-foreground">Only production staff can save a seating chart.</p>
+        )}
       </PageSection>
     </div>
   );

@@ -76,6 +76,29 @@ export function claimSeats(chartId: string | null | undefined, quantity: number,
 }
 
 export function createSeatingService(repository: SeatingRepository) {
+  async function doorOrder(actor: Actor, token: string, mode: "ticket" | "group") {
+    if (!actor.tenantId || !actor.userId) return null;
+    const found = await repository.orderByHash(hashToken(token));
+    if (!found || found.order.tenantId !== actor.tenantId) return null;
+    if (!(await repository.canEdit(found.order.tenantId, found.order.licenseId, actor.userId))) {
+      throw new TenantScopeError("Only production staff can check people in");
+    }
+    if (found.order.status !== "paid") throw new ValidationError("Unpaid orders cannot be checked in");
+    if (mode === "ticket" && !found.ticketId) throw new ValidationError("That token is for a whole order. Switch to Whole order.");
+    return found;
+  }
+
+  async function describeTickets(order: DoorOrder, mode: "ticket" | "group", ticketId: string | null) {
+    const charts = await repository.charts(order.tenantId, order.licenseId);
+    const labels = new Map(charts.flatMap((chart) => chart.seats).map((seat) => [seat.id, seat.label]));
+    const scoped = mode === "group" ? order.tickets.filter((ticket) => ticket.orderId === order.id) : order.tickets.filter((ticket) => ticket.id === ticketId);
+    return scoped.map((ticket, index) => {
+      const seat = ticket.seatId ? labels.get(ticket.seatId) : undefined;
+      const who = ticket.assigneeName.trim() || "Unassigned";
+      return { id: ticket.id, who, seat: seat ?? null, checkedIn: Boolean(ticket.checkedInAt) };
+    });
+  }
+
   return {
     async list(actor: Actor, licenseId: string) {
       const license = await repository.license(licenseId);
@@ -99,17 +122,45 @@ export function createSeatingService(repository: SeatingRepository) {
       if (!(await repository.canEdit(license.producerTenantId, licenseId, actor.userId ?? ""))) {
         throw new TenantScopeError("Only production staff can edit the chart");
       }
+      if (!incoming.length) throw new ValidationError("A chart needs at least one seat");
       const existing = await repository.seats(license.producerTenantId, chartId);
       const labels = new Set(existing.map((seat) => seat.label));
       const rows: ChartSeat[] = [];
       for (const seat of incoming) {
         const label = seat.label.trim();
-        if (!label || labels.has(label)) throw new ValidationError("Two seats cannot share a label");
+        if (!label) throw new ValidationError("A chart needs at least one seat");
+        if (labels.has(label)) throw new ValidationError("Two seats cannot share a label");
         labels.add(label);
         rows.push({ id: createId("seat"), chartId, section: seat.section?.trim() ?? "", row: seat.row?.trim() ?? "", label });
       }
       await repository.insertSeats(license.producerTenantId, rows);
       return rows;
+    },
+    async saveChart(actor: Actor, licenseId: string, name: string, incoming: Array<{ section?: string; row?: string; label: string }>) {
+      if (!incoming.length) throw new ValidationError("A chart needs at least one seat");
+      const labels = new Set<string>();
+      for (const seat of incoming) {
+        const label = seat.label.trim();
+        if (!label) throw new ValidationError("A chart needs at least one seat");
+        if (labels.has(label)) throw new ValidationError("Two seats cannot share a label");
+        labels.add(label);
+      }
+      const license = await repository.license(licenseId);
+      if (!license || actor.tenantId !== license.producerTenantId) return null;
+      if (!(await repository.canEdit(license.producerTenantId, licenseId, actor.userId ?? ""))) {
+        throw new TenantScopeError("Only production staff can edit the chart");
+      }
+      const chart = { id: createId("chart"), licenseId, name: name.trim() || "House" };
+      await repository.insertChart(license.producerTenantId, chart);
+      const seats = incoming.map((seat) => ({
+        id: createId("seat"),
+        chartId: chart.id,
+        section: seat.section?.trim() ?? "",
+        row: seat.row?.trim() ?? "",
+        label: seat.label.trim(),
+      }));
+      await repository.insertSeats(license.producerTenantId, seats);
+      return { chart, seats };
     },
     async assignTicket(actor: Actor, ticketId: string, assignee: { name: string; email?: string }) {
       if (!actor.tenantId || !actor.userId) return null;
@@ -128,19 +179,27 @@ export function createSeatingService(repository: SeatingRepository) {
       await repository.saveOrder(order.tenantId, { ...order, tickets });
       return { token: token.token };
     },
+    async previewCheckIn(actor: Actor, token: string, mode: "ticket" | "group") {
+      const found = await doorOrder(actor, token, mode);
+      if (!found) return null;
+      return { tickets: await describeTickets(found.order, mode, found.ticketId) };
+    },
     async checkIn(actor: Actor, token: string, mode: "ticket" | "group") {
-      if (!actor.tenantId || !actor.userId) return null;
-      const found = await repository.orderByHash(hashToken(token));
-      if (!found || found.order.tenantId !== actor.tenantId) return null;
-      if (!(await repository.canEdit(found.order.tenantId, found.order.licenseId, actor.userId))) {
-        throw new TenantScopeError("Only production staff can check people in");
-      }
-      if (found.order.status !== "paid") throw new ValidationError("Unpaid orders cannot be checked in");
+      const found = await doorOrder(actor, token, mode);
+      if (!found) return null;
       const ticketId = mode === "ticket" ? found.ticketId ?? "" : found.order.tickets[0]?.id ?? "";
       const result = applyCheckIn(found.order.tickets, found.order.id, mode, ticketId, new Date().toISOString());
       const tickets = result.tickets as DoorTicket[];
       await repository.saveOrder(found.order.tenantId, { ...found.order, tickets });
-      return { marked: result.marked, already: result.already };
+      const described = await describeTickets({ ...found.order, tickets }, mode, found.ticketId);
+      return {
+        marked: result.marked,
+        already: result.already,
+        tickets: described.map((ticket) => ({
+          ...ticket,
+          state: result.marked.includes(ticket.id) ? ("checked in" as const) : ("already in" as const),
+        })),
+      };
     },
   };
 }

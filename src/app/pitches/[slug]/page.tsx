@@ -3,12 +3,17 @@ import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { auth } from "@/auth";
 import { PublicHeader } from "@/components/layout/public-header";
+import { StatusBadge } from "@/components/common/status-badge";
 import { PitchRating } from "@/components/views/pitch-rating";
 import { hasDatabase } from "@/server/db/client";
 import { getLabProjectService, getPitchService, getRatingService } from "@/server/composition";
+import { httpUrl } from "@/lib/http-url";
+import { materialAccessName } from "@/lib/pitch-materials";
 import { materialLabels } from "@/lib/pitch-kinds";
 import type { RatingRole, RatingSummary } from "@/lib/pitch-rating";
 import type { PublicPitch } from "@/server/pitches/pitch-service";
+import { pageType } from "@/lib/design-tokens";
+import { LoadingState } from "@/components/common/states";
 
 export const instant = false;
 
@@ -41,18 +46,6 @@ async function Pitch({ params }: { params: Promise<{ slug: string }> }) {
   );
 }
 
-function httpUrl(url: string) {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return parsed.toString();
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 function PitchArticle({
   pitch,
   slug,
@@ -72,36 +65,54 @@ function PitchArticle({
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 md:px-6">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{pitch.title}</h1>
-        {pitch.authorName ? <p className="text-sm text-muted-foreground">By {pitch.authorName}</p> : null}
-        {sponsored ? <p>Sponsored by Musical Lab</p> : null}
+      <header className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {sponsored ? <StatusBadge tone="success">Sponsored by Musical Lab</StatusBadge> : null}
+        </div>
+        <h1 className={pageType.title}>{pitch.title}</h1>
+        {pitch.authorName ? <p className={pageType.helper}>By {pitch.authorName}</p> : null}
+        {sponsored ? <p className="sr-only">Sponsored by Musical Lab</p> : null}
       </header>
       {texts.map(([label, value]) => (
-        <section key={label} className="space-y-2">
-          <h2 className="text-base font-medium">{label}</h2>
-          <p className="whitespace-pre-wrap text-sm leading-6">{value}</p>
+        <section key={label} className="flex flex-col gap-2">
+          <h2 className={pageType.section}>{label}</h2>
+          <p className="whitespace-pre-wrap text-base leading-7 text-foreground/90">{value}</p>
         </section>
       ))}
       {pitch.materials.length > 0 ? (
-        <section className="space-y-3" aria-labelledby="materials-heading">
-          <h2 id="materials-heading" className="text-base font-medium">
+        <section className="flex flex-col gap-4" aria-labelledby="materials-heading">
+          <h2 id="materials-heading" className={pageType.section}>
             Materials
           </h2>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-4">
             {pitch.materials.map((material) => {
+              const name = materialAccessName(material, pitch.materials);
               const link = material.kind === "link" ? httpUrl(material.url) : null;
+              const file = material.kind === "file" || material.kind === "artwork";
               return (
-                <li key={`${material.kind}-${material.position}`} className="space-y-1">
+                <li key={material.id} className="flex flex-col gap-1 border-l-2 border-border pl-4">
                   <p className="text-sm font-medium">
                     {materialLabels[material.kind]}
                     {material.title ? `: ${material.title}` : ""}
                   </p>
-                  {material.body.trim() ? <p className="whitespace-pre-wrap text-sm leading-6">{material.body}</p> : null}
+                  {material.body.trim() ? (
+                    <p className="whitespace-pre-wrap text-base leading-7 text-foreground/90">{material.body}</p>
+                  ) : null}
                   {link ? (
                     <a className="text-sm underline underline-offset-4" href={link}>
-                      {link}
+                      Open {name}
                     </a>
+                  ) : null}
+                  {material.kind === "link" && !link ? (
+                    <p className="text-sm text-muted-foreground">This link is unavailable.</p>
+                  ) : null}
+                  {file && material.hasFile ? (
+                    <a className="text-sm underline underline-offset-4" href={`/api/pitches/${slug}/materials/${material.id}`}>
+                      Download {name}
+                    </a>
+                  ) : null}
+                  {file && !material.hasFile ? (
+                    <p className="text-sm text-muted-foreground">This file is unavailable.</p>
                   ) : null}
                 </li>
               );
@@ -121,7 +132,7 @@ function PitchFallback() {
     <>
       <PublicHeader />
       <main id="main" className="mx-auto w-full max-w-3xl px-4 py-10 md:px-6">
-        <p className="text-sm text-muted-foreground">Loading pitch…</p>
+        <LoadingState label="Loading pitch…" />
       </main>
     </>
   );

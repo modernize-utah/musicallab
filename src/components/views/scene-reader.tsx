@@ -1,23 +1,47 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { DeliveredScene } from "@/server/productions/script-delivery-service";
 import { Button } from "@/components/ui/button";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 
+function lastSceneKey(licenseId: string) {
+  return `musical-lab:last-scene:${licenseId}`;
+}
+
+function ScriptLine({ line, characters }: { line: string; characters: string[] }) {
+  const speaker = characters.find((name) => line === name || line.startsWith(`${name} `) || line.startsWith(`${name}:`));
+  if (!speaker) return <p className="text-base leading-7">{line}</p>;
+  return (
+    <p className="text-base leading-7">
+      <span className="font-semibold">{speaker}</span>
+      {line.slice(speaker.length)}
+    </p>
+  );
+}
+
 export function SceneReader({ licenseId, scene }: { licenseId: string; scene: DeliveredScene }) {
   const base = `/app/productions/${licenseId}`;
+
+  useEffect(() => {
+    window.localStorage.setItem(lastSceneKey(licenseId), scene.id);
+  }, [licenseId, scene.id]);
+
   return (
     <PageContainer>
       <PageHeader
         title={scene.title}
         description={scene.actTitle}
+        back={{ href: base, label: "Script" }}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
-              <a href={`/api/bff/productions/${licenseId}/scenes/${scene.id}/download`}>Download this scene</a>
+              <a href={`/api/bff/productions/${licenseId}/scenes/${scene.id}/download`}>Download {scene.title} as PDF</a>
             </Button>
             <Button variant="outline" size="sm" asChild>
-              <a href={`/api/bff/productions/${licenseId}/script/download`}>Download the script</a>
+              <a href={`/api/bff/productions/${licenseId}/script/download`}>Download the full script as PDF</a>
             </Button>
           </>
         }
@@ -26,28 +50,29 @@ export function SceneReader({ licenseId, scene }: { licenseId: string; scene: De
         {scene.locations.length ? <p>Locations: {scene.locations.join(", ")}</p> : null}
         {scene.characters.length ? <p>Characters: {scene.characters.join(", ")}</p> : null}
       </div>
-      <div className="flex flex-col gap-2 leading-relaxed">
+      <article className="flex max-w-prose flex-col gap-3">
         {scene.lines.map((line, index) => (
-          <p key={`${scene.id}-${index}`}>{line}</p>
+          <ScriptLine key={`${scene.id}-${index}`} line={line} characters={scene.characters} />
         ))}
-      </div>
-      <PageSection title="Production notes">
-        {scene.notes.length ? (
-          scene.notes.map((note, index) => (
-            <p key={`${scene.id}-note-${index}`} className="rounded-md bg-muted px-3 py-2 text-sm">
+      </article>
+      {scene.notes.length ? (
+        <PageSection title="Production notes">
+          {scene.notes.map((note, index) => (
+            <p key={`${scene.id}-note-${index}`} className="text-sm leading-6 text-muted-foreground">
               {note}
             </p>
-          ))
-        ) : (
-          <p className="text-sm text-muted-foreground">No notes for this scene.</p>
-        )}
-      </PageSection>
-      <nav aria-label="Scenes" className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-        {scene.previousId ? (
-          <Button variant="ghost" asChild>
+          ))}
+        </PageSection>
+      ) : null}
+      <nav
+        aria-label="Scenes"
+        className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background py-3"
+      >
+        {scene.previousId && scene.previousTitle ? (
+          <Button variant="ghost" className="min-h-11" asChild>
             <Link href={`${base}/scenes/${scene.previousId}`}>
               <ChevronLeftIcon />
-              Previous
+              Previous: {scene.previousTitle}
             </Link>
           </Button>
         ) : (
@@ -56,10 +81,10 @@ export function SceneReader({ licenseId, scene }: { licenseId: string; scene: De
         <Button variant="link" asChild>
           <Link href={`${base}/order-scripts`}>Order scripts</Link>
         </Button>
-        {scene.nextId ? (
-          <Button variant="ghost" asChild>
+        {scene.nextId && scene.nextTitle ? (
+          <Button variant="ghost" className="min-h-11" asChild>
             <Link href={`${base}/scenes/${scene.nextId}`}>
-              Next
+              Next: {scene.nextTitle}
               <ChevronRightIcon />
             </Link>
           </Button>

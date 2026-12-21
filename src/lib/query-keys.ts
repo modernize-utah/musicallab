@@ -7,6 +7,8 @@ export const queryKeys = {
   tenantNotes: ["tenant-notes"] as const,
   platformMe: ["platform-me"] as const,
   profile: ["profile"] as const,
+  performer: ["performer-profile"] as const,
+  profileMedia: ["profile-media"] as const,
   skills: ["skills"] as const,
   communities: ["communities"] as const,
   notices: ["notices"] as const,

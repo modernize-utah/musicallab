@@ -21,11 +21,11 @@ test("a member rates a published pitch once, then replaces that score", async ({
   await applySession(await createSession("member"));
   await page.goto(`/pitches/${live.slug}`);
   const raterView = main(page);
-  await raterView.getByRole("group", { name: "Rate this pitch" }).getByRole("button", { name: "5" }).click();
+  await raterView.getByRole("group", { name: "Rate this pitch" }).getByRole("button", { name: "Rate 5" }).click();
   await expect(raterView.getByText("Average 5.0")).toBeVisible({ timeout: 20_000 });
   await expect(raterView.getByText("1 unique rating", { exact: true })).toBeVisible();
 
-  await raterView.getByRole("group", { name: "Rate this pitch" }).getByRole("button", { name: "3" }).click();
+  await raterView.getByRole("group", { name: "Rate this pitch" }).getByRole("button", { name: "Rate 3" }).click();
   await expect(raterView.getByText("Average 3.0")).toBeVisible({ timeout: 20_000 });
   await expect(raterView.getByText("1 unique rating", { exact: true })).toBeVisible();
 

@@ -10,7 +10,7 @@ export function Checkbox({
     <label className={cn("flex items-center gap-2 text-sm", className)}>
       <input
         type="checkbox"
-        className="size-4 shrink-0 rounded border border-input accent-primary focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="size-4 shrink-0 rounded border border-input accent-primary focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         {...props}
       />
       <span>{label}</span>

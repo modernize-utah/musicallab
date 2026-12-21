@@ -11,6 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/common/native-select";
+import { FormError } from "@/components/common/form-field";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftBoundary, useUnsavedField } from "@/components/common/unsaved-draft";
 import { queryKeys } from "@/lib/query-keys";
 
 type Credit = { id: string; kind: CreditKind; name: string; detail: string };
@@ -42,6 +45,14 @@ function NamedSection({
   const [description, setDescription] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const items = rows.data?.[collection] ?? [];
+  const editingItem = items.find((item) => item.id === editing);
+  useUnsavedField(
+    collection,
+    canWrite &&
+      (editingItem
+        ? name !== editingItem.name || description !== editingItem.description
+        : Boolean(name.trim() || description.trim())),
+  );
   const save = useMutation({
     mutationFn: async () => {
       const path = editing
@@ -62,14 +73,14 @@ function NamedSection({
       void queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.collection(collection, projectId) });
     },
   });
-  const error = rows.error ?? save.error ?? remove.error;
-
   return (
     <section aria-label={title} className="space-y-3">
       <h2 className="text-base font-medium">{title}</h2>
-      {rows.isPending ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
-      {error ? <p role="alert">{error.message}</p> : null}
-      {rows.data && items.length === 0 ? <p className="text-sm">{empty}</p> : null}
+      {rows.isPending ? <LoadingState label={`Loading ${title.toLowerCase()}…`} /> : null}
+      {rows.error ? <ErrorState error={rows.error} retry={() => void rows.refetch()} /> : null}
+      <FormError error={save.error} />
+      <FormError error={remove.error} />
+      {rows.data && items.length === 0 ? <EmptyState title={empty} /> : null}
       {items.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {items.map((item) => (
@@ -103,7 +114,7 @@ function NamedSection({
                     size="sm"
                     destructive
                     title={`Delete ${item.name}?`}
-                    description="It is removed from the script along with its links to scenes and songs."
+                    description={`${item.name} stays if it is still used in a scene or song. Otherwise it is removed from the script.`}
                     confirmLabel="Delete"
                     disabled={remove.isPending}
                     onConfirm={() => remove.mutate(item.id)}
@@ -132,9 +143,24 @@ function NamedSection({
             <Label htmlFor={`${singular}-description`}>Description</Label>
             <Textarea id={`${singular}-description`} value={description} onChange={(event) => setDescription(event.target.value)} />
           </div>
-          <Button type="submit" disabled={save.isPending || !name.trim()}>
-            {editing ? `Save ${singular}` : `Add ${singular}`}
-          </Button>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={save.isPending || !name.trim()}>
+              {editing ? `Save ${singular}` : `Add ${singular}`}
+            </Button>
+            {editing ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setEditing(null);
+                  setName("");
+                  setDescription("");
+                }}
+              >
+                Cancel
+              </Button>
+            ) : null}
+          </div>
         </form>
       ) : null}
     </section>
@@ -161,11 +187,14 @@ export function ScriptSections({ projectId, canWrite }: { projectId: string; can
   });
 
   return (
-    <>
+    <UnsavedDraftBoundary>
+      <CreditDraft dirty={canWrite && Boolean(name.trim() || detail.trim() || kind !== "book")} />
       <section aria-label="Credits" className="space-y-3">
         <h2 className="text-base font-medium">Credits</h2>
-        {credits.error || add.error ? <p role="alert">{(credits.error ?? add.error)?.message}</p> : null}
-        {credits.data?.credits.length === 0 ? <p className="text-sm">No credits yet.</p> : null}
+        {credits.isPending ? <LoadingState label="Loading credits…" /> : null}
+        {credits.error ? <ErrorState error={credits.error} retry={() => void credits.refetch()} /> : null}
+        <FormError error={add.error} />
+        {credits.data?.credits.length === 0 ? <EmptyState title="No credits yet." /> : null}
         {credits.data && credits.data.credits.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {credits.data.credits.map((credit) => (
@@ -238,6 +267,11 @@ export function ScriptSections({ projectId, canWrite }: { projectId: string; can
         collection="locations"
         singular="location"
       />
-    </>
+    </UnsavedDraftBoundary>
   );
+}
+
+function CreditDraft({ dirty }: { dirty: boolean }) {
+  useUnsavedField("credits", dirty);
+  return null;
 }

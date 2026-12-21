@@ -8,7 +8,18 @@ import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageContainer, PageHeader } from "@/components/common/page";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PageActions, PageContainer, PageHeader } from "@/components/common/page";
+import { EmptyState, LoadingState, QueryState } from "@/components/common/states";
+import { FormError } from "@/components/common/form-field";
+import { StatusBadge, toneFor } from "@/components/common/status-badge";
 import { queryKeys } from "@/lib/query-keys";
 
 type PitchSummary = {
@@ -19,9 +30,16 @@ type PitchSummary = {
   updatedAt: string;
 };
 
+const updatedFormatter = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
 export function PitchList() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const pitches = useQuery({
     queryKey: queryKeys.pitches.mine,
@@ -32,50 +50,105 @@ export function PitchList() {
       apiFetch<{ pitch: { id: string } }>("/api/bff/pitches", { method: "POST", body: { title: nextTitle } }),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.pitches.mine });
+      setOpen(false);
+      setTitle("");
       router.push(`/app/pitches/${result.pitch.id}`);
     },
   });
 
+  const newPitchButton = (
+    <Button type="button" onClick={() => setOpen(true)}>
+      New pitch
+    </Button>
+  );
+
   return (
     <PageContainer>
-      <div className="space-y-1">
-        <PageHeader title="Pitches" />
-        <p className="text-sm text-muted-foreground">A pitch can be a premise or a full storyline. Drafts stay private.</p>
-      </div>
-      <form
-        className="flex flex-col gap-3 sm:flex-row sm:items-end"
-        onSubmit={(event) => {
-          event.preventDefault();
-          create.mutate(title);
+      <PageHeader
+        title="Pitches"
+        description="A pitch can be a premise or a full storyline. Drafts stay private."
+        actions={<PageActions primary={newPitchButton} />}
+      />
+
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) {
+            setTitle("");
+            create.reset();
+          }
         }}
       >
-        <div className="flex flex-1 flex-col gap-2">
-          <Label htmlFor="pitch-title">Title</Label>
-          <Input
-            id="pitch-title"
-            value={title}
-            maxLength={140}
-            onChange={(event) => setTitle(event.target.value)}
-            required
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New pitch</DialogTitle>
+            <DialogDescription>Give the pitch a working title. You can edit everything after it is created.</DialogDescription>
+          </DialogHeader>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              create.mutate(title);
+            }}
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="pitch-title">Title</Label>
+              <Input
+                id="pitch-title"
+                value={title}
+                maxLength={140}
+                onChange={(event) => setTitle(event.target.value)}
+                required
+                autoFocus
+              />
+            </div>
+            <FormError error={create.error} />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={create.isPending || !title.trim()}>
+                Create pitch
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <QueryState
+        query={pitches}
+        loading={<LoadingState label="Loading pitches…" />}
+        isEmpty={(data) => data.pitches.length === 0}
+        empty={
+          <EmptyState
+            title="You have no pitches yet."
+            description="Start with a title. You can add premise, materials, and publish when you are ready."
           />
-        </div>
-        <Button type="submit" disabled={create.isPending}>
-          Create pitch
-        </Button>
-      </form>
-      {create.isError ? <p role="alert">{create.error.message}</p> : null}
-      {pitches.isError ? <p role="alert">{pitches.error.message}</p> : null}
-      {pitches.data?.pitches.length === 0 ? <p className="text-sm text-muted-foreground">You have no pitches yet.</p> : null}
-      <ul className="flex flex-col gap-2">
-        {pitches.data?.pitches.map((pitch) => (
-          <li key={pitch.id}>
-            <Link href={`/app/pitches/${pitch.id}`} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-              <span>{pitch.title || "Untitled"}</span>
-              <span className="text-sm text-muted-foreground">{pitch.status === "published" ? "Published" : "Draft"}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+        }
+      >
+        {({ pitches: rows }) => (
+          <ul className="flex flex-col gap-2">
+            {rows.map((pitch) => {
+              const statusLabel = pitch.status === "published" ? "Published" : "Draft";
+              return (
+                <li key={pitch.id}>
+                  <Link
+                    href={`/app/pitches/${pitch.id}`}
+                    className="flex flex-col gap-1 rounded-lg border border-border px-3 py-3 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="font-medium">{pitch.title || "Untitled"}</span>
+                    <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <StatusBadge tone={toneFor(statusLabel)}>{statusLabel}</StatusBadge>
+                      <time dateTime={pitch.updatedAt}>{updatedFormatter.format(new Date(pitch.updatedAt))}</time>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </QueryState>
     </PageContainer>
   );
 }

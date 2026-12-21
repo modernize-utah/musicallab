@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { FormError, FormField } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageHeader, PublicPage } from "@/components/common/page";
-import { LoadingState } from "@/components/common/states";
+import { EmptyState, LoadingState } from "@/components/common/states";
 import { apiFetch } from "@/lib/api";
 import { useCheckout, usePaymentsConfig } from "@/hooks/use-payments";
 import { formatCents } from "@/lib/plan";
@@ -22,8 +22,11 @@ export function TicketSale({ licenseId }: { licenseId: string }) {
   const [quantity, setQuantity] = useState("2");
   const [referralCode, setReferralCode] = useState("");
   const [discountCode, setDiscountCode] = useState("");
-  const list = offers.data ?? [];
-  const offerId = chosen || (list.find((offer) => !offer.chartId)?.id ?? list[0]?.id ?? "");
+  const list = (offers.data?.offers ?? []).filter((offer) => !offer.chartId);
+  const offerId = chosen || list[0]?.id || "";
+  const offer = list.find((item) => item.id === offerId);
+  const qty = Number(quantity) || 0;
+  const previewTotal = offer ? offer.priceCents * qty : null;
 
   const quote = useMutation({
     mutationFn: async () =>
@@ -49,12 +52,15 @@ export function TicketSale({ licenseId }: { licenseId: string }) {
   const pay = useCheckout();
 
   const order = place.data;
-  const total = order?.totalCents ?? quote.data ?? null;
+  const total = order?.totalCents ?? quote.data ?? previewTotal;
 
   return (
     <PublicPage size="narrow">
-      <PageHeader title="Buy tickets" description="Payment goes through Zeffy in the next step." />
+      <PageHeader title="Buy tickets" description="General admission. This places an unpaid reservation. Payment goes through Zeffy in the next step." />
       {offers.isPending ? <LoadingState label="Loading offers…" rows={2} /> : null}
+      {offers.data && !list.length ? (
+        <EmptyState title="No general admission offer" description="Reserved seats are sold from the production buy page." />
+      ) : null}
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -66,9 +72,9 @@ export function TicketSale({ licenseId }: { licenseId: string }) {
           <FormField label="Offer">
             {(field) => (
               <NativeSelect {...field} value={offerId} onChange={(event) => setChosen(event.target.value)}>
-                {list.map((offer) => (
-                  <option key={offer.id} value={offer.id}>
-                    {offer.name}
+                {list.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
                   </option>
                 ))}
               </NativeSelect>
@@ -80,6 +86,12 @@ export function TicketSale({ licenseId }: { licenseId: string }) {
             )}
           </FormField>
         </div>
+        {offer ? (
+          <p className="text-sm text-muted-foreground">
+            {offer.name} · {formatCents(offer.priceCents)} each · Quantity {qty}
+            {previewTotal !== null ? ` · ${formatCents(previewTotal)} before discount` : ""}
+          </p>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Referral code" description="Optional.">
             {(field) => <Input {...field} value={referralCode} onChange={(event) => setReferralCode(event.target.value)} />}
@@ -101,7 +113,8 @@ export function TicketSale({ licenseId }: { licenseId: string }) {
       <div role="status" className="flex flex-col gap-1 text-sm empty:hidden">
         {total !== null ? <p className="text-base font-medium">Total {formatCents(total)}.</p> : null}
         {order ? <p>Order {order.id}</p> : null}
-        {order ? <p>{order.status === "awaiting_payment" ? "This order is unpaid." : "The order could not be started"}</p> : null}
+        {order ? <p>{order.status === "awaiting_payment" ? "This order is unpaid." : "The service recorded a payment."}</p> : null}
+        {order?.status === "awaiting_payment" ? <p>This is an unpaid reservation. No seat was chosen.</p> : null}
       </div>
       {order && configured ? (
         <Button type="button" className="w-fit" disabled={pay.isPending} onClick={() => pay.mutate({ purpose: "ticket_order", localId: order.id })}>

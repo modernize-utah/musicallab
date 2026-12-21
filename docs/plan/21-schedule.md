@@ -16,6 +16,7 @@ A producer admin builds the production calendar: auditions, parent meetings, reh
 - `Add to Google Calendar` is a link to Google's calendar template URL for one event, and the subscription instructions point at the iCal URL for the whole production. There is no Google OAuth in this phase.
 - The PDF lists every event in date order and is a server-generated file, reusing the PDF approach from phase 18 if one was added.
 - Who may edit: `producer_admin`, tenant owner, and assignments with position `staff`. Who may read inside the app: any production member. The feed is whoever holds the token. Admins can revoke it by rotating.
+- The schedule list does not return a member feed URL. A member who cannot edit sees that no member feed is listed, and that an editor can rotate a link and share it.
 
 ## Out of scope
 

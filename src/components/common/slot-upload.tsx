@@ -55,6 +55,7 @@ export function SlotUpload({
   const [chosenAuthorship, setChosenAuthorship] = useState(authorship?.initial ?? options[0]!.value);
   const [confirmed, setConfirmed] = useState(false);
   const [chosen, setChosen] = useState<File | null>(null);
+  const [fileKey, setFileKey] = useState(0);
   const upload = useMutation({
     mutationFn: () => {
       if (!chosen) throw new Error("Choose a file");
@@ -70,6 +71,8 @@ export function SlotUpload({
     },
     onSuccess: async () => {
       setChosen(null);
+      setConfirmed(false);
+      setFileKey((key) => key + 1);
       await onSaved();
       toast.success(`${title} saved`);
     },
@@ -98,7 +101,7 @@ export function SlotUpload({
             </FormField>
           ) : null}
           <FormField label={fileLabel}>
-            {(field) => <Input {...field} type="file" accept={accept} onChange={(event) => setChosen(event.target.files?.[0] ?? null)} />}
+            {(field) => <Input key={fileKey} {...field} type="file" accept={accept} onChange={(event) => setChosen(event.target.files?.[0] ?? null)} />}
           </FormField>
           {options.length > 1 ? (
             <FormField label="Authorship">

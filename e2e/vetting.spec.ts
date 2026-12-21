@@ -84,6 +84,19 @@ test("members review the demo and both leads move the project into beta prep", a
   const bookSaved = page.waitForResponse((response) => response.url().includes("/vetting/rules") && response.ok(), { timeout: 45_000 });
   await book.getByRole("button", { name: "Save rule" }).click();
   await bookSaved;
+  await book.getByLabel("Minimum reviews").fill("2");
+  const tighter = page.waitForResponse((response) => response.url().includes("/vetting/rules") && response.ok(), { timeout: 45_000 });
+  await book.getByRole("button", { name: "Save rule" }).click();
+  await tighter;
+  await page.reload();
+  await expect(desk.getByRole("button", { name: "Enter Beta prep" })).toBeDisabled();
+  await expect(desk.getByText(/Enter Beta prep waits until/)).toBeVisible();
+  const savedBook = desk.locator("section").filter({ has: page.getByRole("heading", { name: "Book" }) });
+  await expect(savedBook.getByLabel("Minimum reviews")).toHaveValue("2", { timeout: 45_000 });
+  await savedBook.getByLabel("Minimum reviews").fill("1");
+  const restored = page.waitForResponse((response) => response.url().includes("/vetting/rules") && response.ok(), { timeout: 45_000 });
+  await savedBook.getByRole("button", { name: "Save rule" }).click();
+  await restored;
   const verse = desk.locator("section").filter({ has: page.getByRole("heading", { name: "Verse" }) });
   await verse.getByLabel("Minimum reviews").fill("1");
   await verse.getByLabel("Minimum score").fill("");
@@ -96,6 +109,7 @@ test("members review the demo and both leads move the project into beta prep", a
   await page.goto(`/vetting/${project.slug}`);
   const review = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: title }) });
   await expect(review.getByText("Vetting is open.")).toBeVisible({ timeout: 45_000 });
+  await review.getByRole("link", { name: "Go to the review" }).click();
   const bookReview = review.locator("form").filter({ has: page.getByRole("heading", { name: "Book" }) });
   await bookReview.getByLabel("Score").selectOption("5");
   await bookReview.getByLabel("Comment").fill("The book holds together.");

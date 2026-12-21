@@ -5,46 +5,87 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
+import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { EmptyState, LoadingState } from "@/components/common/states";
 import { apiFetch } from "@/lib/api";
 import { formatCents } from "@/lib/plan";
+import { useCheckout, usePaymentsConfig } from "@/hooks/use-payments";
 import { useSeatingCharts, useTicketOffers, type Seat } from "@/hooks/use-tickets";
 import { cn } from "@/lib/utils";
 
 type Ticket = { id: string; token?: string; seatId?: string | null };
-type Order = { id: string; groupToken?: string; tickets: Ticket[] };
+type Order = { id: string; totalCents: number; status: string; groupToken?: string; tickets: Ticket[] };
 
 export function SeatSale({ licenseId }: { licenseId: string }) {
   const offers = useTicketOffers(licenseId);
   const charts = useSeatingCharts(licenseId);
+  const configured = usePaymentsConfig();
+  const [chosen, setChosen] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  const [quantity, setQuantity] = useState("1");
   const [name, setName] = useState("");
-  const offer = offers.data?.find((item) => item.chartId) ?? offers.data?.[0];
+  const [assignedToken, setAssignedToken] = useState("");
+  const list = offers.data?.offers ?? [];
+  const offerId = chosen || list.find((item) => item.chartId)?.id || list[0]?.id || "";
+  const offer = list.find((item) => item.id === offerId);
+  const chart = charts.data?.find((item) => item.id === offer?.chartId);
+  const reserved = Boolean(offer?.chartId);
+  const count = reserved ? picked.length : Number(quantity) || 0;
   const seatLabel = (seatId: string | null | undefined) =>
-    charts.data?.flatMap((chart) => chart.seats).find((seat) => seat.id === seatId)?.label;
+    charts.data?.flatMap((item) => item.seats).find((seat) => seat.id === seatId)?.label;
 
   const buy = useMutation({
     mutationFn: async () =>
       (
         await apiFetch<{ order: Order }>(`/api/bff/productions/${licenseId}/orders`, {
-          body: { offerId: offer?.id, quantity: picked.length || 1, seatIds: picked },
+          body: reserved
+            ? { offerId: offer?.id, quantity: picked.length, seatIds: picked }
+            : { offerId: offer?.id, quantity: Number(quantity) },
         })
       ).order,
   });
   const assign = useMutation({
-    mutationFn: (ticketId: string) => apiFetch(`/api/bff/tickets/${ticketId}/assignee`, { body: { name } }),
+    mutationFn: (ticketId: string) => apiFetch<{ token: string }>(`/api/bff/tickets/${ticketId}/assignee`, { body: { name } }),
+    onSuccess: (body) => setAssignedToken(body.token),
   });
+  const pay = useCheckout();
   const order = buy.data;
 
   return (
     <PageContainer>
       <PageHeader
-        title="Buy tickets"
-        description={offer ? `${offer.name} · ${formatCents(offer.priceCents)} each` : undefined}
+        title="Buy seats"
+        description="Reserved seating for this production. Placing an order holds an unpaid reservation until payment is recorded."
       />
       {offers.isPending || charts.isPending ? <LoadingState label="Loading seats…" /> : null}
       {offers.data && !offer ? <EmptyState title="No offer yet" description="The production has not opened ticket sales." /> : null}
+      {offer ? (
+        <FormField label="Offer">
+          {(field) => (
+            <NativeSelect
+              {...field}
+              value={offerId}
+              onChange={(event) => {
+                setChosen(event.target.value);
+                setPicked([]);
+              }}
+            >
+              {list.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </FormField>
+      ) : null}
+      {offer ? (
+        <p className="text-sm text-muted-foreground">
+          {offer.name} · {formatCents(offer.priceCents)} each
+          {count ? ` · Quantity ${count} · ${formatCents(offer.priceCents * count)}` : ""}
+        </p>
+      ) : null}
       <form
         className="flex flex-col gap-6"
         onSubmit={(event) => {
@@ -52,7 +93,7 @@ export function SeatSale({ licenseId }: { licenseId: string }) {
           buy.mutate();
         }}
       >
-        {(charts.data ?? []).map((chart) => (
+        {reserved && chart ? (
           <PageSection key={chart.id} title={chart.name}>
             {Object.entries(groupSeats(chart.seats)).map(([place, seats]) => (
               <fieldset key={place} className="flex flex-col gap-2">
@@ -64,21 +105,23 @@ export function SeatSale({ licenseId }: { licenseId: string }) {
                       <label
                         key={seat.id}
                         className={cn(
-                          "flex h-9 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 text-sm has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                          "flex min-h-11 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 text-sm has-focus-visible:ring-3 has-focus-visible:ring-ring",
                           checked && "border-primary bg-primary text-primary-foreground",
-                          !seat.free && "cursor-not-allowed opacity-50",
+                          !seat.free && "cursor-not-allowed",
                         )}
                       >
                         <input
                           type="checkbox"
                           className="size-4 accent-primary"
                           disabled={!seat.free}
+                          aria-label={seat.free ? seat.label : `${seat.label} taken`}
                           checked={checked}
                           onChange={() =>
                             setPicked((current) => (current.includes(seat.id) ? current.filter((id) => id !== seat.id) : [...current, seat.id]))
                           }
                         />
                         {seat.label}
+                        {seat.free ? null : <span>Taken</span>}
                       </label>
                     );
                   })}
@@ -86,14 +129,21 @@ export function SeatSale({ licenseId }: { licenseId: string }) {
               </fieldset>
             ))}
           </PageSection>
-        ))}
+        ) : null}
+        {offer && !reserved ? (
+          <FormField label="Quantity" description="General admission. No seat is chosen.">
+            {(field) => (
+              <Input {...field} type="number" min={1} step={1} required value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+            )}
+          </FormField>
+        ) : null}
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={!offer || buy.isPending}>
-            Buy seats
+          <Button type="submit" disabled={!offer || buy.isPending || (reserved && !picked.length)}>
+            {reserved ? "Buy seats" : "Place order"}
           </Button>
-          {offer && picked.length ? (
+          {offer && count ? (
             <span className="text-sm text-muted-foreground">
-              {picked.length} selected · {formatCents(offer.priceCents * picked.length)}
+              {count} selected · {formatCents(offer.priceCents * count)}
             </span>
           ) : null}
         </div>
@@ -103,18 +153,22 @@ export function SeatSale({ licenseId }: { licenseId: string }) {
         <PageSection title="Your order">
           <div className="flex flex-col gap-1 text-sm">
             <p>Order {order.id}</p>
+            <p>Total {formatCents(order.totalCents)}.</p>
+            <p>{order.status === "awaiting_payment" ? "This order is unpaid." : "The service recorded a payment."}</p>
+            {order.status === "awaiting_payment" ? <p>This is an unpaid reservation.</p> : null}
             {order.groupToken ? <p>Group token {order.groupToken}</p> : null}
+            {assignedToken ? <p>Ticket token {assignedToken}</p> : null}
             <ul className="flex flex-col gap-1">
               {order.tickets.map((ticket, index) => (
                 <li key={ticket.id}>
                   Ticket {index + 1}
-                  {seatLabel(ticket.seatId) ? ` · Seat ${seatLabel(ticket.seatId)}` : ""}
-                  {ticket.token ? ` · token ${ticket.token}` : ""}
+                  {seatLabel(ticket.seatId) ? ` · Seat ${seatLabel(ticket.seatId)}` : reserved ? "" : " · General admission"}
+                  {ticket.token && !assignedToken ? ` · token ${ticket.token}` : ""}
                 </li>
               ))}
             </ul>
           </div>
-          {order.tickets[0] ? (
+          {order.tickets[0] && reserved ? (
             <form
               className="flex max-w-md items-end gap-2"
               onSubmit={(event) => {
@@ -132,6 +186,11 @@ export function SeatSale({ licenseId }: { licenseId: string }) {
           ) : null}
           <FormError error={assign.error} />
           <FormStatus message={assign.isSuccess ? `Assigned ${name}` : null} />
+          {order.status === "awaiting_payment" && configured ? (
+            <Button type="button" className="w-fit" disabled={pay.isPending} onClick={() => pay.mutate({ purpose: "ticket_order", localId: order.id })}>
+              Pay with Zeffy
+            </Button>
+          ) : null}
         </PageSection>
       ) : null}
     </PageContainer>

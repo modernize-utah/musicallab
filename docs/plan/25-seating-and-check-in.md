@@ -14,7 +14,8 @@ A producer admin draws a seating chart with unique seat labels. A buyer can purc
 - An offer may require a chart. When it does, `createOrder` takes `seatIds` whose length equals the quantity. A seat already on an `awaiting_payment` or `paid` ticket cannot be taken. Cancelling the order releases the seats.
 - Split: the buyer, or an admin, sets `assignee_name` and optional `assignee_email` on a ticket. That does not create an account. The ticket's individual QR token is rotated when the assignee changes, so a previous image stops working.
 - Each ticket has `check_in_token_hash`. Each order has `group_token_hash` for the group QR. Tokens are shown once as a URL or a PNG generated in the app. Store only the hash. The PNG can be regenerated for the buyer while they are signed in, which means the raw token must be recoverable for the buyer or the PNG is stored in Blob. Store the PNG in Blob at `tenants/<producerTenantId>/tickets/<ticketId>.png` and keep the hash for lookup. Regenerating writes a new PNG and a new hash.
-- Individual check-in sets that ticket `checked_in`. Group check-in sets every ticket on that order that is not yet checked in. A second check-in of the same ticket returns the existing state and does not fail, so a double scan is safe. The response lists what was just marked and what was already in.
+- Individual check-in sets that ticket `checked_in`. Group check-in sets every ticket on that order that is not yet checked in. A second check-in of the same ticket returns the existing state and does not fail, so a double scan is safe. The response lists what was just marked and what was already in, and names who arrived.
+- The door defaults to single-ticket mode. Whole-order mode is explicit: the screen previews the party and confirms before any ticket is marked. A group token in single-ticket mode does not admit the whole party.
 - Check-in requires a user with position `staff`, or `producer_admin`, or the tenant owner. Buyers cannot check themselves in by calling the API without that role. Knowing the token is enough for the door API only when the caller has that role. The token is not a public "I arrived" button.
 
 ## Out of scope
@@ -79,9 +80,9 @@ Mirror the routes under `/api/bff`. The buy form, when the offer has a chart, sh
 
 ### 5. Interface
 
-The ticket admin page can add a chart and paste seat labels. The buy page shows a seat list grouped by section and row. The buyer's order page lists tickets, lets them set an assignee name on each, and shows a group QR plus one QR per ticket. `/app/productions/[licenseId]/door` has a token field for single and for group check-in and shows the result list.
+The ticket admin page can add a chart and paste seat labels, with a preview of the seats that would be created. Duplicate or empty charts fail on the form. The buy page shows a seat list grouped by section and row for the chosen offer. Taken seats are named, not only dimmed. The buyer's order page lists tickets, lets them set an assignee name on each, and shows a group token plus one token per ticket. `/app/productions/[licenseId]/door` defaults to a single ticket, announces who arrived, and in whole-order mode lists the party before confirm.
 
-Playwright: sell two seats on one order, assign one seat to another name, check in with the group token, and see both tickets checked in.
+Playwright: sell two seats on one order through the UI, mark the reservation paid on the payments tab, check in one named ticket, then preview and confirm the whole order.
 
 ## Tests to write first
 

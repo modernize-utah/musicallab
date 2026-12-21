@@ -5,6 +5,7 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { catalogLabel, workflowLabel } from "@/lib/lab-project";
 import { PageContainer, PageHeader } from "@/components/common/page";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { queryKeys } from "@/lib/query-keys";
 
 type ProjectRow = {
@@ -25,9 +26,9 @@ export function LabProjectList() {
       <div className="space-y-1">
         <PageHeader title="Lab projects" />
       </div>
-      {projects.isPending ? <p className="text-sm text-muted-foreground">Loading lab projects…</p> : null}
-      {projects.error ? <p role="alert">{projects.error.message}</p> : null}
-      {projects.data?.projects.length === 0 ? <p className="text-sm">You have no lab projects.</p> : null}
+      {projects.isPending ? <LoadingState label="Loading lab projects…" /> : null}
+      {projects.error ? <ErrorState error={projects.error} retry={() => void projects.refetch()} /> : null}
+      {projects.data?.projects.length === 0 ? <EmptyState title="You have no lab projects." /> : null}
       {projects.data && projects.data.projects.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {projects.data.projects.map((project) => (

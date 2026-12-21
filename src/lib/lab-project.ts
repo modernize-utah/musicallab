@@ -33,3 +33,19 @@ export function catalogLabel(status: string) {
   if (status === "final") return "Final";
   return status;
 }
+
+/** Badge tone for a public catalog status. */
+export function catalogTone(status: string): "neutral" | "success" | "warning" | "info" {
+  if (status === "final") return "success";
+  if (status === "beta") return "warning";
+  if (status === "being_vetted") return "info";
+  return "neutral";
+}
+
+export const CATALOG_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "beta", label: "Beta" },
+  { id: "final", label: "Final" },
+  { id: "being_vetted", label: "Being Vetted" },
+  { id: "in_development", label: "In Development" },
+] as const;

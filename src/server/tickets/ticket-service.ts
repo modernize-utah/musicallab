@@ -77,12 +77,26 @@ export function createTicketService(
     return license;
   }
 
+  function inventory(offer: Offer, orders: TicketOrder[]) {
+    const issued = orders.flatMap((order) =>
+      order.tickets
+        .filter((ticket) => ticket.offerId === offer.id && ticket.status === "issued")
+        .map(() => ({ status: order.status })),
+    );
+    const held = issued.filter((row) => row.status === "awaiting_payment").length;
+    const sold = issued.filter((row) => row.status === "paid").length;
+    return { limit: offer.quantity, remaining: offer.quantity - held - sold, held, sold };
+  }
+
   function remaining(offer: Offer, orders: TicketOrder[]) {
-    const held = orders
-      .filter((order) => order.status === "awaiting_payment" || order.status === "paid")
-      .flatMap((order) => order.tickets)
-      .filter((ticket) => ticket.offerId === offer.id && ticket.status === "issued").length;
-    return offer.quantity - held;
+    return inventory(offer, orders).remaining;
+  }
+
+  async function canManage(actor: Actor, license: { producerTenantId: string }, licenseId: string) {
+    if (!actor.userId || actor.tenantId !== license.producerTenantId) return false;
+    const role = await repository.role(license.producerTenantId, actor.userId);
+    const assignments = await repository.assignments(license.producerTenantId, licenseId);
+    return ADMIN.has(role ?? "") || assignments.some((row) => row.userId === actor.userId && row.position === "staff");
   }
 
   return {
@@ -91,7 +105,14 @@ export function createTicketService(
       const license = await repository.license(licenseId);
       if (!license || license.status !== "accepted" || !actor.userId) return null;
       if (actor.tenantId && actor.tenantId !== license.producerTenantId && actor.tenantId !== PLATFORM_TENANT_ID) return null;
-      return repository.offers(license.producerTenantId, licenseId);
+      const [offers, orders] = await Promise.all([
+        repository.offers(license.producerTenantId, licenseId),
+        repository.orders(license.producerTenantId, licenseId),
+      ]);
+      return {
+        canManage: await canManage(actor, license, licenseId),
+        offers: offers.map((offer) => ({ ...offer, ...inventory(offer, orders) })),
+      };
     },
     async preview(actor: Actor, licenseId: string, input: { offerId: string; quantity: number; discountCode?: string }) {
       const license = await repository.license(licenseId);
@@ -127,6 +148,7 @@ export function createTicketService(
       if (!assigned) throw new ValidationError("A referral code belongs to someone on this production");
       const code = input.code.trim().toUpperCase();
       if (!code) throw new ValidationError("A referral code is required");
+      if (await repository.referral(license.producerTenantId, licenseId, code)) throw new ValidationError("That code is already in use");
       const id = createId("refer");
       await repository.insertReferral(license.producerTenantId, { id, licenseId, userId: input.userId, code });
       return { id, code, userId: input.userId };
@@ -136,10 +158,13 @@ export function createTicketService(
       if (!license) return null;
       if (input.amountCents != null && input.percent != null) throw new ValidationError("A discount is an amount or a percent");
       quote(100, 1, { amountCents: input.amountCents ?? null, percent: input.percent ?? null });
+      const code = input.code.trim().toUpperCase();
+      if (!code) throw new ValidationError("A discount code is required");
+      if (await repository.discount(license.producerTenantId, licenseId, code)) throw new ValidationError("That code is already in use");
       const row: Discount & { licenseId: string } = {
         id: createId("discount"),
         licenseId,
-        code: input.code.trim().toUpperCase(),
+        code,
         amountCents: input.amountCents ?? null,
         percent: input.percent ?? null,
       };

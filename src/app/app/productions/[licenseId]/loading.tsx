@@ -4,7 +4,7 @@ import { LoadingState } from "@/components/common/states";
 export default function Loading() {
   return (
     <PageContainer>
-      <LoadingState label="Loading production…" rows={4} />
+      <LoadingState label="Loading script…" rows={4} />
     </PageContainer>
   );
 }

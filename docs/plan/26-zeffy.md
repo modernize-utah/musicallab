@@ -67,7 +67,7 @@ Route test: a webhook with the wrong secret returns 401. A matching webhook mark
 
 ### 4. Backend for frontend
 
-`POST /api/bff/payments/checkout` with the session. The browser then goes to `url`. The return page reads the local status and does not trust a query string that says paid. Status comes from the database. The webhook route stays on `/api/v1`.
+`POST /api/bff/payments/checkout` with the session. The browser then goes to `url`. The return page reads the local status and does not trust a query string that says paid. Status comes from the database. A failed payments-config load offers retry. Ticket buy, public or internal, creates an unpaid reservation; Zeffy or staff confirmation is what records payment. The webhook route stays on `/api/v1`.
 
 ### 5. Interface
 

@@ -1,0 +1,35 @@
+/**
+ * @jest-environment jsdom
+ */
+import { screen } from "@testing-library/react";
+import { OffersPanel } from "@/components/tickets/offers-panel";
+import { mockFetch, renderWithQuery } from "@/test/render";
+
+describe("OffersPanel", () => {
+  it("labels the static limit separately from remaining, held, and sold", async () => {
+    mockFetch({
+      "/api/bff/productions/lic/offers": {
+        body: {
+          canManage: true,
+          offers: [{ id: "offer_1", name: "Adult", priceCents: 1000, quantity: 10, limit: 10, remaining: 7, held: 2, sold: 1 }],
+        },
+      },
+    });
+    renderWithQuery(<OffersPanel licenseId="lic" charts={[]} chartId="" onChartChange={() => undefined} />);
+
+    expect(await screen.findByText(/Limit 10/)).toBeInTheDocument();
+    expect(screen.getByText(/Remaining 7/)).toBeInTheDocument();
+    expect(screen.getByText(/Held 2/)).toBeInTheDocument();
+    expect(screen.getByText(/Sold 1/)).toBeInTheDocument();
+  });
+
+  it("hides the create form when the caller cannot manage tickets", async () => {
+    mockFetch({
+      "/api/bff/productions/lic/offers": { body: { canManage: false, offers: [] } },
+    });
+    renderWithQuery(<OffersPanel licenseId="lic" charts={[]} chartId="" onChartChange={() => undefined} />);
+
+    expect(await screen.findByText(/Only production staff can add offers/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add offer" })).not.toBeInTheDocument();
+  });
+});

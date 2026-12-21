@@ -36,7 +36,7 @@ export function SceneRevisions({ projectId, sceneId }: { projectId: string; scen
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={`revision-${sceneId}`}>Earlier revision</Label>
+      <Label htmlFor={`revision-${sceneId}`}>Previous revision</Label>
       <NativeSelect
         id={`revision-${sceneId}`}
         value={selected}
@@ -50,8 +50,9 @@ export function SceneRevisions({ projectId, sceneId }: { projectId: string; scen
         ))}
       </NativeSelect>
       {current ? (
-        <section aria-label={`Revision ${current.number}`} className="rounded-md border border-border p-3">
-          <h4 className="text-sm font-medium">{current.title}</h4>
+        <section aria-label={`Previous revision ${current.number}`} className="rounded-md border border-border p-3">
+          <h4 className="text-sm font-medium">Previous · {current.title}</h4>
+          <p className="text-sm text-muted-foreground">Current is the working scene above this revision.</p>
           {current.content.lines.length === 0 ? <p className="text-sm">No lines yet.</p> : null}
           <ol className="flex flex-col gap-1">
             {current.content.lines.map((line) => (
@@ -77,7 +78,7 @@ export function SongRevisions({ projectId, songId }: { projectId: string; songId
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={`song-revision-${songId}`}>Earlier revision</Label>
+      <Label htmlFor={`song-revision-${songId}`}>Previous revision</Label>
       <NativeSelect
         id={`song-revision-${songId}`}
         value={selected}
@@ -91,8 +92,9 @@ export function SongRevisions({ projectId, songId }: { projectId: string; songId
         ))}
       </NativeSelect>
       {current ? (
-        <section aria-label={`Revision ${current.number}`} className="rounded-md border border-border p-3">
-          <h4 className="text-sm font-medium">{current.title}</h4>
+        <section aria-label={`Previous revision ${current.number}`} className="rounded-md border border-border p-3">
+          <h4 className="text-sm font-medium">Previous · {current.title}</h4>
+          <p className="text-sm text-muted-foreground">Current is the working song above this revision.</p>
           <p className="text-sm">{current.singers.map((singer) => singer.name).join(", ") || "No singers yet."}</p>
           {current.description ? <p className="text-sm">{current.description}</p> : null}
         </section>

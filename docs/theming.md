@@ -4,7 +4,7 @@ Two layers of theme exist. They do different jobs.
 
 ## Light and dark
 
-`next-themes` sets the `class` attribute on `html`. The default is dark, and the system preference is available. `ThemeToggle` switches between light and dark and exposes `aria-pressed`.
+`next-themes` sets the `class` attribute on `html`. The default is dark, and the system preference is available. `ThemeToggle` is a menu of System, Light, and Dark. The trigger is named `Theme: System`, `Theme: Light`, or `Theme: Dark` for the active choice, and System returns to the OS preference.
 
 Surface colors live as CSS variables in `src/app/globals.css`. Components use `bg-background`, `text-foreground`, `bg-card`, `text-muted-foreground`, and `border-border`. Do not add one-off hex colors on page backgrounds.
 
@@ -20,6 +20,8 @@ Each tenant stores:
 
 `BrandStyle` prints a `<style>` tag that sets `--primary`, `--primary-foreground`, `--ring`, and `--radius` on `:root` and `:root.dark`. Values are passed through `parseBrandInput` first, so a stored value cannot break out of the declaration.
 
-Public pages apply that tag when the host is `<slug>.<NEXT_PUBLIC_ROOT_DOMAIN>`. Signed-in branding is edited at `/app/settings` and stored on the tenant row.
+Public pages apply that tag when the host is `<slug>.<NEXT_PUBLIC_ROOT_DOMAIN>`. Today that host check runs on the public home page. The signed-in app shell, sign-in, and catalog pages keep the platform tokens. Signed-in branding is edited at `/app/settings` and stored on the tenant row. A failed brand load leaves the form unmounted so Save cannot write the default colors over a stored brand. Invalid hex is rejected before save.
+
+The public program at `/programs/[token]` is an exception: it paints `PROGRAM_PAPER` as the page background and uses the program's own font and accent, not the tenant brand pair.
 
 Shadcn primitives already read these variables. A new component should too.

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { apiFetch } from "@/lib/api";
+import { listingGaps } from "@/lib/catalog-listing";
 import { catalogLabel } from "@/lib/lab-project";
 import { formatCents } from "@/lib/plan";
 import { queryKeys } from "@/lib/query-keys";
@@ -70,12 +72,25 @@ export function TermsDesk({ projectId }: { projectId: string }) {
   const saved = data.terms.find((terms) => terms.versionId === selected?.id) ?? null;
   const canOwner = data.confirmAs === "owner" || data.confirmAs === "both";
   const canManager = data.confirmAs === "project_manager" || data.confirmAs === "both";
+  const latest = [...data.versions].sort((left, right) => right.number - left.number)[0] ?? null;
+  const gaps = listingGaps({
+    catalogStatus: data.catalogStatus,
+    versions: data.versions,
+    terms: data.terms,
+  });
 
   return (
     <PageContainer>
       <PageHeader title="Terms" description={catalogLabel(data.catalogStatus)} />
       {saved ? <p className="text-sm">License price {formatCents(saved.licensePriceCents)}</p> : null}
-      {data.publicAvailable ? <p className="text-sm">This show is listed publicly.</p> : null}
+      {data.publicAvailable ? (
+        <p className="text-sm">
+          This show is listed publicly.{" "}
+          <Link className="underline underline-offset-4" href={`/catalog/${data.slug}`}>
+            Open the public page
+          </Link>
+        </p>
+      ) : null}
 
       {selected ? (
         <>
@@ -115,16 +130,31 @@ export function TermsDesk({ projectId }: { projectId: string }) {
             </Button>
           ) : null}
           {!data.publicAvailable && data.confirmAs ? (
-            <ConfirmButton
-              variant="outline"
-              title="List this show publicly?"
-              description="Producers will see the show in the public catalog and can request a license under these terms."
-              confirmLabel="List publicly"
-              disabled={list.isPending}
-              onConfirm={() => list.mutate()}
-            >
-              List publicly
-            </ConfirmButton>
+            <>
+              {gaps.length > 0 ? (
+                <ul aria-label="Listing waits" className="flex flex-col gap-1 text-sm">
+                  {gaps.map((gap) => (
+                    <li key={gap}>{gap}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm">The latest version can be listed.</p>
+              )}
+              <ConfirmButton
+                variant="outline"
+                title="List this show publicly?"
+                description={
+                  latest
+                    ? `Producers will see Version ${latest.number} in the public catalog and can request a license under these terms.`
+                    : "Producers will see the show in the public catalog and can request a license under these terms."
+                }
+                confirmLabel="List publicly"
+                disabled={list.isPending || gaps.length > 0}
+                onConfirm={() => list.mutate()}
+              >
+                List publicly
+              </ConfirmButton>
+            </>
           ) : null}
         </DualConfirmation>
         <FormError error={confirm.error ?? list.error} />
@@ -206,9 +236,22 @@ function TermsForm({
         </div>
       ) : null}
       <FormError error={save.error} />
-      <Button type="submit" className="w-fit" disabled={save.isPending}>
-        {save.isPending ? "Saving…" : "Save terms"}
-      </Button>
+      {saved?.ownerConfirmed || saved?.pmConfirmed ? (
+        <ConfirmButton
+          className="w-fit"
+          title="Save these terms?"
+          description="Saving clears the owner and project manager confirmations. Listing waits until both confirm the latest terms again."
+          confirmLabel="Save terms"
+          disabled={save.isPending}
+          onConfirm={() => save.mutate()}
+        >
+          {save.isPending ? "Saving…" : "Save terms"}
+        </ConfirmButton>
+      ) : (
+        <Button type="submit" className="w-fit" disabled={save.isPending}>
+          {save.isPending ? "Saving…" : "Save terms"}
+        </Button>
+      )}
     </form>
   );
 }

@@ -41,7 +41,7 @@ const pitchReads: Record<string, PublicRead> = {
   PitchRating: { filter: { pitch: { status: "published" } }, select: { pitchId: true, score: true } },
   PitchMaterial: {
     filter: { pitch: { status: "published" } },
-    select: { id: true, pitchId: true, kind: true, title: true, body: true, url: true, contentType: true, position: true },
+    select: { id: true, pitchId: true, kind: true, title: true, body: true, url: true, pathname: true, contentType: true, position: true },
   },
 };
 

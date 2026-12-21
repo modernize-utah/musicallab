@@ -9,12 +9,12 @@ import { Checkbox, CheckboxGroup } from "@/components/common/checkbox";
 import { FormError, FormField } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
-import { EmptyState } from "@/components/common/states";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { personLabel, useProductionPeople } from "@/hooks/use-production-people";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
-type Channel = { id: string; name: string; kind: string };
+type Channel = { id: string; name: string; kind: string; memberIds?: string[] };
 type Message = { id: string; body: string; authorUserId: string };
 
 export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; withUser?: string }) {
@@ -30,6 +30,10 @@ export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; with
     queryKey: queryKeys.chatOptIn,
     queryFn: () => apiFetch<{ enabled: boolean }>("/api/bff/me/chat-opt-in"),
   });
+  const me = useQuery({
+    queryKey: queryKeys.profile,
+    queryFn: () => apiFetch<{ profile: { userId: string } }>("/api/bff/profile"),
+  });
   const channels = useQuery({
     queryKey: queryKeys.productions.channels(licenseId),
     queryFn: async () => (await apiFetch<{ channels: Channel[] }>(`/api/bff/productions/${licenseId}/channels`)).channels,
@@ -40,6 +44,15 @@ export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; with
     queryFn: async () => (await apiFetch<{ messages: Message[] }>(`/api/bff/channels/${openId}/messages`)).messages,
   });
   const enabled = preference.data?.enabled === true;
+  const preferenceKnown = preference.isSuccess;
+  function channelName(channel: Channel) {
+    if (channel.kind === "dm") {
+      const others = (channel.memberIds ?? []).filter((id) => id !== me.data?.profile.userId);
+      const names = (others.length ? others : (channel.memberIds ?? [])).map((id) => nameOf(id));
+      return names.length ? names.join(" and ") : "Direct message";
+    }
+    return channel.name || "Group";
+  }
 
   const open = useMutation({
     mutationFn: (kind: "dm" | "group") =>
@@ -62,20 +75,23 @@ export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; with
   return (
     <PageContainer size="wide">
       <PageHeader title="Chat" />
-      {enabled ? null : (
+      {preference.isPending ? <LoadingState label="Checking chat preference." rows={1} /> : null}
+      {preference.isError ? <ErrorState error={preference.error} retry={() => void preference.refetch()} /> : null}
+      {preferenceKnown && !enabled ? (
         <p className="text-sm">
           Chat is opt-in.{" "}
           <Link className="underline underline-offset-4" href="/app/profile">
             Turn chat on in your profile
           </Link>
         </p>
-      )}
+      ) : null}
       <div className="grid gap-6 md:grid-cols-[16rem_1fr]">
-        <div className="flex flex-col gap-6">
+        <div className={openId ? "hidden flex-col gap-6 md:flex" : "flex flex-col gap-6"}>
           <PageSection title="Conversations">
-            {(channels.data ?? []).length ? (
+            {channels.isError ? <ErrorState error={channels.error} retry={() => void channels.refetch()} /> : null}
+            {channels.isSuccess && channels.data.length ? (
               <ul className="flex flex-col gap-1">
-                {(channels.data ?? []).map((channel) => (
+                {channels.data.map((channel) => (
                   <li key={channel.id}>
                     <Button
                       type="button"
@@ -84,14 +100,14 @@ export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; with
                       aria-pressed={channel.id === openId}
                       onClick={() => setOpenId(channel.id)}
                     >
-                      {channel.name || "Direct message"}
+                      {channelName(channel)}
                     </Button>
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : channels.isSuccess ? (
               <p className="text-sm text-muted-foreground">No conversations yet.</p>
-            )}
+            ) : null}
           </PageSection>
           {enabled ? (
             <>
@@ -154,9 +170,13 @@ export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; with
             </>
           ) : null}
         </div>
-        <section aria-label="Conversation" className="flex min-h-80 flex-col gap-4 rounded-lg border border-border p-4">
+        <section aria-label="Conversation" className={openId ? "flex min-h-80 flex-col gap-4 rounded-lg border border-border p-4" : "hidden min-h-80 flex-col gap-4 rounded-lg border border-border p-4 md:flex"}>
           {openId ? (
             <>
+              <Button type="button" variant="outline" className="w-fit md:hidden" onClick={() => setOpenId("")}>
+                Back to conversations
+              </Button>
+              {messages.isError ? <ErrorState error={messages.error} retry={() => void messages.refetch()} /> : null}
               <ul className="flex flex-1 flex-col gap-3">
                 {(messages.data ?? []).map((message) => (
                   <li key={message.id} className="flex flex-col gap-0.5">
@@ -176,9 +196,14 @@ export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; with
                   <FormField label="Message" className="flex-1">
                     {(field) => <Input {...field} required value={body} onChange={(event) => setBody(event.target.value)} />}
                   </FormField>
-                  <Button type="submit" disabled={send.isPending}>
-                    Send message
+                  <Button type="submit" disabled={send.isPending || !body.trim()}>
+                    {send.isPending ? "Sending…" : "Send message"}
                   </Button>
+                  {send.isError ? (
+                    <Button type="button" variant="outline" onClick={() => send.mutate()}>
+                      Try sending again
+                    </Button>
+                  ) : null}
                 </form>
               ) : null}
               <FormError error={send.error} />

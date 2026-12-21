@@ -14,6 +14,8 @@ function scene(): DeliveredScene {
     actTitle: "Act 1",
     previousId: null,
     nextId: null,
+    previousTitle: null,
+    nextTitle: null,
     locations: [],
     characters: ["Marina"],
     lines: ["Hello Marina"],

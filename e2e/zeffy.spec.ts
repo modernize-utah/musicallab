@@ -22,9 +22,10 @@ test("a ticket checkout stays unpaid until staff confirm the Zeffy amount", asyn
 
   await page.goto(`/app/productions/${licenseId}/people`);
   const people = main(page);
+  await people.getByRole("button", { name: "Assign someone" }).click();
   await people.getByLabel("Person").fill(`${buyer.userId}@example.com`);
   await people.getByLabel("Assignment", { exact: true }).selectOption("crew");
-  await people.getByRole("button", { name: "Assign" }).click();
+  await people.getByRole("button", { name: "Assign", exact: true }).click();
   await expect(people.getByRole("listitem").filter({ hasText: `(${buyer.userId}@example.com) · crew` })).toBeVisible({ timeout: 45_000 });
 
   await page.goto(`/app/productions/${licenseId}/tickets`);
@@ -55,6 +56,13 @@ test("a ticket checkout stays unpaid until staff confirm the Zeffy amount", asyn
   const returnUrl = page.url();
   const payment = main(page);
   await expect(payment.getByText("This order is unpaid.", { exact: true })).toBeVisible({ timeout: 45_000 });
+  await page.route("**/api/bff/payments/config", (route) => route.fulfill({ status: 500, body: JSON.stringify({ error: "Checkout could not be loaded" }) }));
+  await page.reload();
+  await expect(main(page).getByText("This order is unpaid.", { exact: true })).toBeVisible({ timeout: 45_000 });
+  await expect(main(page).getByRole("button", { name: "Try again" })).toBeVisible();
+  await page.unroute("**/api/bff/payments/config");
+  await main(page).getByRole("button", { name: "Try again" }).click();
+  await expect(main(page).getByRole("button", { name: "Pay with Zeffy" })).toBeVisible({ timeout: 45_000 });
   await page.goto(`${returnUrl}&paid=1`);
   await expect(main(page).getByText("This order is unpaid.", { exact: true })).toBeVisible({ timeout: 45_000 });
   const reference = ((await main(page).getByText(/^Reference /).textContent()) ?? "").replace("Reference ", "").trim();

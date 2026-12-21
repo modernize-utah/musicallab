@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useTenantDraftDirty } from "@/hooks/use-tenant-draft-dirty";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
@@ -26,7 +27,18 @@ export function ProfileView() {
     queryFn: () => apiFetch<{ profile: Profile }>("/api/bff/profile"),
   });
   const [draft, setDraft] = useState<Profile | null>(null);
-  const current = draft ?? profile.data?.profile ?? null;
+  const saved = profile.data?.profile ?? null;
+  const current = draft ?? saved;
+  const dirty = Boolean(
+    draft &&
+      saved &&
+      (draft.displayName !== saved.displayName ||
+        draft.birthDate !== saved.birthDate ||
+        draft.phone !== saved.phone ||
+        draft.emailOptIn !== saved.emailOptIn ||
+        draft.smsOptIn !== saved.smsOptIn),
+  );
+  useTenantDraftDirty(dirty);
   const save = useMutation({
     mutationFn: (value: Profile) => apiFetch("/api/bff/profile", { method: "PUT", body: value }),
     onSuccess: () => toast.success("Profile saved"),
@@ -101,31 +113,43 @@ function ChatSwitch() {
   });
   const toggle = useMutation({
     mutationFn: (enabled: boolean) => apiFetch<{ enabled: boolean }>("/api/bff/me/chat-opt-in", { method: "PUT", body: { enabled } }),
+    onMutate: async (enabled) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.chatOptIn });
+      const previous = queryClient.getQueryData<{ enabled: boolean }>(queryKeys.chatOptIn);
+      queryClient.setQueryData(queryKeys.chatOptIn, { enabled });
+      return { previous };
+    },
+    onError: (_error, _enabled, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKeys.chatOptIn, context.previous);
+    },
     onSuccess: (_result, enabled) => queryClient.setQueryData(queryKeys.chatOptIn, { enabled }),
-    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.chatOptIn }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.chatOptIn }),
   });
-  const checked = preference.data?.enabled ?? false;
-  const note = toggle.isError
-    ? "Chat could not be changed"
-    : toggle.isSuccess
-      ? toggle.variables
-        ? "Chat is on."
-        : "Chat is off."
-      : null;
+  const known = preference.isSuccess;
+  const checked = known ? preference.data.enabled : false;
+  const note = preference.isPending
+    ? "Checking chat preference."
+    : preference.isError
+      ? "Chat preference is unknown."
+      : toggle.isSuccess
+        ? toggle.variables
+          ? "Chat is on."
+          : "Chat is off."
+        : known && !checked
+          ? "Chat is off."
+          : null;
 
   return (
     <>
       <Checkbox
         label="Chat"
         checked={checked}
-        disabled={preference.isPending || toggle.isPending}
+        disabled={!known || toggle.isPending}
         onChange={(event) => {
-          const enabled = event.target.checked;
-          // Optimistic update so the controlled input keeps the value Playwright just set.
-          queryClient.setQueryData(queryKeys.chatOptIn, { enabled });
-          toggle.mutate(enabled);
+          toggle.mutate(event.target.checked);
         }}
       />
+      <FormError error={toggle.error} />
       <FormStatus message={note} />
     </>
   );
@@ -156,7 +180,8 @@ function SkillFields() {
       }),
     onSuccess: () => toast.success("Skills saved"),
   });
-  if (skills.isPending) return <LoadingState rows={2} />;
+  if (skills.isPending) return <LoadingState label="Loading skills…" rows={2} />;
+  if (skills.isError) return <ErrorState error={skills.error} retry={() => void skills.refetch()} />;
 
   return (
     <PageSection title="Skills" description="Shown to lab projects looking for help.">
@@ -198,10 +223,18 @@ function SkillFields() {
 }
 
 function PerformerFields() {
-  const [fields, setFields] = useState({ vocalRange: "", training: "", interests: "" });
-  const save = useMutation({
-    mutationFn: () => apiFetch("/api/bff/me/performer-profile", { method: "PUT", body: fields }),
+  const profile = useQuery({
+    queryKey: queryKeys.performer,
+    queryFn: () => apiFetch<{ profile: { vocalRange: string; training: string; interests: string } }>("/api/bff/me/performer-profile"),
   });
+  const [fields, setFields] = useState<{ vocalRange: string; training: string; interests: string } | null>(null);
+  const loaded = profile.data?.profile;
+  const current = fields ?? loaded ?? { vocalRange: "", training: "", interests: "" };
+  const save = useMutation({
+    mutationFn: () => apiFetch("/api/bff/me/performer-profile", { method: "PUT", body: current }),
+  });
+  if (profile.isPending) return <LoadingState label="Loading performer profile…" rows={2} />;
+  if (profile.isError) return <ErrorState error={profile.error} retry={() => void profile.refetch()} />;
   return (
     <PageSection title="Performer profile" description="Shown to the productions you audition for.">
       <form
@@ -212,13 +245,13 @@ function PerformerFields() {
         }}
       >
         <FormField label="Vocal range">
-          {(field) => <Input {...field} value={fields.vocalRange} onChange={(event) => setFields({ ...fields, vocalRange: event.target.value })} />}
+          {(field) => <Input {...field} value={current.vocalRange} onChange={(event) => setFields({ ...current, vocalRange: event.target.value })} />}
         </FormField>
         <FormField label="Training">
-          {(field) => <Input {...field} value={fields.training} onChange={(event) => setFields({ ...fields, training: event.target.value })} />}
+          {(field) => <Input {...field} value={current.training} onChange={(event) => setFields({ ...current, training: event.target.value })} />}
         </FormField>
         <FormField label="Interests">
-          {(field) => <Input {...field} value={fields.interests} onChange={(event) => setFields({ ...fields, interests: event.target.value })} />}
+          {(field) => <Input {...field} value={current.interests} onChange={(event) => setFields({ ...current, interests: event.target.value })} />}
         </FormField>
         <FormError error={save.error} />
         <FormStatus message={save.isSuccess ? "Saved vocal range." : null} />
@@ -232,6 +265,10 @@ function PerformerFields() {
 }
 
 function MediaField() {
+  const media = useQuery({
+    queryKey: queryKeys.profileMedia,
+    queryFn: () => apiFetch<{ media: Array<{ id: string; kind: string; url: string }> }>("/api/bff/me/profile-media"),
+  });
   const [file, setFile] = useState<File | null>(null);
   const upload = useMutation({
     mutationFn: () => {
@@ -242,8 +279,17 @@ function MediaField() {
       return apiFetch("/api/bff/me/profile-media", { body });
     },
   });
+  if (media.isPending) return <LoadingState label="Loading media…" rows={1} />;
+  if (media.isError) return <ErrorState error={media.error} retry={() => void media.refetch()} />;
   return (
     <div className="flex flex-col gap-4">
+      {media.data?.media.length ? (
+        <ul className="text-sm">
+          {media.data.media.map((item) => (
+            <li key={item.id}>{item.kind}</li>
+          ))}
+        </ul>
+      ) : null}
       <FormField label="Photo or audio">
         {(field) => <Input {...field} type="file" accept="image/*,audio/*" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />}
       </FormField>

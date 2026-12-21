@@ -55,6 +55,33 @@ export function main(page: Page) {
   return page.getByRole("main");
 }
 
+const SECTION_GROUPS = ["Writing", "Planning", "Package", "Casting", "Communicate", "Show day"] as const;
+
+/**
+ * Clicks a project or production section link. Primary tabs are direct links; secondary tabs open
+ * from a named group menu (Writing, Show day, …).
+ */
+export async function openSectionLink(page: Page, navName: "Project sections" | "Production sections", linkName: string) {
+  const nav = page.getByRole("navigation", { name: navName });
+  const direct = nav.getByRole("link", { name: linkName });
+  if ((await direct.count()) > 0) {
+    await direct.click();
+    return;
+  }
+  for (const group of SECTION_GROUPS) {
+    const trigger = nav.getByRole("button", { name: group });
+    if ((await trigger.count()) === 0) continue;
+    await trigger.click();
+    const item = page.getByRole("menuitem", { name: linkName });
+    if ((await item.count()) > 0) {
+      await item.click();
+      return;
+    }
+    await page.keyboard.press("Escape");
+  }
+  throw new Error(`Section link not found: ${linkName}`);
+}
+
 type AxeViolation = { page: string; id: string; impact: string | null | undefined; help: string; targets: string[] };
 
 type Fixtures = {

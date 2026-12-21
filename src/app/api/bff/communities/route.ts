@@ -3,7 +3,11 @@ import { bffRoute } from "@/server/bff";
 import { getCommunityService } from "@/server/composition";
 
 export const GET = bffRoute({
-  run: async ({ actor }) => Response.json({ communities: await getCommunityService().list(actor) }),
+  run: async ({ actor }) =>
+    Response.json({
+      communities: await getCommunityService().list(actor),
+      activeTenantId: actor.tenantId,
+    }),
 });
 
 const createCommunity = z.object({

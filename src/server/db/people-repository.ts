@@ -25,10 +25,12 @@ export function peopleRepository(): PeopleRepository {
       const status = text(row.status);
       const producerTenantId = text(row.producerTenantId);
       const tenant = await withScope({ type: "tenant", tenantId: producerTenantId }, async (db) => db.tenant.findFirst());
+      const project = await withScope(platform, async (db) => db.labProject.findFirst({ where: { id: text(row.projectId) } }));
       return {
         producerTenantId,
         status: status === "awaiting_payment" || status === "void" ? status : "accepted",
         state: typeof tenant?.state === "string" ? tenant.state : null,
+        title: text(project?.title),
       };
     },
     async role(tenantId, userId) {
@@ -122,6 +124,18 @@ export function peopleRepository(): PeopleRepository {
     async birthDate(userId) {
       const row = await withScope({ type: "user", userId }, async (db) => db.userProfile.findFirst());
       return day(row?.birthDate);
+    },
+    async readPerformer(userId) {
+      const row = await withScope({ type: "user", userId }, async (db) => db.userProfile.findFirst());
+      return {
+        vocalRange: text(row?.vocalRange),
+        training: text(row?.training),
+        interests: text(row?.interests),
+      };
+    },
+    async listMedia(userId) {
+      const rows = await withScope({ type: "user", userId }, async (db) => db.profileMedia.findMany());
+      return rows.map((row) => ({ id: text(row.id), kind: text(row.kind), url: text(row.url) }));
     },
     async savePerformer(userId, fields) {
       await withScope({ type: "user", userId }, async (db) => {

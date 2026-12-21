@@ -8,12 +8,16 @@ import { queryKeys } from "@/lib/query-keys";
 export type PaymentPurpose = "ticket_order" | "contribution" | "license_fee" | (string & {});
 export type PaymentStatus = { status: "paid" | "unpaid"; amountCents: number; reference: string };
 
-/** Whether Zeffy checkout is configured. `undefined` while loading. */
-export function usePaymentsConfig() {
-  const query = useQuery({
+export function usePaymentsConfigQuery() {
+  return useQuery({
     queryKey: queryKeys.paymentsConfig,
     queryFn: () => apiFetch<{ configured?: boolean }>("/api/bff/payments/config"),
   });
+}
+
+/** Whether Zeffy checkout is configured. `undefined` while loading. */
+export function usePaymentsConfig() {
+  const query = usePaymentsConfigQuery();
   return query.data ? query.data.configured === true : undefined;
 }
 

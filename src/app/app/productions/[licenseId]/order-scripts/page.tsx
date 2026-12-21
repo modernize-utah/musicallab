@@ -18,7 +18,11 @@ export default async function OrderScriptsPage({ params }: { params: Promise<{ l
   if (!preview.canOrder) {
     return (
       <PageContainer>
-        <PageHeader title="Order scripts" description="Only a company admin can order scripts." />
+        <PageHeader
+          title="Order scripts"
+          description="Only a company admin can order scripts."
+          back={{ href: `/app/productions/${licenseId}`, label: "Script" }}
+        />
       </PageContainer>
     );
   }

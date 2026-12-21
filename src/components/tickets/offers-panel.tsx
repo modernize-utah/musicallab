@@ -8,11 +8,11 @@ import { Input } from "@/components/ui/input";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageSection } from "@/components/common/page";
+import { LoadingState } from "@/components/common/states";
 import { apiFetch } from "@/lib/api";
 import { formatCents } from "@/lib/plan";
 import { queryKeys } from "@/lib/query-keys";
 import { useTicketOffers, type ChartSummary } from "@/hooks/use-tickets";
-
 
 export function OffersPanel({
   licenseId,
@@ -41,69 +41,76 @@ export function OffersPanel({
     },
   });
   const chartName = (id: string | null | undefined) => charts.find((chart) => chart.id === id)?.name;
+  const list = offers.data?.offers ?? [];
+  const canManage = offers.data?.canManage === true;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <PageSection title="Offers" description="What buyers can choose on the public ticket page.">
-        {offers.data?.length ? (
+      <PageSection title="Offers" description="Each offer has a fixed ticket limit. Remaining is that limit minus held and sold tickets.">
+        {offers.isPending ? <LoadingState label="Loading offers…" rows={2} /> : null}
+        {list.length ? (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border text-sm">
-            {offers.data.map((offer) => (
-              <li key={offer.id} className="flex justify-between gap-3 px-4 py-2">
+            {list.map((offer) => (
+              <li key={offer.id} className="flex flex-col gap-1 px-4 py-2 sm:flex-row sm:justify-between">
                 <span>
                   {offer.name}
-                  {chartName(offer.chartId) ? <span className="text-muted-foreground"> · {chartName(offer.chartId)}</span> : null}
+                  {chartName(offer.chartId) ? <span className="text-muted-foreground"> · {chartName(offer.chartId)}</span> : <span className="text-muted-foreground"> · General admission</span>}
                 </span>
                 <span className="text-muted-foreground">
-                  {formatCents(offer.priceCents)} · {offer.quantity} seats
+                  {formatCents(offer.priceCents)} · Limit {offer.limit ?? offer.quantity} · Remaining {offer.remaining ?? offer.quantity} · Held {offer.held ?? 0} · Sold {offer.sold ?? 0}
                 </span>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">No offers yet.</p>
+        ) : offers.isPending ? null : (
+          <p className="text-sm text-muted-foreground">No offers yet. Add an offer so buyers can place an unpaid reservation.</p>
         )}
       </PageSection>
-      <PageSection title="New offer" description="Payment goes through Zeffy in the next step.">
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            create.mutate();
-          }}
-        >
-          <FormField label="Offer name">
-            {(field) => <Input {...field} required value={name} onChange={(event) => setName(event.target.value)} />}
-          </FormField>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Price (USD)">
+      <PageSection title="New offer" description="Payment goes through Zeffy in the next step. A seating chart is optional.">
+        {offers.isPending ? null : canManage ? (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              create.mutate();
+            }}
+          >
+            <FormField label="Offer name">
+              {(field) => <Input {...field} required value={name} onChange={(event) => setName(event.target.value)} />}
+            </FormField>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Price (USD)">
+                {(field) => (
+                  <Input {...field} type="number" min={0} step="0.01" inputMode="decimal" required value={price} onChange={(event) => setPrice(event.target.value)} />
+                )}
+              </FormField>
+              <FormField label="Ticket limit" description="A fixed cap, not live inventory.">
+                {(field) => (
+                  <Input {...field} type="number" min={1} step={1} required value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+                )}
+              </FormField>
+            </div>
+            <FormField label="Seating chart" description="Optional. Leave empty for general admission. Attach a chart only after seats are saved.">
               {(field) => (
-                <Input {...field} type="number" min={0} step="0.01" inputMode="decimal" required value={price} onChange={(event) => setPrice(event.target.value)} />
+                <NativeSelect {...field} value={chartId} onChange={(event) => onChartChange(event.target.value)}>
+                  <option value="">General admission</option>
+                  {charts.map((chart) => (
+                    <option key={chart.id} value={chart.id}>
+                      {chart.name}
+                    </option>
+                  ))}
+                </NativeSelect>
               )}
             </FormField>
-            <FormField label="Quantity">
-              {(field) => (
-                <Input {...field} type="number" min={1} step={1} required value={quantity} onChange={(event) => setQuantity(event.target.value)} />
-              )}
-            </FormField>
-          </div>
-          <FormField label="Seating chart" description="Leave empty for general admission.">
-            {(field) => (
-              <NativeSelect {...field} value={chartId} onChange={(event) => onChartChange(event.target.value)}>
-                <option value="">General admission</option>
-                {charts.map((chart) => (
-                  <option key={chart.id} value={chart.id}>
-                    {chart.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            )}
-          </FormField>
-          <FormError error={create.error} />
-          <FormStatus message={create.isSuccess ? "Offer saved. Payment goes through Zeffy in the next step." : null} />
-          <Button type="submit" className="w-fit" disabled={create.isPending}>
-            Add offer
-          </Button>
-        </form>
+            <FormError error={create.error} />
+            <FormStatus message={create.isSuccess ? "Offer saved. Payment goes through Zeffy in the next step." : null} />
+            <Button type="submit" className="w-fit" disabled={create.isPending}>
+              Add offer
+            </Button>
+          </form>
+        ) : (
+          <p className="text-sm text-muted-foreground">Only production staff can add offers. You can still buy tickets and share a referral code you were given.</p>
+        )}
       </PageSection>
     </div>
   );

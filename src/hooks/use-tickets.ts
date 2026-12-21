@@ -4,7 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
-export type TicketOffer = { id: string; name: string; priceCents: number; quantity: number; chartId?: string | null };
+export type TicketOffer = {
+  id: string;
+  name: string;
+  priceCents: number;
+  quantity: number;
+  chartId?: string | null;
+  limit?: number;
+  remaining?: number;
+  held?: number;
+  sold?: number;
+};
+export type TicketDeskOffers = { offers: TicketOffer[]; canManage: boolean };
 export type Seat = { id: string; section: string; row: string; label: string; free: boolean };
 export type ChartSummary = { id: string; name: string };
 export type SeatingChart = ChartSummary & { seats: Seat[] };
@@ -13,7 +24,7 @@ export type Seller = { userId: string; tickets: number };
 export function useTicketOffers(licenseId: string) {
   return useQuery({
     queryKey: queryKeys.productions.offers(licenseId),
-    queryFn: async () => (await apiFetch<{ offers: TicketOffer[] }>(`/api/bff/productions/${licenseId}/offers`)).offers,
+    queryFn: async () => apiFetch<TicketDeskOffers>(`/api/bff/productions/${licenseId}/offers`),
   });
 }
 

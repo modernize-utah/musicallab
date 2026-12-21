@@ -64,6 +64,8 @@ export function scriptDeliveryRepository(): ScriptDeliveryRepository {
               actTitle: text(act.title),
               previousId: null,
               nextId: null,
+              previousTitle: null,
+              nextTitle: null,
               showTitle: "",
               locations: sceneLocations
                 .filter((link) => text(link.sceneSourceId) === sourceId)

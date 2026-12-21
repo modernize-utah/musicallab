@@ -15,7 +15,7 @@ test("staff publish an audition, an applicant sends a video, and staff place two
   await show.getByRole("button", { name: "Accept terms" }).click();
   await expect(page).toHaveURL(/\/app\/productions\//, { timeout: 45_000 });
   const production = main(page);
-  await expect(production.getByRole("link", { name: "Auditions" })).toBeVisible({ timeout: 45_000 });
+  await expect(production.getByRole("link", { name: "People" })).toBeVisible({ timeout: 45_000 });
   const licenseId = new URL(page.url()).pathname.split("/")[3];
   await page.goto(`/app/productions/${licenseId}/auditions/new`);
   const form = main(page);
@@ -24,6 +24,11 @@ test("staff publish an audition, an applicant sends a video, and staff place two
   await form.getByRole("button", { name: "Publish audition" }).click();
   await expect(page).toHaveURL(/\/auditions\/audition_/, { timeout: 45_000 });
   const auditionId = new URL(page.url()).pathname.split("/").pop() ?? "";
+  await expect(main(page).getByRole("heading", { name: "Spring auditions" })).toBeVisible({ timeout: 45_000 });
+  await expect(main(page).getByText("Opening an application marks it seen.")).toBeVisible();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await main(page).getByRole("button", { name: "Copy apply link" }).click();
+  await expect(main(page).getByText("Apply link copied.")).toBeVisible();
 
   const applicant = await createSession("member");
   const invited = await json(
@@ -49,13 +54,17 @@ test("staff publish an audition, an applicant sends a video, and staff place two
 
   await applySession(buyer);
   await page.goto(`/app/productions/${licenseId}/auditions/${auditionId}`);
+  await expect(main(page).getByText("Submitted", { exact: true })).toBeVisible({ timeout: 45_000 });
   await main(page).getByRole("link", { name: `${applicant.userId}@example.com` }).click();
   const review = main(page);
+  await expect(review.getByText("Opening this application marks it seen.")).toBeVisible({ timeout: 45_000 });
   await expect(review.getByRole("definition").first()).toHaveText("not set", { timeout: 45_000 });
   await expect(review.getByRole("link", { name: "Audition video" })).toBeVisible();
   await review.getByLabel("Note", { exact: true }).fill("Keep her on the list");
   await review.getByRole("button", { name: "Save note" }).click();
   await expect(review.getByText("Keep her on the list", { exact: true })).toBeVisible({ timeout: 45_000 });
+  await page.goto(`/app/productions/${licenseId}/auditions/${auditionId}`);
+  await expect(main(page).getByText("Seen", { exact: true })).toBeVisible({ timeout: 45_000 });
 
   await page.goto(`/app/productions/${licenseId}/casts`);
   const casts = main(page);
@@ -67,6 +76,9 @@ test("staff publish an audition, an applicant sends a video, and staff place two
   await casts.getByLabel("Character", { exact: true }).selectOption({ label: "Marina" });
   await casts.getByRole("button", { name: "Place" }).click();
   await expect(casts.getByText(`(${applicant.userId}@example.com) · Marina · principal`)).toBeVisible({ timeout: 45_000 });
+  await casts.getByRole("button", { name: "Place" }).click();
+  await expect(casts.getByText("That person is already placed in that role.")).toBeVisible();
+  await expect(casts.getByText(`(${applicant.userId}@example.com) · Marina · principal`)).toHaveCount(1);
   await casts.getByLabel("Cast name").fill("Alternate cast");
   await casts.getByRole("button", { name: "Create cast" }).click();
   await expect(casts.getByRole("heading", { name: "Alternate cast" })).toBeVisible({ timeout: 45_000 });

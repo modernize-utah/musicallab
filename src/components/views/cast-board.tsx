@@ -34,6 +34,7 @@ export function CastBoard({ licenseId }: { licenseId: string }) {
   const [personEmail, setPersonEmail] = useState("");
   const [characterId, setCharacterId] = useState("");
   const [understudy, setUnderstudy] = useState(false);
+  const [placeNote, setPlaceNote] = useState<string | null>(null);
 
   const create = useMutation({
     mutationFn: () => apiFetch(`/api/bff/productions/${licenseId}/casts`, { body: { name } }),
@@ -49,6 +50,7 @@ export function CastBoard({ licenseId }: { licenseId: string }) {
         body: { userId: await resolve(personEmail), characterId, understudy },
       }),
     onSuccess: async () => {
+      setPlaceNote(null);
       await client.invalidateQueries({ queryKey });
       toast.success("Placement saved");
     },
@@ -101,6 +103,20 @@ export function CastBoard({ licenseId }: { licenseId: string }) {
               className="flex flex-col gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
+                const cast = data.casts.find((row) => row.id === castId);
+                const character = data.characters.find((row) => row.id === characterId);
+                const person = people.find((row) => row.email.toLowerCase() === personEmail.trim().toLowerCase());
+                const already = cast?.placements.some(
+                  (placement) =>
+                    placement.userId === person?.userId &&
+                    placement.characterName === character?.name &&
+                    placement.understudy === understudy,
+                );
+                if (already) {
+                  setPlaceNote("That person is already placed in that role.");
+                  return;
+                }
+                setPlaceNote(null);
                 place.mutate();
               }}
             >
@@ -134,7 +150,7 @@ export function CastBoard({ licenseId }: { licenseId: string }) {
                 )}
               </FormField>
               <Checkbox label="Understudy" checked={understudy} onChange={(event) => setUnderstudy(event.target.checked)} />
-              <FormError error={place.error} />
+              <FormError error={placeNote ?? place.error} />
               <Button type="submit" className="w-fit" disabled={place.isPending}>
                 Place
               </Button>

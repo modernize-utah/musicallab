@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api";
 import { catalogLabel, workflowLabel } from "@/lib/lab-project";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { NativeSelect } from "@/components/common/native-select";
+import { ConfirmButton } from "@/components/common/confirm-button";
 import { FormError, FormField } from "@/components/common/form-field";
 import { Checkbox } from "@/components/common/checkbox";
 import { ErrorState, LoadingState } from "@/components/common/states";
@@ -23,12 +24,21 @@ type Target = {
   pmApproved: boolean;
 };
 
+type Rule = {
+  targetType: "book" | "song";
+  songId: string | null;
+  minReviews: number;
+  minScore: number | null;
+  requireComment: boolean;
+};
+
 type Vetting = {
   workflowPhase: string;
   catalogStatus: string;
   canManage: boolean;
   round: { audience: "public" | "project" } | null;
   targets: Target[];
+  rules: Rule[];
   lines: string[];
 };
 
@@ -67,7 +77,13 @@ export function VettingDesk({ projectId }: { projectId: string }) {
   }
   const data = vetting.data;
   const managing = data.canManage && data.workflowPhase === "demo_vetting";
-  const ready = data.targets.length > 0 && data.targets.every((target) => target.ownerApproved && target.pmApproved);
+  const ready = data.targets.length > 0 && data.targets.every((target) => target.met && target.ownerApproved && target.pmApproved);
+  const blocked = data.targets.filter((target) => !target.met || !target.ownerApproved || !target.pmApproved);
+  const enterReason = !data.round
+    ? "Enter Beta prep waits until a round is open and every target is approved."
+    : blocked.length > 0
+      ? `Enter Beta prep waits until ${blocked.map((target) => target.title).join(", ")} ${blocked.length === 1 ? "meets" : "meet"} the saved rule and both leads approve.`
+      : null;
 
   return (
     <PageContainer>
@@ -82,6 +98,7 @@ export function VettingDesk({ projectId }: { projectId: string }) {
           ) : null
         }
       />
+      {managing && enterReason ? <p>{enterReason}</p> : null}
       <FormError error={enter.error} />
       {managing ? (
         <PageSection title="Round" description="Public rounds take reviews from anyone signed in. Project rounds stay inside the team.">
@@ -100,9 +117,21 @@ export function VettingDesk({ projectId }: { projectId: string }) {
                 </NativeSelect>
               )}
             </FormField>
-            <Button type="submit" disabled={start.isPending}>
-              Start round
-            </Button>
+            {data.round ? (
+              <ConfirmButton
+                title="Start a new round?"
+                description="Starting a round closes the one that is open. Reviews and rules on the closed round stay with that round."
+                confirmLabel="Start round"
+                disabled={start.isPending}
+                onConfirm={() => start.mutate()}
+              >
+                Start round
+              </ConfirmButton>
+            ) : (
+              <Button type="submit" disabled={start.isPending}>
+                Start round
+              </Button>
+            )}
           </form>
           <FormError error={start.error} />
         </PageSection>
@@ -116,9 +145,19 @@ export function VettingDesk({ projectId }: { projectId: string }) {
           </div>
         </PageSection>
       ) : null}
-      {data.targets.map((target) => (
-        <TargetRule key={`${target.targetType}-${target.songId ?? "book"}`} projectId={projectId} target={target} canManage={managing} onSaved={refresh} />
-      ))}
+      {data.targets.map((target) => {
+        const rule = (data.rules ?? []).find((item) => item.targetType === target.targetType && item.songId === target.songId);
+        return (
+          <TargetRule
+            key={`${target.targetType}-${target.songId ?? "book"}`}
+            projectId={projectId}
+            target={target}
+            rule={rule}
+            canManage={managing}
+            onSaved={refresh}
+          />
+        );
+      })}
     </PageContainer>
   );
 }
@@ -126,17 +165,19 @@ export function VettingDesk({ projectId }: { projectId: string }) {
 function TargetRule({
   projectId,
   target,
+  rule,
   canManage,
   onSaved,
 }: {
   projectId: string;
   target: Target;
+  rule?: Rule;
   canManage: boolean;
   onSaved: () => Promise<void>;
 }) {
-  const [minReviews, setMinReviews] = useState("1");
-  const [minScore, setMinScore] = useState("");
-  const [requireComment, setRequireComment] = useState(true);
+  const [minReviews, setMinReviews] = useState(rule ? String(rule.minReviews) : "1");
+  const [minScore, setMinScore] = useState(rule?.minScore == null ? "" : String(rule.minScore));
+  const [requireComment, setRequireComment] = useState(rule ? rule.requireComment : true);
   const save = useMutation({
     mutationFn: () =>
       apiFetch(`/api/bff/lab-projects/${projectId}/vetting/rules`, {
@@ -156,10 +197,10 @@ function TargetRule({
     onSuccess: () => onSaved(),
   });
   return (
-    <PageSection
+      <PageSection
       title={target.title}
       className="rounded-xl border border-border p-4"
-      description={`${target.count} qualifying · ${target.met ? "rule met" : "rule not met"} · Owner ${target.ownerApproved ? "approved" : "has not approved"} · Project manager ${target.pmApproved ? "approved" : "has not approved"}`}
+      description={`${target.met ? "Rule met" : "Rule not met"} · ${target.count} qualifying · Owner ${target.ownerApproved ? "approved" : "has not approved"} · Project manager ${target.pmApproved ? "approved" : "has not approved"}`}
       actions={
         canManage ? (
           <Button type="button" variant="outline" size="sm" disabled={!target.met || approve.isPending} onClick={() => approve.mutate()}>

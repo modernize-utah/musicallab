@@ -29,9 +29,7 @@ export const POST = bffRoute({
   body: createChart,
   notFound: NOT_FOUND,
   run: async ({ actor, params, body }) => {
-    const chart = await getSeatingService().createChart(actor, params.licenseId, body.name);
-    if (!chart) return null;
-    const seats = body.seats?.length ? await getSeatingService().addSeats(actor, params.licenseId, chart.id, body.seats) : [];
-    return Response.json({ chart, seats }, { status: 201 });
+    const saved = await getSeatingService().saveChart(actor, params.licenseId, body.name, body.seats ?? []);
+    return saved && Response.json(saved, { status: 201 });
   },
 });

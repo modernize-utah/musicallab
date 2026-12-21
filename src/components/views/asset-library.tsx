@@ -6,7 +6,10 @@ import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageContainer, PageHeader } from "@/components/common/page";
+import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { FormError } from "@/components/common/form-field";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { queryKeys } from "@/lib/query-keys";
 
 type Asset = { id: string; label: string; tags: string[]; uploaderEmail: string };
@@ -20,6 +23,7 @@ export function AssetLibrary({ projectId }: { projectId: string }) {
   const [label, setLabel] = useState("");
   const [tags, setTags] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [fileKey, setFileKey] = useState(0);
   const upload = useMutation({
     mutationFn: async () => {
       const form = new FormData();
@@ -32,6 +36,7 @@ export function AssetLibrary({ projectId }: { projectId: string }) {
       setLabel("");
       setTags("");
       setFile(null);
+      setFileKey((key) => key + 1);
       void queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.assets(projectId) });
     },
   });
@@ -39,11 +44,12 @@ export function AssetLibrary({ projectId }: { projectId: string }) {
 
   return (
     <PageContainer>
-      <PageHeader title="Assets" />
-      {assets.isPending ? <p className="text-sm text-muted-foreground">Loading assets…</p> : null}
-      {assets.error || upload.error ? <p role="alert">{(assets.error ?? upload.error)?.message}</p> : null}
-      {assets.data && rows.length === 0 ? <p className="text-sm">No assets yet.</p> : null}
-      {rows.length > 0 ? (
+      <PageHeader title="Assets" description="Files stored for this project. Any file type is accepted. A label is required and may be 140 characters. Each tag may be 40 characters." />
+      <UnsavedDraftNotice dirty={Boolean(assets.data?.canWrite) && Boolean(label.trim() || tags.trim() || file)} />
+      {assets.isPending ? <LoadingState label="Loading assets…" /> : null}
+      {assets.error ? <ErrorState error={assets.error} retry={() => void assets.refetch()} /> : null}
+      {assets.data && rows.length === 0 ? <EmptyState title="No assets yet." description="Upload a file below." /> : null}
+      {assets.data && rows.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {rows.map((asset) => (
             <li key={asset.id}>
@@ -57,29 +63,37 @@ export function AssetLibrary({ projectId }: { projectId: string }) {
         </ul>
       ) : null}
       {assets.data?.canWrite ? (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            upload.mutate();
-          }}
-        >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="asset-file">Asset file</Label>
-            <Input id="asset-file" type="file" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="asset-label">Label</Label>
-            <Input id="asset-label" value={label} onChange={(event) => setLabel(event.target.value)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="asset-tags">Tags</Label>
-            <Input id="asset-tags" value={tags} onChange={(event) => setTags(event.target.value)} />
-          </div>
-          <Button type="submit" disabled={upload.isPending || !label.trim() || !file}>
-            Upload
-          </Button>
-        </form>
+        <PageSection title="Upload" description="A failed upload stays on this form. Files already saved stay in the list.">
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              upload.mutate();
+            }}
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="asset-file">Asset file</Label>
+              <Input
+                key={fileKey}
+                id="asset-file"
+                type="file"
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="asset-label">Label</Label>
+              <Input id="asset-label" value={label} onChange={(event) => setLabel(event.target.value)} maxLength={140} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="asset-tags">Tags</Label>
+              <Input id="asset-tags" value={tags} onChange={(event) => setTags(event.target.value)} />
+            </div>
+            <FormError error={upload.error} />
+            <Button type="submit" disabled={upload.isPending || !label.trim() || !file}>
+              {upload.isPending ? "Uploading…" : "Upload"}
+            </Button>
+          </form>
+        </PageSection>
       ) : null}
     </PageContainer>
   );

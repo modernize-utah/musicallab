@@ -47,6 +47,9 @@ function app() {
         materials: [],
       };
     },
+    async findPublishedMaterial() {
+      return null;
+    },
     async listPublished() {
       return pitches
         .filter((pitch) => pitch.status === "published" && pitch.slug)

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +28,7 @@ export function EmptyState({
     <div className={cn("flex flex-col items-start gap-2 rounded-lg border border-dashed border-border p-6", className)}>
       <p className="font-medium">{title}</p>
       {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-      {action}
+      {action ? <div className="pt-1">{action}</div> : null}
     </div>
   );
 }
@@ -35,12 +36,12 @@ export function EmptyState({
 export function ErrorState({ error, retry, className }: { error: unknown; retry?: () => void; className?: string }) {
   const message = error instanceof Error ? error.message : "Something went wrong.";
   return (
-    <div role="alert" className={cn("flex flex-col items-start gap-2 rounded-lg border border-destructive/40 p-4", className)}>
+    <div role="alert" className={cn("flex flex-col items-start gap-3 rounded-lg border border-destructive/40 p-4", className)}>
       <p className="text-sm text-destructive">{message}</p>
       {retry ? (
-        <button type="button" className="text-sm font-medium underline underline-offset-4" onClick={retry}>
+        <Button type="button" variant="outline" className="min-h-11 md:min-h-8" onClick={retry}>
           Try again
-        </button>
+        </Button>
       ) : null}
     </div>
   );

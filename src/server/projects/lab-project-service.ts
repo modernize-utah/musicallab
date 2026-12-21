@@ -78,6 +78,7 @@ export type LabProjectService = {
   list(actor: Actor): Promise<StoredProject[]>;
   get(actor: Actor, projectId: string): Promise<LabProjectView | null>;
   invite(actor: Actor, projectId: string, email: string, role: string): Promise<{ email: string; role: InviteRole; path: string } | null>;
+  previewInvite(actor: Actor, token: string): Promise<{ title: string; role: string; email: string; accountEmail: string; wrongAccount: boolean }>;
   acceptInvite(actor: Actor, token: string): Promise<{ projectId: string }>;
   replaceProjectManager(actor: Actor, projectId: string, userId: string): Promise<LabProjectView>;
   listStaff(actor: Actor): Promise<Person[]>;
@@ -243,6 +244,23 @@ export function createLabProjectService(
         text: `Open this link to join: ${link}`,
       });
       return { email: address, role: role as InviteRole, path };
+    },
+    async previewInvite(actor, token) {
+      if (!actor.userId) throw new ValidationError("Sign in is required");
+      const invite = await repository.inviteByHash(hashToken(token));
+      const email = actor.email?.trim().toLowerCase() ?? "";
+      if (!invite || invite.acceptedAt || Date.parse(invite.expiresAt) < Date.now()) {
+        throw new ValidationError("This invite is no longer valid");
+      }
+      const project = await repository.project(invite.projectId);
+      if (!project) throw new ValidationError("This invite is no longer valid");
+      return {
+        title: project.title,
+        role: invite.role,
+        email: invite.email,
+        accountEmail: actor.email ?? "",
+        wrongAccount: !email || invite.email !== email,
+      };
     },
     async acceptInvite(actor, token) {
       if (!actor.userId) {

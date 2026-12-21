@@ -1,18 +1,22 @@
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PublicPage } from "@/components/common/page";
+import { PageHeader } from "@/components/common/page";
+import { Button } from "@/components/ui/button";
 
 export const instant = false;
+export const metadata: Metadata = { title: "Check your email" };
 
 export default function MagicLinkSentPage() {
   return (
-    <main id="main" className="flex flex-1 items-center justify-center p-6">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>
-            <h1 className="text-base leading-snug font-medium">Check your email</h1>
-          </CardTitle>
-          <CardDescription>Open the link we sent to finish signing in.</CardDescription>
-        </CardHeader>
-      </Card>
-    </main>
+    <PublicPage size="narrow">
+      <PageHeader
+        title="Check your email"
+        description="If a message asked you to finish signing in, open that link. Musical Lab sign-in otherwise continues at Modernize Utah."
+      />
+      <Button variant="outline" className="w-fit" asChild>
+        <Link href="/sign-in">Back to sign in</Link>
+      </Button>
+    </PublicPage>
   );
 }

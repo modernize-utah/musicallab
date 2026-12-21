@@ -7,10 +7,15 @@ import { apiFetch } from "@/lib/api";
 import { PERK_TYPES, PERK_LABELS, type PerkType } from "@/lib/campaign";
 import { formatCents } from "@/lib/plan";
 import { workflowLabel } from "@/lib/lab-project";
+import { CampaignProgress } from "@/components/campaign/campaign-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmButton } from "@/components/common/confirm-button";
+import { FormError } from "@/components/common/form-field";
 import { PageContainer, PageHeader } from "@/components/common/page";
+import { LoadingState } from "@/components/common/states";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { queryKeys } from "@/lib/query-keys";
 
 type CampaignView = {
@@ -46,13 +51,26 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
   const [references, setReferences] = useState<Record<string, string>>({});
   const current = campaign.data?.campaign;
   const storyValue = story ?? current?.campaign?.story ?? "";
+  const savedStory = current?.campaign?.story ?? "";
+  const packageDirty = Boolean(
+    name.trim() ||
+      price !== "0" ||
+      inventory !== "1" ||
+      PERK_TYPES.some((type) => perks[type] !== "0"),
+  );
+  const referenceDirty = Object.values(references).some((value) => value.trim());
+  const draftDirty = Boolean(current?.canManage && (storyValue !== savedStory || packageDirty)) || Boolean(current?.canReconcile && referenceDirty);
+  const [failure, setFailure] = useState<unknown>(null);
   const refresh = async () => {
+    setFailure(null);
     await queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.campaign(projectId) });
   };
+  const onError = (error: unknown) => setFailure(error);
   const saveStory = useMutation({
     mutationFn: async () =>
       apiFetch(`/api/bff/lab-projects/${projectId}/campaign`, { method: "PUT", body: { story: storyValue } }),
     onSuccess: refresh,
+    onError,
   });
   const addPackage = useMutation({
     mutationFn: async () =>
@@ -69,25 +87,32 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
       setName("");
       await refresh();
     },
+    onError,
   });
   const publish = useMutation({
     mutationFn: async () => apiFetch(`/api/bff/lab-projects/${projectId}/campaign/publish`, { method: "POST" }),
     onSuccess: refresh,
+    onError,
   });
   const confirm = useMutation({
     mutationFn: async () => apiFetch(`/api/bff/lab-projects/${projectId}/campaign/confirm-providers`, { method: "POST" }),
     onSuccess: refresh,
+    onError,
   });
   const openDemo = useMutation({
     mutationFn: async () => apiFetch(`/api/bff/lab-projects/${projectId}/campaign/open-demo`, { method: "POST" }),
-    onSuccess: refresh,
+    onSuccess: async () => {
+      await refresh();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.detail(projectId) });
+    },
+    onError,
   });
   const recordPaid = useMutation({
     mutationFn: async (id: string) =>
       apiFetch(`/api/bff/staff/contributions/${id}/paid`, { method: "POST", body: { reference: references[id] ?? "" } }),
     onSuccess: refresh,
+    onError,
   });
-  const error = campaign.error ?? saveStory.error ?? addPackage.error ?? publish.error ?? confirm.error ?? openDemo.error ?? recordPaid.error;
 
   return (
     <PageContainer>
@@ -99,13 +124,14 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
           </Link>
         </p>
       </div>
-      {campaign.isPending ? <p className="text-sm text-muted-foreground">Loading campaign…</p> : null}
-      {error ? <p role="alert">{error.message}</p> : null}
+      <UnsavedDraftNotice dirty={draftDirty} />
+      {campaign.isPending ? <LoadingState label="Loading campaign…" /> : null}
+      <FormError error={failure ?? campaign.error} />
       {current ? (
         <>
           <p>{workflowLabel(current.workflowPhase)}</p>
-          <p>Raised {formatCents(current.paidCents)}</p>
-          {current.campaign ? <p>Goal {formatCents(current.campaign.goalCents)}</p> : null}
+          <p>{current.campaign?.status === "published" ? "Published" : "Draft"}</p>
+          <CampaignProgress goalCents={current.campaign?.goalCents ?? 0} paidCents={current.paidCents} />
           <ul className="flex flex-col gap-2">
             {current.packages.map((pkg) => (
               <li key={pkg.id}>
@@ -165,23 +191,32 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
           {current.canReconcile ? (
             <section aria-label="Manual Zeffy confirmation" className="space-y-3">
               <h2 className="text-base font-medium">Manual Zeffy confirmation</h2>
-              {current.pledged.filter((row) => row.status === "pledged").map((row) => (
-                <form
-                  key={row.id}
-                  className="flex flex-col gap-3"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    recordPaid.mutate(row.id);
-                  }}
-                >
-                  <p>{formatCents(row.amountCents)} pledged</p>
-                  <Label htmlFor={`reference-${row.id}`}>Reference</Label>
-                  <Input id={`reference-${row.id}`} value={references[row.id] ?? ""} onChange={(event) => setReferences({ ...references, [row.id]: event.target.value })} />
-                  <Button type="submit" disabled={recordPaid.isPending}>
-                    Record paid
-                  </Button>
-                </form>
-              ))}
+              {current.pledged.filter((row) => row.status === "pledged").map((row) => {
+                const packageName = current.packages.find((pkg) => pkg.id === row.packageId)?.name ?? "This package";
+                return (
+                  <form
+                    key={row.id}
+                    className="flex flex-col gap-3"
+                    onSubmit={(event) => event.preventDefault()}
+                  >
+                    <p>
+                      {packageName} {formatCents(row.amountCents)} pledged
+                    </p>
+                    <Label htmlFor={`reference-${row.id}`}>Reference</Label>
+                    <Input id={`reference-${row.id}`} value={references[row.id] ?? ""} onChange={(event) => setReferences({ ...references, [row.id]: event.target.value })} />
+                    <ConfirmButton
+                      className="w-fit"
+                      title={`Record ${packageName} as received?`}
+                      description={`Record ${packageName} ${formatCents(row.amountCents)} as money received. A pledge is not part of the total until it is recorded.`}
+                      confirmLabel="Record paid"
+                      disabled={recordPaid.isPending}
+                      onConfirm={() => recordPaid.mutate(row.id)}
+                    >
+                      Record paid
+                    </ConfirmButton>
+                  </form>
+                );
+              })}
             </section>
           ) : null}
         </>

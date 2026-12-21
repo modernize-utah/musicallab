@@ -2,14 +2,17 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
-import { formatCents, FULFILLMENTS, MILESTONE_KINDS, NEED_CATEGORIES, type Fulfillment, type MilestoneKind, type NeedCategory } from "@/lib/plan";
+import { formatCents, FULFILLMENTS, lineCash, MILESTONE_KINDS, NEED_CATEGORIES, type Fulfillment, type MilestoneKind, type NeedCategory } from "@/lib/plan";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageContainer, PageHeader } from "@/components/common/page";
+import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { FormError } from "@/components/common/form-field";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { NativeSelect } from "@/components/common/native-select";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { queryKeys } from "@/lib/query-keys";
 import { useLabPlan } from "@/hooks/use-lab-project";
 
@@ -22,11 +25,25 @@ export function PlanEditor({ projectId }: { projectId: string }) {
   const [quantity, setQuantity] = useState("1");
   const [unit, setUnit] = useState("");
   const [rate, setRate] = useState("0");
+  const [rateError, setRateError] = useState<string | null>(null);
+  const rateRef = useRef<HTMLInputElement>(null);
   const [countsAsCash, setCountsAsCash] = useState(false);
   const [provider, setProvider] = useState("");
   const [milestoneTitle, setMilestoneTitle] = useState("");
   const [kind, setKind] = useState<MilestoneKind>("general");
   const current = plan.data;
+  const draftDirty = Boolean(
+    title.trim() ||
+      unit.trim() ||
+      provider.trim() ||
+      milestoneTitle.trim() ||
+      quantity !== "1" ||
+      rate !== "0" ||
+      countsAsCash ||
+      category !== "writing" ||
+      fulfillment !== "owner" ||
+      kind !== "general",
+  );
   const addNeed = useMutation({
     mutationFn: async () =>
       apiFetch(`/api/bff/lab-projects/${projectId}/needs`, { method: "POST", body: {
@@ -52,40 +69,45 @@ export function PlanEditor({ projectId }: { projectId: string }) {
       await queryClient.invalidateQueries({ queryKey: queryKeys.labProjects.plan(projectId) });
     },
   });
-  const error = plan.error ?? addNeed.error ?? addMilestone.error;
-
   return (
     <PageContainer>
       <div className="space-y-1">
-        <PageHeader title="Plan" />
+        <PageHeader title="Plan" description="Needs and milestones. Cash to raise is the saved plan total." />
         <p className="text-sm">
           <Link className="underline underline-offset-4" href={`/app/lab-projects/${projectId}`}>
             Lab project
           </Link>
         </p>
       </div>
-      {plan.isPending ? <p className="text-sm text-muted-foreground">Loading plan…</p> : null}
-      {error ? <p role="alert">{error.message}</p> : null}
+      <UnsavedDraftNotice dirty={Boolean(current?.canEdit) && draftDirty} />
+      {plan.isPending ? <LoadingState label="Loading plan…" /> : null}
+      {plan.error ? <ErrorState error={plan.error} retry={() => void plan.refetch()} /> : null}
       {current ? (
         <>
           <p>Estimate {formatCents(current.estimateCents)}</p>
           <p>Cash to raise {formatCents(current.cashGoalCents)}</p>
-          <section aria-label="Needs" className="space-y-2">
-            <h2 className="text-base font-medium">Needs</h2>
-            {current.needs.length === 0 ? <p className="text-sm text-muted-foreground">No needs yet.</p> : null}
+          <PageSection title="Needs" description="Owner work adds nothing to cash. Paid work always does. Staff and volunteer work count only when marked as cash.">
+            {current.needs.length === 0 ? <EmptyState title="No needs yet." /> : null}
             <ul className="flex flex-col gap-2">
               {current.needs.map((need) => (
                 <li key={need.id}>
-                  {need.title} {need.fulfillment}
+                  {need.title} {need.fulfillment} Cash {formatCents(lineCash(need))}
                 </li>
               ))}
             </ul>
-          </section>
           {current.canEdit ? (
             <form
+              noValidate
               className="flex flex-col gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
+                const value = Number(rate);
+                if (!Number.isFinite(value) || value < 0) {
+                  setRateError("Enter a rate of zero or more.");
+                  rateRef.current?.focus();
+                  return;
+                }
+                setRateError(null);
                 addNeed.mutate();
               }}
             >
@@ -112,20 +134,38 @@ export function PlanEditor({ projectId }: { projectId: string }) {
               <Label htmlFor="unit">Unit</Label>
               <Input id="unit" value={unit} onChange={(event) => setUnit(event.target.value)} />
               <Label htmlFor="rate">Rate (USD)</Label>
-              <Input id="rate" type="number" min={0} step="0.01" inputMode="decimal" value={rate} onChange={(event) => setRate(event.target.value)} />
+              <Input
+                ref={rateRef}
+                id="rate"
+                type="number"
+                min={0}
+                step="0.01"
+                inputMode="decimal"
+                aria-invalid={rateError ? true : undefined}
+                aria-describedby={rateError ? "rate-error" : undefined}
+                value={rate}
+                onChange={(event) => setRate(event.target.value)}
+              />
+              {rateError ? (
+                <p id="rate-error" role="alert">
+                  {rateError}
+                </p>
+              ) : null}
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={countsAsCash} onChange={(event) => setCountsAsCash(event.target.checked)} />
                 Counts as cash
               </label>
               <Label htmlFor="provider">Provider</Label>
               <Input id="provider" value={provider} onChange={(event) => setProvider(event.target.value)} />
+              <FormError error={addNeed.error} />
               <Button type="submit" disabled={addNeed.isPending || !title.trim()}>
                 Add need
               </Button>
             </form>
           ) : null}
-          <section aria-label="Milestones" className="space-y-2">
-            <h2 className="text-base font-medium">Milestones</h2>
+          </PageSection>
+          <PageSection title="Milestones">
+            {current.milestones.length === 0 ? <EmptyState title="No milestones yet." /> : null}
             <ul className="flex flex-col gap-2">
               {current.milestones.map((milestone) => (
                 <li key={milestone.id}>
@@ -151,12 +191,13 @@ export function PlanEditor({ projectId }: { projectId: string }) {
                     </option>
                   ))}
                 </NativeSelect>
+                <FormError error={addMilestone.error} />
                 <Button type="submit" disabled={addMilestone.isPending || !milestoneTitle.trim()}>
                   Add milestone
                 </Button>
               </form>
             ) : null}
-          </section>
+          </PageSection>
         </>
       ) : null}
     </PageContainer>

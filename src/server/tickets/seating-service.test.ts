@@ -66,6 +66,26 @@ describe("check-in", () => {
     orders[0].tickets = orders[0].tickets.map((ticket) => ({ ...ticket, checkedInAt: null }));
     await expect(service.checkIn(staff, token.token, "group")).rejects.toThrow("Unpaid orders cannot be checked in");
   });
+
+  it("previews a party without marking tickets, and a single ticket names who arrived", async () => {
+    const group = issueToken("group-token");
+    const ticket = issueToken("ticket-token");
+    const orders: DoorOrder[] = [{ ...paidOrder(), groupTokenHash: group.hash }];
+    orders[0].tickets[0].checkInTokenHash = ticket.hash;
+    orders[0].tickets[0].assigneeName = "Ada";
+    const service = createSeatingService(memory(orders));
+
+    const preview = await service.previewCheckIn(staff, group.token, "group");
+    expect(preview?.tickets.map((row) => row.id)).toEqual(["ticket_1", "ticket_2"]);
+    expect(orders[0].tickets.every((row) => row.checkedInAt === null)).toBe(true);
+
+    const one = await service.checkIn(staff, ticket.token, "ticket");
+    expect(one?.marked).toEqual(["ticket_1"]);
+    expect(one?.tickets.find((row) => row.id === "ticket_1")?.who).toBe("Ada");
+    expect(orders[0].tickets[1].checkedInAt).toBeNull();
+
+    await expect(service.checkIn(staff, group.token, "ticket")).rejects.toThrow("whole order");
+  });
 });
 
 const staff: Actor = { tenantId: "tenant_a", userId: "user_staff", email: "staff@example.com", method: "session" };

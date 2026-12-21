@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
+import { ConfirmButton } from "@/components/common/confirm-button";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftProvider, useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -29,21 +31,30 @@ type Editor = {
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
+const PAPER = "#ffffff";
+const FAMILIES = {
+  serif: "Georgia, 'Times New Roman', serif",
+  sans: "system-ui, sans-serif",
+  mono: "ui-monospace, monospace",
+} as const;
 
 function FileForm({
   label,
   accept,
   button,
   pending,
+  disabled,
   onFile,
 }: {
   label: string;
   accept: string;
   button: string;
   pending: boolean;
+  disabled: boolean;
   onFile: (file: File) => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
+  useUnsavedField(`file-${label}`, Boolean(file));
   return (
     <form
       className="flex flex-col gap-4"
@@ -53,9 +64,11 @@ function FileForm({
       }}
     >
       <FormField label={label}>
-        {(field) => <Input {...field} type="file" required accept={accept} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />}
+        {(field) => (
+          <Input {...field} type="file" required accept={accept} disabled={disabled} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        )}
       </FormField>
-      <Button type="submit" variant="outline" className="w-fit" disabled={!file || pending}>
+      <Button type="submit" variant="outline" className="w-fit" disabled={!file || pending || disabled}>
         {button}
       </Button>
     </form>
@@ -73,12 +86,11 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
   const [mode, setMode] = useState<"upload" | "live" | "">("");
   const [accent, setAccent] = useState<string | null>(null);
   const [font, setFont] = useState("");
-  const [sponsorName, setSponsorName] = useState("");
-  const [level, setLevel] = useState("");
   const chosenMode = mode || current?.mode || "live";
-  const chosenFont = font || current?.font || "serif";
+  const chosenFont = (font || current?.font || "serif") as keyof typeof FAMILIES;
   const chosenAccent = accent ?? current?.accent ?? "";
   const refresh = () => client.invalidateQueries({ queryKey });
+  const saved = Boolean(current);
 
   const save = useMutation({
     mutationFn: () =>
@@ -96,8 +108,8 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
     onSuccess: async () => {
       setSponsorName("");
       setLevel("");
-      await refresh();
       toast.success("Sponsor saved");
+      await refresh();
     },
   });
   const upload = useMutation({
@@ -112,6 +124,24 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
       toast.success("File saved");
     },
   });
+  const rotate = useMutation({
+    mutationFn: () => apiFetch(`/api/bff/productions/${licenseId}/program/token`, { method: "POST" }),
+    onSuccess: async () => {
+      await refresh();
+      toast.success("Public link rotated");
+    },
+  });
+  const [sponsorName, setSponsorName] = useState("");
+  const [level, setLevel] = useState("");
+  const savedMode = current?.mode || "live";
+  const savedFont = current?.font || "serif";
+  const savedAccent = current?.accent ?? "";
+  const programDirty =
+    Boolean(board.data) &&
+    (chosenMode !== savedMode ||
+      chosenFont !== savedFont ||
+      chosenAccent !== savedAccent ||
+      Boolean(sponsorName.trim() || level.trim()));
 
   if (board.isPending) return <LoadingState label="Loading program…" />;
   if (!board.data) return <ErrorState error={board.error} retry={() => void board.refetch()} />;
@@ -119,17 +149,23 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
 
   return (
     <PageContainer size="wide">
+      <UnsavedDraftProvider>
+      <ProgramDraft dirty={programDirty} />
       <PageHeader
         title="Program"
-        description="The digital program audiences open from the QR code."
+        description="The digital program audiences open from the QR code. Save first, then download the QR or upload files."
         actions={
           <>
             <Button variant="outline" asChild>
               <a href={`/api/bff/productions/${licenseId}/program-data?format=csv`}>Download data</a>
             </Button>
-            <Button variant="outline" asChild>
-              <a href={`/api/bff/productions/${licenseId}/program/qr`}>Download QR</a>
-            </Button>
+            {saved ? (
+              <Button variant="outline" asChild>
+                <a href={`/api/bff/productions/${licenseId}/program/qr`}>Download QR</a>
+              </Button>
+            ) : (
+              <p className="text-sm text-muted-foreground">Save the program before downloading the QR code.</p>
+            )}
             {token ? (
               <Button variant="outline" asChild>
                 <a href={`/programs/${token}`}>Public program</a>
@@ -178,14 +214,32 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
                 </NativeSelect>
               )}
             </FormField>
+            <div
+              className="rounded-lg border border-border p-4"
+              style={{ backgroundColor: PAPER, color: HEX.test(chosenAccent) ? chosenAccent : "#171717", fontFamily: FAMILIES[chosenFont] }}
+            >
+              <p className="text-lg font-semibold">{board.data.title}</p>
+              <p className="text-sm">Preview on the program’s white page.</p>
+            </div>
             <FormError error={save.error} />
             <FormStatus message={save.isSuccess ? "Program saved." : null} />
             <Button type="submit" className="w-fit" disabled={save.isPending}>
               Save program
             </Button>
+            {saved ? (
+              <ConfirmButton
+                title="Rotate the public link?"
+                description="The old program link and QR code will stop working."
+                confirmLabel="Rotate link"
+                onConfirm={() => rotate.mutate()}
+              >
+                Rotate public link
+              </ConfirmButton>
+            ) : null}
+            <FormError error={rotate.error} />
           </form>
         </PageSection>
-        <PageSection title="Sponsors">
+        <PageSection title="Sponsors" description="Sponsors can be added here. This screen cannot edit or delete a saved sponsor.">
           {board.data.sponsors.length ? (
             <ul className="flex flex-col gap-1 text-sm">
               {board.data.sponsors.map((sponsor) => (
@@ -221,11 +275,13 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
           </form>
         </PageSection>
         <PageSection title="Files">
+          {saved ? null : <p className="text-sm text-muted-foreground">Save the program before uploading a cover or program file.</p>}
           <FileForm
             label="Cover"
             accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
             button="Upload cover"
             pending={upload.isPending}
+            disabled={!saved}
             onFile={(file) => upload.mutate({ kind: "cover", file })}
           />
           <FileForm
@@ -233,11 +289,18 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
             accept="application/pdf,image/png,image/jpeg,image/webp,image/gif"
             button="Upload program"
             pending={upload.isPending}
+            disabled={!saved}
             onFile={(file) => upload.mutate({ kind: "upload", file })}
           />
           <FormError error={upload.error} />
         </PageSection>
       </div>
+      </UnsavedDraftProvider>
     </PageContainer>
   );
+}
+
+function ProgramDraft({ dirty }: { dirty: boolean }) {
+  useUnsavedField("program", dirty);
+  return null;
 }

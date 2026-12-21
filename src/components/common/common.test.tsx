@@ -1,11 +1,15 @@
 /**
  * @jest-environment jsdom
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConfirmButton } from "@/components/common/confirm-button";
-import { FormError, FormField } from "@/components/common/form-field";
-import { QueryState } from "@/components/common/states";
+import { FormError, FormField, FormStatus } from "@/components/common/form-field";
+import { PageActions, PageHeader, PageSection } from "@/components/common/page";
+import { EmptyState, ErrorState, LoadingState, QueryState } from "@/components/common/states";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { pageType } from "@/lib/design-tokens";
 
 describe("FormField", () => {
   it("labels the control and links the hint", () => {
@@ -34,6 +38,14 @@ describe("FormField", () => {
 
     rerender(<FormError error={null} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("announces a polite status and hides when empty", () => {
+    const { rerender, container } = render(<FormStatus message="Saved." />);
+    expect(screen.getByRole("status")).toHaveTextContent("Saved.");
+
+    rerender(<FormStatus message={null} />);
+    expect(container.querySelector("[role='status']")).toBeNull();
   });
 });
 
@@ -69,6 +81,19 @@ describe("ConfirmButton", () => {
     expect(onConfirm).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
+
+  it("returns focus to the trigger after a keyboard cancel", async () => {
+    const { user } = setup();
+    const trigger = screen.getByRole("button", { name: "Release" });
+
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("alertdialog", { name: "Release the show?" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
 });
 
 describe("QueryState", () => {
@@ -103,5 +128,115 @@ describe("QueryState", () => {
       </QueryState>,
     );
     expect(screen.getByText("Act 1, Act 2")).toBeInTheDocument();
+  });
+});
+
+describe("LoadingState and EmptyState", () => {
+  it("exposes a custom loading label to assistive technology", () => {
+    render(<LoadingState label="Loading pitches…" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading pitches…");
+  });
+
+  it("reserves skeleton rows so the loading state does not collapse", () => {
+    const { container } = render(<LoadingState label="Loading lab projects…" rows={3} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading lab projects…");
+    expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(3);
+  });
+
+  it("renders an optional empty-state action after the description", () => {
+    render(
+      <EmptyState title="No pitches yet" description="Start with a premise." action={<Button type="button">New pitch</Button>} />,
+    );
+    const region = screen.getByText("No pitches yet").closest("div");
+    expect(region).not.toBeNull();
+    expect(within(region!).getByRole("button", { name: "New pitch" })).toBeInTheDocument();
+    expect(screen.getByText("Start with a premise.")).toBeInTheDocument();
+  });
+});
+
+describe("ErrorState", () => {
+  it("retries with a named button that meets the touch-target class baseline", async () => {
+    const retry = jest.fn();
+    render(<ErrorState error={new Error("Timed out")} retry={retry} />);
+
+    const button = screen.getByRole("button", { name: "Try again" });
+    expect(button.className).toMatch(/min-h-11/);
+    await userEvent.click(button);
+    expect(retry).toHaveBeenCalled();
+  });
+});
+
+describe("PageHeader and PageActions", () => {
+  it("uses the page type scale for the title and helper description", () => {
+    render(<PageHeader title="Pitches" description="Drafts stay private." />);
+    expect(screen.getByRole("heading", { level: 1, name: "Pitches" })).toHaveClass(pageType.title);
+    expect(screen.getByText("Drafts stay private.")).toHaveClass(pageType.helper);
+  });
+
+  it("uses the section type scale for PageSection titles", () => {
+    render(
+      <PageSection title="Materials" description="Optional attachments.">
+        <p>Body</p>
+      </PageSection>,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Materials" })).toHaveClass(pageType.section);
+    expect(screen.getByText("Optional attachments.")).toHaveClass(pageType.helper);
+  });
+
+  it("keeps one primary CTA slot and secondary actions separate", () => {
+    render(
+      <PageHeader
+        title="Tickets"
+        actions={
+          <PageActions
+            primary={<Button type="button">Buy tickets</Button>}
+            secondary={
+              <>
+                <Button type="button" variant="outline">
+                  Door
+                </Button>
+                <Button type="button" variant="ghost">
+                  Codes
+                </Button>
+              </>
+            }
+          />
+        }
+      />,
+    );
+
+    const group = screen.getByRole("group", { name: "Page actions" });
+    expect(group.querySelector('[data-slot="page-actions-primary"]')).toHaveTextContent("Buy tickets");
+    expect(group.querySelector('[data-slot="page-actions-secondary"]')).toHaveTextContent("Door");
+    expect(within(group).getAllByRole("button")).toHaveLength(3);
+  });
+});
+
+describe("touch targets and named icon controls", () => {
+  it("sizes default and icon buttons for a 44px touch target on small screens", () => {
+    const { rerender } = render(<Button type="button">Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" }).className).toMatch(/min-h-11/);
+
+    rerender(
+      <Button type="button" size="icon" aria-label="Open menu">
+        <span aria-hidden="true">☰</span>
+      </Button>,
+    );
+    const icon = screen.getByRole("button", { name: "Open menu" });
+    expect(icon.className).toMatch(/min-h-11/);
+    expect(icon.className).toMatch(/min-w-11/);
+  });
+
+  it("offers an explicit System, Light, and Dark theme choice", async () => {
+    const user = userEvent.setup();
+    render(<ThemeToggle />);
+
+    const trigger = screen.getByRole("button", { name: /Theme/ });
+    expect(trigger).not.toHaveAttribute("aria-pressed");
+    await user.click(trigger);
+
+    expect(screen.getByRole("menuitemradio", { name: "System" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Light" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Dark" })).toBeInTheDocument();
   });
 });

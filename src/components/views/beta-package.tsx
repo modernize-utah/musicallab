@@ -11,6 +11,7 @@ import { catalogLabel, workflowLabel } from "@/lib/lab-project";
 import { queryKeys } from "@/lib/query-keys";
 
 type BetaFile = { id: string; slot: string; songId: string | null; label: string; tags: string[] };
+type MissingSlot = { slot: string; songId: string | null; title: string };
 type Beta = {
   workflowPhase: string;
   catalogStatus: string;
@@ -21,6 +22,7 @@ type Beta = {
   pmAccepted: boolean;
   files: BetaFile[];
   songs: Array<{ id: string; title: string }>;
+  missing: MissingSlot[];
 };
 
 const PDF = "application/pdf,.pdf";
@@ -33,12 +35,24 @@ const SONG_SLOTS = [
   { slot: "arrangement_notation", title: "Notation", accept: undefined },
 ] as const;
 
-const EXAMPLE_AUTHORSHIP = {
-  options: [
-    { value: "human", label: "Human" },
-    { value: "ai_demo", label: "AI demo" },
-  ],
+const SLOT_LABEL: Record<string, string> = {
+  beta_book: "Book",
+  arrangement: "Arrangement",
+  rehearsal_score: "Rehearsal score",
+  example_track: "Example track",
+  beta_backing_track: "Backing track",
 };
+
+function stillNeeded(data: Beta) {
+  const slots = (data.missing ?? []).map((item) =>
+    item.slot === "beta_book" ? "Book" : `${SLOT_LABEL[item.slot] ?? item.slot} for ${item.title}`,
+  );
+  return [
+    ...slots,
+    ...(data.ownerAccepted ? [] : ["Owner acceptance"]),
+    ...(data.pmAccepted ? [] : ["Project manager acceptance"]),
+  ];
+}
 
 export function BetaPackage({ projectId }: { projectId: string }) {
   const { query, refresh, accept, revoke } = useLabPackage<Beta>({
@@ -54,6 +68,8 @@ export function BetaPackage({ projectId }: { projectId: string }) {
   const who = data.acceptAs === "owner" ? "owner" : "project manager";
   const endpoint = `/api/bff/lab-projects/${projectId}/beta-slots`;
   const protectedFiles = data.files.filter((file) => file.slot === "protected");
+  const gaps = stillNeeded(data);
+  const blocked = (data.missing ?? []).length > 0;
   const filesIn = (slot: string, songId: string | null) =>
     data.files.filter((file) => file.slot === slot && file.songId === songId);
   const status = (slot: string, songId: string | null) => {
@@ -72,9 +88,16 @@ export function BetaPackage({ projectId }: { projectId: string }) {
         The app will not generate these files. Demo audio cannot be reused here. Arrangements and tracks must be made by people.
       </p>
       <DualConfirmation verb="accepted" owner={data.ownerAccepted} manager={data.pmAccepted}>
+        {gaps.length > 0 ? (
+          <ul aria-label="Still needed" className="flex flex-col gap-1 text-sm">
+            {gaps.map((gap) => (
+              <li key={gap}>{gap}</li>
+            ))}
+          </ul>
+        ) : null}
         {data.acceptAs && data.workflowPhase === "beta_prep" ? (
           <>
-            <Button type="button" disabled={accepted || accept.isPending} onClick={() => accept.mutate()}>
+            <Button type="button" disabled={blocked || accepted || accept.isPending} onClick={() => accept.mutate()}>
               {`Accept as ${who}`}
             </Button>
             {accepted ? (
@@ -110,7 +133,6 @@ export function BetaPackage({ projectId }: { projectId: string }) {
               fileLabel={`${title} for ${song.title}`}
               accept={types}
               status={status(slot, song.id)}
-              authorship={slot === "example_track" ? EXAMPLE_AUTHORSHIP : undefined}
               canUpload={data.canUpload}
               confirmHuman
               onSaved={refresh}

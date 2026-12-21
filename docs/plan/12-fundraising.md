@@ -18,6 +18,7 @@ The project manager publishes a campaign whose goal is the plan's cash total. Th
 - `providers_confirmed` is a boolean the project manager sets on the campaign after the need lines that are not owner-fulfilled have a `provider_user_id`. The service refuses the confirmation when any such line lacks a provider.
 - `openDemoCreation` runs when `paid_sum >= cash_goal_cents` and `providers_confirmed` is true. It sets `lab_milestones.status` to `reached` on the funding milestone and sets `lab_projects.workflow_phase` to `demo_creation`. Catalog status stays `in_development`. Calling it early throws and changes nothing.
 - The goal shown on the page is read from `lab_plans.cash_goal_cents` at publish time and copied onto the campaign so a later plan edit does not silently move a public goal. Republishing copies the current plan goal and is allowed only before the first paid contribution.
+- The public page and the staff desk show one total, labeled Money received. It is the sum of `paid` contributions. Pledged rows are listed separately and are not part of that total.
 
 ## Out of scope
 

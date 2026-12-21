@@ -4,6 +4,10 @@ import { getPeopleService } from "@/server/composition";
 import { createId } from "@/server/ids";
 import { profileMediaPrefix } from "@/server/productions/people-service";
 
+export const GET = bffRoute({
+  run: async ({ actor }) => Response.json({ media: await getPeopleService().listMedia(actor) }),
+});
+
 export const POST = bffRoute({
   run: async ({ actor, request }) => {
     const form = await readUploadForm(request);

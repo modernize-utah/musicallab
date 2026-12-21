@@ -211,7 +211,7 @@ export function createAnnouncementService(
       const tenants = await repository.tenantIds(actor.userId);
       const rows = [];
       for (const tenantId of tenants) rows.push(...(await repository.noticesForUser(tenantId, actor.userId)));
-      return rows.filter((row) => row.channel === "app");
+      return rows.filter((row) => row.channel === "app").map((row) => ({ ...row, source: "Production announcement" }));
     },
     async markRead(actor: Actor, noticeId: string) {
       if (!actor.userId) return false;

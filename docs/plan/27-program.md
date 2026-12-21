@@ -78,7 +78,7 @@ Route test: CSV contains a character name and does not contain an email planted 
 
 ### 5. Interface
 
-`/app/productions/[licenseId]/program` switches mode, edits sponsors, picks accent and font, uploads a cover or a full PDF, and offers Download data, Download QR, and the public link. The public page at a 390-pixel width shows the cover, then the title, then cast, in one column. Changing font from serif to sans changes the type and not the order of sections.
+`/app/productions/[licenseId]/program` switches mode, edits sponsors, picks accent and font, uploads a cover or a full PDF, and offers Download data, Download QR, and the public link. Save is available before QR download or upload; those actions explain why they are unavailable until save. Accent and font preview against the program’s white page (`PROGRAM_PAPER`). Sponsors are add-only. Token rotate ships; revoke does not. The public page at a 390-pixel width shows the cover, then the title, then only sections that have content, in one column. Changing font from serif to sans changes the type and not the order of sections.
 
 Playwright: publish a live program with one sponsor and one placed actor, open the public link, and see both names. Export CSV and see the character name.
 

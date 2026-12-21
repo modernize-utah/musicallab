@@ -71,7 +71,7 @@ Book, lyric, and melody files are `human` only, in every phase, including demos.
 
 Zeffy is the only payment rail. The app stores no card number, bank account, or Zeffy secret in a row that the browser can read. A contribution or ticket order stores a Zeffy reference and a status. Phase 26 is the only phase that talks to Zeffy. Earlier phases record the amount and leave the reference empty until that phase confirms it.
 
-Amounts are integer cents.
+Amounts are integer cents. A campaign total is money received: the sum of contributions whose status is `paid`. The public campaign page and the staff campaign desk both label that sum Money received. A pledged row stays out of the total until it is recorded paid.
 
 ## People and minors
 

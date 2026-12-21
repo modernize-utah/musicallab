@@ -16,7 +16,7 @@ function memory() {
   const roles = new Map<string, string>([["user_admin", "owner"]]);
   let stored: { tokenHash: string; email: string; positions: string[]; tenantId: string; licenseId: string; acceptedAt: string | null } | null = null;
   const repository: PeopleRepository = {
-    license: async (licenseId) => (licenseId === "license_a" ? { producerTenantId: "tenant_school_a", status: "accepted", state: "UT" } : null),
+    license: async (licenseId) => (licenseId === "license_a" ? { producerTenantId: "tenant_school_a", status: "accepted", state: "UT", title: "Harbor" } : null),
     role: async (_tenantId, userId) => roles.get(userId) ?? null,
     ensureMember: async (_tenantId, userId) => {
       roles.set(userId, roles.get(userId) ?? "member");
@@ -36,6 +36,8 @@ function memory() {
     policies: async () => [{ state: "default", guardianRequiredUnder: 18, chatLimited: true }],
     birthDate: async (userId) => (births.has(userId) ? births.get(userId) ?? null : null),
     savePerformer: async () => undefined,
+    readPerformer: async () => ({ vocalRange: "", training: "", interests: "" }),
+    listMedia: async () => [],
     insertMedia: async () => undefined,
     insertInvite: async (_tenantId, invite) => {
       stored = { ...invite, tenantId: "tenant_school_a", acceptedAt: null, expiresAt: invite.expiresAt.toISOString() } as never;
