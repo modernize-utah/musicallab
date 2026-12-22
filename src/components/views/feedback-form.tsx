@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -44,10 +45,16 @@ function FeedbackEditor({ licenseId, feedback }: { licenseId: string; feedback: 
     },
   });
   const locked = feedback.locked;
+  const changed = (kind: "scenes" | "songs") =>
+    [...new Set([...Object.keys(comments[kind]), ...Object.keys(feedback.comments[kind])])].some(
+      (id) => (comments[kind][id] ?? "") !== (feedback.comments[kind][id] ?? ""),
+    );
+  const draftDirty = !locked && (overall !== feedback.overall || changed("scenes") || changed("songs"));
 
   return (
     <PageContainer>
       <PageHeader title="Feedback" description={feedback.instructions || "Tell the writers how the show played."} />
+      <UnsavedDraftNotice dirty={draftDirty} />
       <form
         className="flex flex-col gap-6"
         onSubmit={(event) => {

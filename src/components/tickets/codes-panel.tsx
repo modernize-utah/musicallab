@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageSection } from "@/components/common/page";
+import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { personLabel, type ProductionPerson } from "@/hooks/use-production-people";
 import { apiFetch } from "@/lib/api";
 
@@ -30,11 +31,23 @@ export function CodesPanel({
   const [percent, setPercent] = useState("10");
   const [savedReferral, setSavedReferral] = useState("");
   const [savedDiscount, setSavedDiscount] = useState("");
+  // Fields keep their values after a save, so only a change from the last saved code is a draft.
+  const [savedReferralForm, setSavedReferralForm] = useState({ memberId: "", code: "" });
+  const [savedDiscountForm, setSavedDiscountForm] = useState({ code: "", percent: "10" });
+  useUnsavedField(
+    "referral-code",
+    canManage && (memberId !== savedReferralForm.memberId || referralCode !== savedReferralForm.code),
+  );
+  useUnsavedField(
+    "discount-code",
+    canManage && (discountCode !== savedDiscountForm.code || percent !== savedDiscountForm.percent),
+  );
 
   const referral = useMutation({
     mutationFn: () => apiFetch(`/api/bff/productions/${licenseId}/referral-codes`, { body: { userId: memberId, code: referralCode } }),
     onSuccess: () => {
       setSavedReferral(referralCode.trim().toUpperCase());
+      setSavedReferralForm({ memberId, code: referralCode });
       toast.success("Referral code saved");
     },
   });
@@ -45,6 +58,7 @@ export function CodesPanel({
       }),
     onSuccess: () => {
       setSavedDiscount(discountCode.trim().toUpperCase());
+      setSavedDiscountForm({ code: discountCode, percent });
       toast.success("Discount code saved");
     },
   });

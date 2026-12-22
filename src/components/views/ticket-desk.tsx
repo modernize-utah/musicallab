@@ -9,6 +9,7 @@ import { PageActions, PageContainer, PageHeader, PageSection } from "@/component
 import { CodesPanel } from "@/components/tickets/codes-panel";
 import { OffersPanel } from "@/components/tickets/offers-panel";
 import { PaymentsPanel } from "@/components/tickets/payments-panel";
+import { UnsavedDraftProvider } from "@/components/common/unsaved-draft";
 import { SeatingPanel } from "@/components/tickets/seating-panel";
 import { useProductionPeople } from "@/hooks/use-production-people";
 import { queryKeys } from "@/lib/query-keys";
@@ -44,6 +45,7 @@ export function TicketDesk({ licenseId }: { licenseId: string }) {
           />
         }
       />
+      <UnsavedDraftProvider>
       <Tabs defaultValue="offers" className="gap-6">
         <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
           <TabsTrigger value="offers">Offers</TabsTrigger>
@@ -94,6 +96,7 @@ export function TicketDesk({ licenseId }: { licenseId: string }) {
           </PageSection>
         </TabsContent>
       </Tabs>
+      </UnsavedDraftProvider>
     </PageContainer>
   );
 }

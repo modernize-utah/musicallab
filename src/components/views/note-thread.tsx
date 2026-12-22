@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmButton } from "@/components/common/confirm-button";
 import { FormError } from "@/components/common/form-field";
 import { ErrorState, LoadingState } from "@/components/common/states";
+import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { queryKeys } from "@/lib/query-keys";
 
 function noteName(body: string) {
@@ -31,6 +32,7 @@ function NoteRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(note.body);
+  useUnsavedField(useId(), canWrite && editing && body !== note.body);
   if (!editing) {
     return (
       <li className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -94,6 +96,7 @@ export function NoteThread({
       apiFetch<NoteList>(`/api/bff/lab-projects/${projectId}/notes?targetType=${encodeURIComponent(targetType)}&targetId=${encodeURIComponent(targetId)}`),
   });
   const [body, setBody] = useState("");
+  useUnsavedField(useId(), Boolean(notes.data?.canWrite) && body.trim() !== "");
   const add = useMutation({
     mutationFn: async () =>
       apiFetch(`/api/bff/lab-projects/${projectId}/notes`, { method: "POST", body: { targetType, targetId, body } }),

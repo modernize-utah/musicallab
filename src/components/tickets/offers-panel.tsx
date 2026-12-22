@@ -9,6 +9,7 @@ import { FormError, FormField, FormStatus } from "@/components/common/form-field
 import { NativeSelect } from "@/components/common/native-select";
 import { PageSection } from "@/components/common/page";
 import { LoadingState } from "@/components/common/states";
+import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { formatCents } from "@/lib/plan";
 import { queryKeys } from "@/lib/query-keys";
@@ -30,12 +31,16 @@ export function OffersPanel({
   const [name, setName] = useState("Adult");
   const [price, setPrice] = useState("10.00");
   const [quantity, setQuantity] = useState("10");
+  // Values stay in the form after an offer is added, so only a change from the last saved offer is a draft.
+  const [saved, setSaved] = useState({ name: "Adult", price: "10.00", quantity: "10" });
+  useUnsavedField("offer", name !== saved.name || price !== saved.price || quantity !== saved.quantity);
   const create = useMutation({
     mutationFn: () =>
       apiFetch(`/api/bff/productions/${licenseId}/offers`, {
         body: { name, priceCents: Math.round(Number(price) * 100), quantity: Number(quantity), chartId: chartId || null },
       }),
     onSuccess: async () => {
+      setSaved({ name, price, quantity });
       await client.invalidateQueries({ queryKey: queryKeys.productions.offers(licenseId) });
       toast.success("Offer saved");
     },

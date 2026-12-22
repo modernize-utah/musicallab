@@ -10,6 +10,7 @@ import { FormError, FormField } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { humanize } from "@/components/common/status-badge";
 import { PersonEmailInput } from "@/components/productions/person-email-input";
 import { personLabel, useProductionPeople } from "@/hooks/use-production-people";
@@ -50,6 +51,8 @@ export function PeopleRoster({ licenseId }: { licenseId: string }) {
   const [kind, setKind] = useState<Kind>("guardian");
   const [adultEmail, setAdultEmail] = useState("");
   const [youthEmail, setYouthEmail] = useState("");
+  // Emails stay in the assign and link forms after a save, so only a change from the last save is a draft.
+  const [saved, setSaved] = useState({ personEmail: "", adultEmail: "", youthEmail: "" });
 
   const invite = useMutation({
     mutationFn: () =>
@@ -69,6 +72,7 @@ export function PeopleRoster({ licenseId }: { licenseId: string }) {
         body: { userId: await resolve(personEmail), position },
       }),
     onSuccess: async () => {
+      setSaved((current) => ({ ...current, personEmail }));
       await refresh();
       toast.success("Assignment saved");
     },
@@ -79,6 +83,7 @@ export function PeopleRoster({ licenseId }: { licenseId: string }) {
         body: { kind, fromUserId: await resolve(adultEmail), toUserId: await resolve(youthEmail) },
       }),
     onSuccess: async () => {
+      setSaved((current) => ({ ...current, adultEmail, youthEmail }));
       await refresh();
       toast.success("Relationship saved");
     },
@@ -92,8 +97,13 @@ export function PeopleRoster({ licenseId }: { licenseId: string }) {
   const adultPreview = resolvedLabel(people, adultEmail);
   const youthPreview = resolvedLabel(people, youthEmail);
 
+  const draftDirty = data.canManage && Boolean(
+    email.trim() || personEmail !== saved.personEmail || adultEmail !== saved.adultEmail || youthEmail !== saved.youthEmail,
+  );
+
   return (
     <PageContainer>
+      <UnsavedDraftNotice dirty={draftDirty} />
       <PageHeader
         title="People"
         description="Assignments and open invites belong to this production. Relationships are stored for the whole producer company."

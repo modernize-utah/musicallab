@@ -12,6 +12,7 @@ import { humanize } from "@/components/common/status-badge";
 import { personLabel } from "@/hooks/use-production-people";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 
 type Review = {
   application: {
@@ -60,6 +61,7 @@ export function ApplicationReview({ auditionId, applicationId }: { auditionId: s
   return (
     <PageContainer>
       <PageHeader title={personLabel({ userId: application.userId, ...profile }, "Applicant")} description="Opening this application marks it seen." />
+      <UnsavedDraftNotice dirty={Boolean(application.notes) && body.trim() !== ""} />
       <PageSection title="Performer profile">
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Vocal range</dt>

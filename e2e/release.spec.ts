@@ -37,6 +37,11 @@ test("one beta packet opens polish, and release publishes a final version withou
   await expect(feedback.getByText("Tell us what to keep.", { exact: true })).toBeVisible({ timeout: 45_000 });
   await expect(feedback.getByText("Verse", { exact: true })).toBeVisible();
   await feedback.getByLabel("Overall").fill("The harbor number runs long.");
+  await expect(feedback.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "People" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(feedback.getByLabel("Overall")).toHaveValue("The harbor number runs long.");
   await feedback.getByRole("button", { name: "Submit feedback" }).click();
   await expect(feedback.getByText("Feedback sent.", { exact: true })).toBeVisible({ timeout: 45_000 });
 

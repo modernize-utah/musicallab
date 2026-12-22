@@ -10,6 +10,7 @@ import { FormError, FormField } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { personLabel, useProductionPeople } from "@/hooks/use-production-people";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
@@ -61,6 +62,9 @@ export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; with
       }),
     onSuccess: async (payload) => {
       setOpenId(payload.channel.id);
+      setUserId(withUser);
+      setGroupName("");
+      setMemberIds([]);
       await client.invalidateQueries({ queryKey: queryKeys.productions.channels(licenseId) });
     },
   });
@@ -72,9 +76,12 @@ export function ChatRoom({ licenseId, withUser = "" }: { licenseId: string; with
     },
   });
 
+  const draftDirty = enabled && Boolean(body.trim() || groupName.trim() || memberIds.length || userId !== withUser);
+
   return (
     <PageContainer size="wide">
       <PageHeader title="Chat" />
+      <UnsavedDraftNotice dirty={draftDirty} />
       {preference.isPending ? <LoadingState label="Checking chat preference." rows={1} /> : null}
       {preference.isError ? <ErrorState error={preference.error} retry={() => void preference.refetch()} /> : null}
       {preferenceKnown && !enabled ? (

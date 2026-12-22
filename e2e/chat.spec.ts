@@ -73,10 +73,20 @@ test("two adults opt in and exchange a direct message a third member cannot see"
   await room.getByLabel("Person").selectOption(partner.userId);
   await room.getByRole("button", { name: "Open direct message" }).click();
   await room.getByLabel("Message", { exact: true }).fill("Meet at the dock");
+  await expect(room.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "People" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(room.getByLabel("Message", { exact: true })).toHaveValue("Meet at the dock");
   await room.getByRole("button", { name: "Send message" }).click();
   await expect(room.getByText("Meet at the dock", { exact: true })).toBeVisible({ timeout: 45_000 });
+  const back = room.getByRole("button", { name: "Back to conversations" });
+  if (await back.isVisible()) await back.click();
   await room.getByLabel("Person").selectOption(second.userId);
   await room.getByRole("button", { name: "Open direct message" }).click();
+  // On a phone the list hides while a conversation is open, so return to it before checking both.
+  await expect(room.getByRole("region", { name: "Conversation" }).getByRole("textbox", { name: "Message" })).toBeVisible({ timeout: 45_000 });
+  if (await back.isVisible()) await back.click();
   await expect(room.getByRole("button", { name: `Member (${partner.userId}@example.com)` })).toBeVisible({ timeout: 45_000 });
   await expect(room.getByRole("button", { name: `Member (${second.userId}@example.com)` })).toBeVisible({ timeout: 45_000 });
 

@@ -2,6 +2,8 @@
  * @jest-environment jsdom
  */
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { UnsavedDraftProvider } from "@/components/common/unsaved-draft";
 import { OffersPanel } from "@/components/tickets/offers-panel";
 import { mockFetch, renderWithQuery } from "@/test/render";
 
@@ -31,5 +33,22 @@ describe("OffersPanel", () => {
 
     expect(await screen.findByText(/Only production staff can add offers/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add offer" })).not.toBeInTheDocument();
+  });
+
+  it("marks an edited offer as unsaved until it is added", async () => {
+    mockFetch({
+      "/api/bff/productions/lic/offers": { body: { canManage: true, offers: [] } },
+    });
+    renderWithQuery(
+      <UnsavedDraftProvider>
+        <OffersPanel licenseId="lic" charts={[]} chartId="" onChartChange={() => undefined} />
+      </UnsavedDraftProvider>,
+    );
+
+    const name = await screen.findByLabelText("Offer name");
+    expect(screen.queryByText("You have unsaved changes.")).not.toBeInTheDocument();
+    await userEvent.clear(name);
+    await userEvent.type(name, "Student");
+    expect(screen.getByText("You have unsaved changes.")).toBeInTheDocument();
   });
 });

@@ -66,6 +66,11 @@ test("staff publish an audition, an applicant sends a video, and staff place two
   await expect(review.getByRole("definition").first()).toHaveText("not set", { timeout: 45_000 });
   await expect(review.getByRole("link", { name: "Audition video" })).toBeVisible();
   await review.getByLabel("Note", { exact: true }).fill("Keep her on the list");
+  await expect(review.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "People" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(review.getByLabel("Note", { exact: true })).toHaveValue("Keep her on the list");
   await review.getByRole("button", { name: "Save note" }).click();
   await expect(review.getByText("Keep her on the list", { exact: true })).toBeVisible({ timeout: 45_000 });
   await page.goto(`/app/productions/${licenseId}/auditions/${auditionId}`);

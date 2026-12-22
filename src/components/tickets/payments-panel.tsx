@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { PageSection } from "@/components/common/page";
 import { ConfirmButton } from "@/components/common/confirm-button";
+import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 
 export function PaymentsPanel({ onPaid }: { onPaid: () => Promise<void> }) {
@@ -15,10 +16,16 @@ export function PaymentsPanel({ onPaid }: { onPaid: () => Promise<void> }) {
   const [reference, setReference] = useState("");
   const [zeffyReference, setZeffyReference] = useState("");
   const [amount, setAmount] = useState("");
+  // Fields keep their values after a save, so only a change from the last saved payment is a draft.
+  const [paidForm, setPaidForm] = useState({ orderId: "", reference: "" });
+  const [confirmedForm, setConfirmedForm] = useState({ zeffyReference: "", amount: "" });
+  useUnsavedField("record-payment", orderId !== paidForm.orderId || reference !== paidForm.reference);
+  useUnsavedField("confirm-payment", zeffyReference !== confirmedForm.zeffyReference || amount !== confirmedForm.amount);
 
   const markPaid = useMutation({
     mutationFn: () => apiFetch(`/api/bff/orders/${encodeURIComponent(orderId.trim())}/paid`, { body: { reference } }),
     onSuccess: async () => {
+      setPaidForm({ orderId, reference });
       await onPaid();
       toast.success("Payment recorded");
     },
@@ -29,6 +36,7 @@ export function PaymentsPanel({ onPaid }: { onPaid: () => Promise<void> }) {
         body: { reference: zeffyReference, amountCents: Math.round(Number(amount) * 100) },
       }),
     onSuccess: async () => {
+      setConfirmedForm({ zeffyReference, amount });
       await onPaid();
       toast.success("Payment confirmed");
     },

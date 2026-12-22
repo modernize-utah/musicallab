@@ -38,6 +38,11 @@ test("a company invites crew, records a vocal range, and casts a minor only afte
   await expect(people.getByText("Assignments and open invites belong to this production. Relationships are stored for the whole producer company.")).toBeVisible({ timeout: 45_000 });
   await people.getByRole("button", { name: "Add an invite" }).click();
   await people.getByLabel("Email").fill(`${crew.userId}@example.com`);
+  await expect(people.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "Schedule" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(people.getByLabel("Email")).toHaveValue(`${crew.userId}@example.com`);
   await people.getByLabel("Position").selectOption("crew");
   await expect(people.getByText(`This invite goes to ${crew.userId}@example.com as Crew.`)).toBeVisible();
   await people.getByRole("button", { name: "Invite", exact: true }).click();

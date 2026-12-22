@@ -10,6 +10,7 @@ import { FormError, FormField } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { PersonEmailInput } from "@/components/productions/person-email-input";
 import { useProductionPeople } from "@/hooks/use-production-people";
 import { apiFetch } from "@/lib/api";
@@ -35,6 +36,8 @@ export function CastBoard({ licenseId }: { licenseId: string }) {
   const [characterId, setCharacterId] = useState("");
   const [understudy, setUnderstudy] = useState(false);
   const [placeNote, setPlaceNote] = useState<string | null>(null);
+  // The person and understudy choice stay after a placement, so only a change from the last placement is a draft.
+  const [placed, setPlaced] = useState({ personEmail: "", understudy: false });
 
   const create = useMutation({
     mutationFn: () => apiFetch(`/api/bff/productions/${licenseId}/casts`, { body: { name } }),
@@ -51,6 +54,7 @@ export function CastBoard({ licenseId }: { licenseId: string }) {
       }),
     onSuccess: async () => {
       setPlaceNote(null);
+      setPlaced({ personEmail, understudy });
       await client.invalidateQueries({ queryKey });
       toast.success("Placement saved");
     },
@@ -59,10 +63,12 @@ export function CastBoard({ licenseId }: { licenseId: string }) {
   if (board.isPending) return <LoadingState label="Loading casts…" />;
   if (!board.data) return <ErrorState error={board.error} retry={() => void board.refetch()} />;
   const data = board.data;
+  const draftDirty = data.canManage && Boolean(name.trim() || personEmail !== placed.personEmail || understudy !== placed.understudy);
 
   return (
     <PageContainer>
       <PageHeader title="Casts" description="Each cast list places people in roles. A show can run more than one cast." />
+      <UnsavedDraftNotice dirty={draftDirty} />
       {data.casts.length === 0 ? <EmptyState title="No casts yet" description="Create a cast list to start placing people." /> : null}
       {data.casts.map((cast) => (
         <PageSection key={cast.id} title={cast.name}>
