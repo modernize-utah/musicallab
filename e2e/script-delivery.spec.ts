@@ -61,6 +61,11 @@ test("a company reads one scene, follows next, and orders scripts at the terms p
   await expect(page.getByText("Total $0.00", { exact: true })).toBeVisible();
   await page.getByLabel("Recipient name").fill("Harbor High");
   await page.getByLabel("Address").fill("1 Dock Street");
+  await expect(page.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "People" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(page.getByLabel("Address")).toHaveValue("1 Dock Street");
   await page.route("**/api/bff/productions/*/script-orders", (route) => {
     if (route.request().method() === "POST") {
       return route.fulfill({ status: 500, body: JSON.stringify({ error: "Order could not be placed" }) });

@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmButton } from "@/components/common/confirm-button";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { PageContainer, PageHeader } from "@/components/common/page";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { formatCents } from "@/lib/plan";
 
@@ -25,6 +26,8 @@ export function OrderScripts({ licenseId, unitPriceCents }: { licenseId: string;
   const [quantity, setQuantity] = useState("1");
   const [recipientName, setRecipientName] = useState("");
   const [address, setAddress] = useState("");
+  // The form keeps its values after an order, so only a change from the last placed order is a draft.
+  const [ordered, setOrdered] = useState({ quantity: "1", recipientName: "", address: "" });
   const parsedQuantity = Number(quantity);
   const safeQuantity = Number.isInteger(parsedQuantity) && parsedQuantity > 0 ? parsedQuantity : 0;
   const totalCents = safeQuantity * unitPriceCents;
@@ -36,7 +39,10 @@ export function OrderScripts({ licenseId, unitPriceCents }: { licenseId: string;
           body: { quantity: Number(quantity), recipientName, address },
         })
       ).order,
-    onSuccess: () => toast.success("Script order placed"),
+    onSuccess: () => {
+      setOrdered({ quantity, recipientName, address });
+      toast.success("Script order placed");
+    },
   });
   const cancel = useMutation({
     mutationFn: async (orderId: string) =>
@@ -60,6 +66,9 @@ export function OrderScripts({ licenseId, unitPriceCents }: { licenseId: string;
         title="Order scripts"
         description={`Printed scripts, shipped to you. Unit price ${formatCents(unitPriceCents)}.`}
         back={{ href: `/app/productions/${licenseId}`, label: "Script" }}
+      />
+      <UnsavedDraftNotice
+        dirty={quantity !== ordered.quantity || recipientName !== ordered.recipientName || address !== ordered.address}
       />
       <form
         className="flex flex-col gap-4"

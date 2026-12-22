@@ -8,6 +8,7 @@ import { FormError, FormField, FormStatus } from "@/components/common/form-field
 import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { EmptyState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { formatCents } from "@/lib/plan";
 import { useCheckout, usePaymentsConfig } from "@/hooks/use-payments";
@@ -51,6 +52,8 @@ export function SeatSale({ licenseId }: { licenseId: string }) {
   });
   const pay = useCheckout();
   const order = buy.data;
+  // Once an order holds the seats, the picks are not a draft; a typed assignee name is until it is saved.
+  const draftDirty = order ? !assign.isSuccess && name.trim() !== "" : reserved ? picked.length > 0 : quantity !== "1";
 
   return (
     <PageContainer>
@@ -58,6 +61,7 @@ export function SeatSale({ licenseId }: { licenseId: string }) {
         title="Buy seats"
         description="Reserved seating for this production. Placing an order holds an unpaid reservation until payment is recorded."
       />
+      <UnsavedDraftNotice dirty={draftDirty} />
       {offers.isPending || charts.isPending ? <LoadingState label="Loading seats…" /> : null}
       {offers.data && !offer ? <EmptyState title="No offer yet" description="The production has not opened ticket sales." /> : null}
       {offer ? (

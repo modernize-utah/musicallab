@@ -61,4 +61,22 @@ describe("OrderScripts", () => {
 
     expect(await screen.findByRole("status")).toHaveTextContent("Order order_1 · Quantity 2 · Total $0.00 · requested");
   });
+
+  it("marks an unsent order as unsaved and clears the notice once it is placed", async () => {
+    const user = userEvent.setup();
+    mockFetch({
+      "/api/bff/productions/lic/script-orders": {
+        body: { order: { id: "so1", quantity: 1, unitPriceCents: 0, recipientName: "Harbor High", address: "1 Dock Street", status: "requested" } },
+      },
+    });
+    renderWithQuery(<OrderScripts licenseId="lic" unitPriceCents={0} />);
+
+    expect(screen.queryByText("You have unsaved changes.")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Recipient name"), "Harbor High");
+    await user.type(screen.getByLabelText("Address"), "1 Dock Street");
+    expect(screen.getByText("You have unsaved changes.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Place order" }));
+    expect(await screen.findByText(/Order so1/)).toBeInTheDocument();
+    expect(screen.queryByText("You have unsaved changes.")).not.toBeInTheDocument();
+  });
 });

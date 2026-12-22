@@ -39,6 +39,11 @@ test("a buyer reserves two seats, assigns one, and the door checks in the group"
   await expect(sale.getByRole("checkbox", { name: "A1" })).toBeEnabled({ timeout: 45_000 });
   await sale.getByRole("checkbox", { name: "A1" }).check();
   await sale.getByRole("checkbox", { name: "A2" }).check();
+  await expect(sale.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "People" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(sale.getByRole("checkbox", { name: "A2" })).toBeChecked();
   await expect(sale.getByText("$10.00 each")).toBeVisible();
   await sale.getByRole("button", { name: "Buy seats" }).click();
   await expect(sale.getByText(/Group token /)).toBeVisible({ timeout: 45_000 });
