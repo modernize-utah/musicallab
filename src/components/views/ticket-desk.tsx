@@ -4,6 +4,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageActions, PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { CodesPanel } from "@/components/tickets/codes-panel";
@@ -14,11 +24,21 @@ import { SeatingPanel } from "@/components/tickets/seating-panel";
 import { useProductionPeople } from "@/hooks/use-production-people";
 import { queryKeys } from "@/lib/query-keys";
 import { useSeatingCharts, useSellerLeaderboard, useTicketOffers } from "@/hooks/use-tickets";
+import { useUiStore } from "@/stores/ui-store";
 
 export function TicketDesk({ licenseId }: { licenseId: string }) {
   const client = useQueryClient();
   const { people, nameOf } = useProductionPeople(licenseId);
   const [chartId, setChartId] = useState("");
+  const [tab, setTab] = useState("offers");
+  const [pendingTab, setPendingTab] = useState<string | null>(null);
+  const dirty = useUiStore((state) => state.pageDraftDirty);
+  // A tab switch unmounts the tab it leaves, so it asks first when that tab holds an unsaved draft.
+  const changeTab = (next: string) => {
+    if (next === tab) return;
+    if (dirty) setPendingTab(next);
+    else setTab(next);
+  };
   const charts = useSeatingCharts(licenseId);
   const sellers = useSellerLeaderboard(licenseId);
   const offers = useTicketOffers(licenseId);
@@ -46,7 +66,7 @@ export function TicketDesk({ licenseId }: { licenseId: string }) {
         }
       />
       <UnsavedDraftProvider>
-      <Tabs defaultValue="offers" className="gap-6">
+      <Tabs value={tab} onValueChange={changeTab} className="gap-6">
         <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
           <TabsTrigger value="offers">Offers</TabsTrigger>
           <TabsTrigger value="seating">Seating</TabsTrigger>
@@ -97,6 +117,27 @@ export function TicketDesk({ licenseId }: { licenseId: string }) {
         </TabsContent>
       </Tabs>
       </UnsavedDraftProvider>
+      <AlertDialog open={pendingTab !== null} onOpenChange={(open) => !open && setPendingTab(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You have edits on this tab that have not been saved. Switch tabs and lose them, or stay to keep editing.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pendingTab) setTab(pendingTab);
+                setPendingTab(null);
+              }}
+            >
+              Discard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContainer>
   );
 }

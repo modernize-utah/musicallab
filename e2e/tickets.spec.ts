@@ -44,6 +44,11 @@ test("a referral sale shows the member at the top of the leaderboard after it is
   await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
   await expect(ticketDesk.getByRole("textbox", { name: "Referral code" })).toHaveValue("harbor");
+  await ticketDesk.getByRole("tab", { name: "Payments" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(ticketDesk.getByRole("tab", { name: "Codes" })).toHaveAttribute("aria-selected", "true");
+  await expect(ticketDesk.getByRole("textbox", { name: "Referral code" })).toHaveValue("harbor");
   await ticketDesk.getByRole("button", { name: "Add referral code" }).click();
   await expect(ticketDesk.getByText("Referral code saved.", { exact: true })).toBeVisible({ timeout: 45_000 });
   await ticketDesk.getByRole("textbox", { name: "Referral code" }).fill("harbor");

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { PageSection } from "@/components/common/page";
+import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import type { ChartSummary } from "@/hooks/use-tickets";
 
@@ -47,6 +48,9 @@ export function SeatingPanel({
   const [name, setName] = useState("House");
   const [labels, setLabels] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  // The form keeps its values after a save, so only a change from the last saved chart is a draft.
+  const [savedChart, setSavedChart] = useState({ name: "House", labels: "" });
+  useUnsavedField("chart", canManage && (name !== savedChart.name || labels !== savedChart.labels));
   const preview = useMemo(() => seatsFrom(labels), [labels]);
   const save = useMutation({
     mutationFn: () =>
@@ -54,6 +58,7 @@ export function SeatingPanel({
         body: { name, seats: seatsFrom(labels) },
       }),
     onSuccess: async (body) => {
+      setSavedChart({ name, labels });
       await onSaved(body.chart);
       toast.success(`Saved ${body.chart.name}`);
     },

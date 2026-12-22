@@ -84,7 +84,7 @@ Phases 1–5 shipped on 2026-12-16. Later phases start from that tree, not from 
 - **Shell and home:** Grouped `AppNav`, header `CompanySwitcher`, next-actions `LabHome`. Section nav groups lab work into Overview, Writing, Planning, and Package, and production work into Script, People, and Schedule plus Casting, Communicate, and Show day.
 - **Public:** Landing hero and catalog CTA, catalog rows with status and filters, stronger public pitch type and rating controls, campaign progress, clearer payment-return copy.
 - **Pitches:** Deferred create, sectioned editor, unsaved-navigation guard, standing checklist, staff review cards with a confirmed decision save. Materials can be opened or downloaded, the file input resets, and Remove names the material. Save keeps text typed while the request is in flight. A staff decision needs an explicit score and decision. Sponsorship waits for a chosen project manager.
-- **Still uneven:** People, announcements, tickets, plan, package desks, and program still show most controls at once. The public ticket sale, vetting review, and licence-acceptance forms sit outside the app shell and can still be left without a warning. A ticket desk tab switch still drops a draft in the tab it leaves. Scene reading still competes with chrome. The decisions in Phases 6–10 are the remaining product-truth work.
+- **Still uneven:** People, announcements, tickets, plan, package desks, and program still show most controls at once. The public ticket sale, vetting review, and licence-acceptance forms sit outside the app shell and can still be left without a warning. Scene reading still competes with chrome. The decisions in Phases 6–10 are the remaining product-truth work.
 
 ---
 
@@ -412,6 +412,11 @@ On a narrow viewport, the current grouped tab is scrolled into view and reachabl
    A script order with a changed quantity, recipient, or address, and a seat purchase with picked seats, a changed general admission quantity, or a typed assignee name, show `You have unsaved changes.` and ask Stay or Discard before section or in-app navigation. The script order form keeps its values after an order, so it compares against the last placed order; the notice clears once an order is placed.
    **Evidence:** Jest: `order-scripts.test.tsx` (notice, and cleared after a placed order), `seat-sale.test.tsx` (full suite passes; typecheck clean; lint 0 errors). Playwright desktop and mobile: `e2e/script-delivery.spec.ts` (script order) and `e2e/seating.spec.ts` (picked seats); each opens a section link, sees `Discard unsaved changes?`, chooses Stay, and keeps the value (6 passed). The public ticket sale at `/productions/<id>/tickets` is outside the app shell and is not covered. Switching ticket desk tabs still drops a draft in the tab you leave, because a tab change is not a navigation. Browser and 320px checks were not repeated for this slice.
    **Principle:** User Control & Forgiveness; Speed & System Feedback.
+
+12. **Ticket desk tab switches ask before dropping a draft, and a seating chart draft is protected** — Done (2026-12-21)
+   Switching ticket desk tabs while the tab you are on holds unsaved edits now opens `Discard unsaved changes?` with Stay and Discard. Stay keeps the tab and the typed value; Discard switches and drops the draft. Switching with nothing unsaved is unchanged. The new seating chart form (name changed from House, or seat labels typed) shows `You have unsaved changes.` and compares against the last saved chart, because it keeps its values after a save.
+   **Evidence:** Jest: new `ticket-desk.test.tsx` (Stay keeps the tab and value, Discard switches, no prompt when clean) and a `seating-panel.test.tsx` case, written failing first. Playwright desktop and mobile: `e2e/tickets.spec.ts` types a referral code, clicks `Payments`, sees the dialog, chooses Stay, and stays on `Codes` with the value; `e2e/seating.spec.ts` passes on both. `tickets.spec.ts` failed at the seller leaderboard on both viewports in the first combined run (the leaderboard showed no referral sales after `Payment recorded`) and passed on rerun on both (desktop 7.1m, mobile 7.1m); this is the same intermittent failure seen once before and is not yet explained. IronBee browser and 320px checks were not repeated for this slice.
+   **Principle:** User Control & Forgiveness.
 
 ### Verification
 
@@ -772,7 +777,7 @@ On a narrow viewport, the current grouped tab is scrolled into view and reachabl
 
 Phases 6–10 may proceed in parallel after Phase 1, as long as each PR updates the tests it touches and does not fork primitives that belong in `src/components/common`. The Phase 2 cache follow-up has landed, so profile or brand work that saves tenant data can proceed. The public campaign total already uses the Phase 7 label, Money received.
 
-Highest user-harm, when choosing the next step: remaining product-truth decisions in Phases 6–10, starting with ticket desk tab switches that drop a draft, then a leave warning for the public ticket sale, vetting review, and licence-acceptance forms, which sit outside the app shell.
+Highest user-harm, when choosing the next step: remaining product-truth decisions in Phases 6–10, starting with a leave warning for the public ticket sale, vetting review, and licence-acceptance forms, which sit outside the app shell.
 
 ## Implementor checklist (every PR)
 
