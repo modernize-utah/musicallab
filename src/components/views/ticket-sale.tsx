@@ -8,6 +8,8 @@ import { FormError, FormField } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageHeader, PublicPage } from "@/components/common/page";
 import { EmptyState, LoadingState } from "@/components/common/states";
+import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
+import { UnsavedNavigationGuard } from "@/components/common/unsaved-navigation-guard";
 import { apiFetch } from "@/lib/api";
 import { useCheckout, usePaymentsConfig } from "@/hooks/use-payments";
 import { formatCents } from "@/lib/plan";
@@ -22,6 +24,8 @@ export function TicketSale({ licenseId }: { licenseId: string }) {
   const [quantity, setQuantity] = useState("2");
   const [referralCode, setReferralCode] = useState("");
   const [discountCode, setDiscountCode] = useState("");
+  // The form keeps its values after an order, so only a change from the last placed order is a draft.
+  const [placed, setPlaced] = useState({ chosen: "", quantity: "2", referralCode: "", discountCode: "" });
   const list = (offers.data?.offers ?? []).filter((offer) => !offer.chartId);
   const offerId = chosen || list[0]?.id || "";
   const offer = list.find((item) => item.id === offerId);
@@ -48,15 +52,23 @@ export function TicketSale({ licenseId }: { licenseId: string }) {
           },
         })
       ).order,
+    onSuccess: () => setPlaced({ chosen, quantity, referralCode, discountCode }),
   });
   const pay = useCheckout();
+  const draftDirty =
+    chosen !== placed.chosen ||
+    quantity !== placed.quantity ||
+    referralCode !== placed.referralCode ||
+    discountCode !== placed.discountCode;
 
   const order = place.data;
   const total = order?.totalCents ?? quote.data ?? previewTotal;
 
   return (
     <PublicPage size="narrow">
+      <UnsavedNavigationGuard />
       <PageHeader title="Buy tickets" description="General admission. This places an unpaid reservation. Payment goes through Zeffy in the next step." />
+      <UnsavedDraftNotice dirty={draftDirty} />
       {offers.isPending ? <LoadingState label="Loading offers…" rows={2} /> : null}
       {offers.data && !list.length ? (
         <EmptyState title="No general admission offer" description="Reserved seats are sold from the production buy page." />

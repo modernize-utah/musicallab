@@ -45,10 +45,12 @@ export function UnsavedNavigationGuard() {
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!useUiStore.getState().pageDraftDirty) return;
       event.preventDefault();
       event.returnValue = "";
     };
     const onClick = (event: MouseEvent) => {
+      if (!useUiStore.getState().pageDraftDirty) return;
       const href = destinationFromClick(event);
       if (!href) return;
       event.preventDefault();

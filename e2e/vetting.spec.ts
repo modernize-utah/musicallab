@@ -118,6 +118,13 @@ test("members review the demo and both leads move the project into beta prep", a
   const bookReview = review.locator("form").filter({ has: page.getByRole("heading", { name: "Book" }) });
   await bookReview.getByLabel("Score").selectOption("5");
   await bookReview.getByLabel("Comment").fill("The book holds together.");
+  await expect(review.getByText("You have unsaved changes.")).toBeVisible();
+  await review.getByRole("link", { name: "Go to the review" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Musical Lab" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(bookReview.getByLabel("Comment")).toHaveValue("The book holds together.");
   await bookReview.getByRole("button", { name: "Submit review" }).click();
   await expect(bookReview.getByText("Review saved.")).toBeVisible({ timeout: 45_000 });
   const verseReview = review.locator("form").filter({ has: page.getByRole("heading", { name: "Verse" }) });

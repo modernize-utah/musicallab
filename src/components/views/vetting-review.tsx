@@ -6,16 +6,21 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { NativeSelect } from "@/components/common/native-select";
+import { UnsavedDraftProvider, useUnsavedField } from "@/components/common/unsaved-draft";
+import { UnsavedNavigationGuard } from "@/components/common/unsaved-navigation-guard";
 
 type Target = { targetType: "book" | "song"; songId: string | null; title: string };
 
 export function VettingReview({ slug, targets }: { slug: string; targets: Target[] }) {
   return (
-    <div className="grid gap-4">
-      {targets.map((target) => (
-        <ReviewForm key={`${target.targetType}-${target.songId ?? "book"}`} slug={slug} target={target} />
-      ))}
-    </div>
+    <UnsavedDraftProvider>
+      <UnsavedNavigationGuard />
+      <div className="grid gap-4">
+        {targets.map((target) => (
+          <ReviewForm key={`${target.targetType}-${target.songId ?? "book"}`} slug={slug} target={target} />
+        ))}
+      </div>
+    </UnsavedDraftProvider>
   );
 }
 
@@ -24,6 +29,8 @@ function ReviewForm({ slug, target }: { slug: string; target: Target }) {
   const [score, setScore] = useState("");
   const [body, setBody] = useState("");
   const [saved, setSaved] = useState(false);
+  const [submitted, setSubmitted] = useState({ score: "", body: "" });
+  useUnsavedField(`${target.targetType}-${target.songId ?? "book"}`, score !== submitted.score || body !== submitted.body);
   const submit = useMutation({
     mutationFn: async () =>
       apiFetch(`/api/bff/vetting/${slug}/reviews`, { method: "POST", body: {
@@ -33,6 +40,7 @@ function ReviewForm({ slug, target }: { slug: string; target: Target }) {
             body,
           } }),
     onSuccess: () => {
+      setSubmitted({ score, body });
       setSaved(true);
       router.refresh();
     },

@@ -82,6 +82,11 @@ test("a referral sale shows the member at the top of the leaderboard after it is
   await expect(sale.getByRole("option", { name: "Adult" })).toBeAttached({ timeout: 45_000 });
   await expect(sale.getByText("$10.00 each")).toBeVisible();
   await sale.getByRole("textbox", { name: "Referral code" }).fill("harbor");
+  await expect(sale.getByText("You have unsaved changes.")).toBeVisible();
+  await page.getByRole("link", { name: "Musical Lab" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(sale.getByRole("textbox", { name: "Referral code" })).toHaveValue("harbor");
   await sale.getByRole("textbox", { name: "Discount code" }).fill("ten");
   await sale.getByRole("button", { name: "See total" }).click();
   await expect(sale.getByText("Total $18.00.", { exact: true })).toBeVisible({ timeout: 45_000 });

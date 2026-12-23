@@ -147,6 +147,11 @@ test("a member accepts beta terms and reads the copied character name", async ({
   await expect(show.getByLabel("Company name")).toHaveAttribute("aria-invalid", "true");
   await expect(show.getByText("Name the company")).toBeVisible();
   await show.getByLabel("Company name").fill("Harbor High");
+  await expect(show.getByText("You have unsaved changes.")).toBeVisible();
+  await show.getByRole("link", { name: "Catalog" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+  await expect(show.getByLabel("Company name")).toHaveValue("Harbor High");
   await show.getByRole("button", { name: "Accept terms" }).click();
   await expect(page).toHaveURL(/\/app\/productions\//, { timeout: 45_000 });
   const production = main(page);
