@@ -30,13 +30,16 @@ test("a ticket checkout stays unpaid until staff confirm the Zeffy amount", asyn
 
   await page.goto(`/app/productions/${licenseId}/tickets`);
   const ticketDesk = main(page);
+  await ticketDesk.getByRole("button", { name: "Add an offer" }).click();
   await ticketDesk.getByRole("button", { name: "Add offer" }).click();
   await expect(ticketDesk.getByText("Offer saved. Payment goes through Zeffy in the next step.")).toBeVisible({ timeout: 45_000 });
   await ticketDesk.getByRole("tab", { name: "Codes" }).click();
+  await ticketDesk.getByRole("button", { name: "Add a referral code" }).click();
   await ticketDesk.getByLabel("Member").selectOption(buyer.userId);
   await ticketDesk.getByRole("textbox", { name: "Referral code" }).fill("harbor");
   await ticketDesk.getByRole("button", { name: "Add referral code" }).click();
   await expect(ticketDesk.getByText("Referral code saved.", { exact: true })).toBeVisible({ timeout: 45_000 });
+  await ticketDesk.getByRole("button", { name: "Add a discount code" }).click();
   await ticketDesk.getByRole("textbox", { name: "Discount code" }).fill("ten");
   await ticketDesk.getByRole("button", { name: "Add discount code" }).click();
   await expect(ticketDesk.getByText("Discount code saved.", { exact: true })).toBeVisible({ timeout: 45_000 });

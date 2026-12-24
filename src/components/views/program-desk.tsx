@@ -10,6 +10,7 @@ import { NativeSelect } from "@/components/common/native-select";
 import { ConfirmButton } from "@/components/common/confirm-button";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
 import { ErrorState, LoadingState } from "@/components/common/states";
+import { FormReveal } from "@/components/common/form-reveal";
 import { UnsavedDraftProvider, useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
@@ -86,6 +87,8 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
   const [mode, setMode] = useState<"upload" | "live" | "">("");
   const [accent, setAccent] = useState<string | null>(null);
   const [font, setFont] = useState("");
+  const [sponsorOpen, setSponsorOpen] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
   const chosenMode = mode || current?.mode || "live";
   const chosenFont = (font || current?.font || "serif") as keyof typeof FAMILIES;
   const chosenAccent = accent ?? current?.accent ?? "";
@@ -252,6 +255,7 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
           ) : (
             <p className="text-sm text-muted-foreground">No sponsors yet.</p>
           )}
+          <FormReveal label="Add a sponsor" open={sponsorOpen} onOpen={() => setSponsorOpen(true)}>
           <form
             className="flex flex-col gap-4"
             onSubmit={(event) => {
@@ -273,9 +277,11 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
               Add sponsor
             </Button>
           </form>
+          </FormReveal>
         </PageSection>
         <PageSection title="Files">
           {saved ? null : <p className="text-sm text-muted-foreground">Save the program before uploading a cover or program file.</p>}
+          <FormReveal label="Upload files" open={filesOpen} onOpen={() => setFilesOpen(true)}>
           <FileForm
             label="Cover"
             accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
@@ -293,6 +299,7 @@ export function ProgramDesk({ licenseId }: { licenseId: string }) {
             onFile={(file) => upload.mutate({ kind: "upload", file })}
           />
           <FormError error={upload.error} />
+          </FormReveal>
         </PageSection>
       </div>
       </UnsavedDraftProvider>

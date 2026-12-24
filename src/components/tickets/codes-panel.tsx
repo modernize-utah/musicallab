@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageSection } from "@/components/common/page";
+import { FormReveal } from "@/components/common/form-reveal";
 import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { personLabel, type ProductionPerson } from "@/hooks/use-production-people";
 import { apiFetch } from "@/lib/api";
@@ -34,6 +35,8 @@ export function CodesPanel({
   // Fields keep their values after a save, so only a change from the last saved code is a draft.
   const [savedReferralForm, setSavedReferralForm] = useState({ memberId: "", code: "" });
   const [savedDiscountForm, setSavedDiscountForm] = useState({ code: "", percent: "10" });
+  const [referralOpen, setReferralOpen] = useState(false);
+  const [discountOpen, setDiscountOpen] = useState(false);
   useUnsavedField(
     "referral-code",
     canManage && (memberId !== savedReferralForm.memberId || referralCode !== savedReferralForm.code),
@@ -74,6 +77,7 @@ export function CodesPanel({
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <PageSection title="Referral code" description="Sales with this code count toward a member on the sellers board. Copy the code now; this screen cannot list it later.">
+        <FormReveal label="Add a referral code" open={referralOpen} onOpen={() => setReferralOpen(true)}>
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -110,8 +114,10 @@ export function CodesPanel({
             Add referral code
           </Button>
         </form>
+        </FormReveal>
       </PageSection>
       <PageSection title="Discount code" description="Takes a percentage off the order. Copy the code now; this screen cannot list it later.">
+        <FormReveal label="Add a discount code" open={discountOpen} onOpen={() => setDiscountOpen(true)}>
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -141,6 +147,7 @@ export function CodesPanel({
             Add discount code
           </Button>
         </form>
+        </FormReveal>
       </PageSection>
     </div>
   );

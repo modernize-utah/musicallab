@@ -24,7 +24,8 @@ describe("TicketDesk", () => {
 
   it("asks before a tab switch drops an unsaved offer, and Stay keeps it", async () => {
     setup();
-    const name = await screen.findByLabelText("Offer name");
+    await userEvent.click(await screen.findByRole("button", { name: "Add an offer" }));
+    const name = screen.getByLabelText("Offer name");
     await userEvent.clear(name);
     await userEvent.type(name, "Student");
     await userEvent.click(screen.getByRole("tab", { name: "Codes" }));
@@ -37,7 +38,8 @@ describe("TicketDesk", () => {
 
   it("switches tabs after Discard", async () => {
     setup();
-    const name = await screen.findByLabelText("Offer name");
+    await userEvent.click(await screen.findByRole("button", { name: "Add an offer" }));
+    const name = screen.getByLabelText("Offer name");
     await userEvent.type(name, "x");
     await userEvent.click(screen.getByRole("tab", { name: "Codes" }));
     await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
@@ -47,7 +49,7 @@ describe("TicketDesk", () => {
 
   it("switches tabs without asking when nothing is unsaved", async () => {
     setup();
-    await screen.findByLabelText("Offer name");
+    await screen.findByRole("button", { name: "Add an offer" });
     await userEvent.click(screen.getByRole("tab", { name: "Codes" }));
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();

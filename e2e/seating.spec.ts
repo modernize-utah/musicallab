@@ -20,6 +20,7 @@ test("a buyer reserves two seats, assigns one, and the door checks in the group"
   await page.goto(`/app/productions/${licenseId}/tickets`);
   const tickets = main(page);
   await tickets.getByRole("tab", { name: "Seating" }).click();
+  await tickets.getByRole("button", { name: "Add a chart" }).click();
   await tickets.getByLabel("Seat labels").fill("A1\nA1");
   await expect(tickets.getByText("A1", { exact: true }).first()).toBeVisible();
   await tickets.getByRole("button", { name: "Save seats" }).click();
@@ -31,6 +32,7 @@ test("a buyer reserves two seats, assigns one, and the door checks in the group"
   await tickets.getByRole("button", { name: "Save seats" }).click();
   await expect(tickets.getByText(/Seats saved\. Chart /)).toBeVisible({ timeout: 45_000 });
   await tickets.getByRole("tab", { name: "Offers" }).click();
+  await tickets.getByRole("button", { name: "Add an offer" }).click();
   await tickets.getByRole("button", { name: "Add offer" }).click();
   await expect(tickets.getByText("Offer saved. Payment goes through Zeffy in the next step.")).toBeVisible({ timeout: 45_000 });
 

@@ -32,7 +32,8 @@ test("a campaign raises the plan's cash goal and opens demo creation", async ({ 
 
   await page.goto(`/app/lab-projects/${project.id}/plan`);
   const plan = page.getByRole("main").filter({ has: page.getByRole("heading", { level: 1, name: "Plan" }) });
-  await expect(plan.getByLabel("Need title")).toBeVisible({ timeout: 30_000 });
+  await expect(plan.getByRole("button", { name: "Add a need" })).toBeVisible({ timeout: 30_000 });
+  await plan.getByRole("button", { name: "Add a need" }).click();
   await plan.getByLabel("Need title").fill("Lyrics");
   await plan.getByLabel("Category").selectOption("writing");
   await plan.getByLabel("Fulfillment").selectOption("owner");
@@ -53,6 +54,7 @@ test("a campaign raises the plan's cash goal and opens demo creation", async ({ 
   await plan.getByRole("button", { name: "Add need" }).click();
   await expect(plan.getByText("Cash to raise $50.00")).toBeVisible({ timeout: 30_000 });
 
+  await plan.getByRole("button", { name: "Add a milestone" }).click();
   await plan.getByLabel("Milestone title").fill("Demo funds");
   await plan.getByLabel("Kind").selectOption("funding");
   await plan.getByRole("button", { name: "Add milestone" }).click();
@@ -69,6 +71,7 @@ test("a campaign raises the plan's cash goal and opens demo creation", async ({ 
   await expect(campaign.getByText("You have unsaved changes.")).toBeVisible();
   await campaign.getByRole("button", { name: "Save story" }).click();
   await expect(campaign.getByText("You have unsaved changes.")).toHaveCount(0, { timeout: 30_000 });
+  await campaign.getByRole("button", { name: "Add a package" }).click();
   await campaign.getByLabel("Package name").fill("Tickets for two");
   await campaign.getByLabel("Price (USD)").fill("50");
   await campaign.getByLabel("Inventory").fill("2");

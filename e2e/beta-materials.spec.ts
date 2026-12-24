@@ -10,6 +10,8 @@ async function uploadDemo(page: Page, projectId: string, fields: Record<string, 
 }
 
 async function uploadBeta(form: Locator, fileLabel: string, file: { name: string; mimeType: string; buffer: Buffer }, authorship?: string) {
+  const reveal = form.getByRole("button", { name: /^(Choose a file for|Replace) / });
+  if (await reveal.count()) await reveal.click();
   if (authorship) {
     await form.getByLabel("Authorship").selectOption(authorship);
   }

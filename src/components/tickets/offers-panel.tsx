@@ -9,6 +9,7 @@ import { FormError, FormField, FormStatus } from "@/components/common/form-field
 import { NativeSelect } from "@/components/common/native-select";
 import { PageSection } from "@/components/common/page";
 import { LoadingState } from "@/components/common/states";
+import { FormReveal } from "@/components/common/form-reveal";
 import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import { formatCents } from "@/lib/plan";
@@ -33,6 +34,7 @@ export function OffersPanel({
   const [quantity, setQuantity] = useState("10");
   // Values stay in the form after an offer is added, so only a change from the last saved offer is a draft.
   const [saved, setSaved] = useState({ name: "Adult", price: "10.00", quantity: "10" });
+  const [open, setOpen] = useState(false);
   useUnsavedField("offer", name !== saved.name || price !== saved.price || quantity !== saved.quantity);
   const create = useMutation({
     mutationFn: () =>
@@ -73,6 +75,7 @@ export function OffersPanel({
       </PageSection>
       <PageSection title="New offer" description="Payment goes through Zeffy in the next step. A seating chart is optional.">
         {offers.isPending ? null : canManage ? (
+          <FormReveal label="Add an offer" open={open} onOpen={() => setOpen(true)}>
           <form
             className="flex flex-col gap-4"
             onSubmit={(event) => {
@@ -113,6 +116,7 @@ export function OffersPanel({
               Add offer
             </Button>
           </form>
+          </FormReveal>
         ) : (
           <p className="text-sm text-muted-foreground">Only production staff can add offers. You can still buy tickets and share a referral code you were given.</p>
         )}

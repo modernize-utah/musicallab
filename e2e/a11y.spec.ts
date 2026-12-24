@@ -114,6 +114,7 @@ test("keyboard users can cancel a confirm dialog and keep ticket tab focus", asy
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Seating" })).toBeFocused();
   await page.getByRole("tab", { name: "Offers" }).click();
+  await page.getByRole("button", { name: "Add an offer" }).click();
   await page.getByRole("button", { name: "Add offer" }).click();
   await expect(page.getByText("Offer saved. Payment goes through Zeffy in the next step.")).toBeVisible({ timeout: 45_000 });
   await expect(page.getByRole("tab", { name: "Offers" })).toBeVisible();

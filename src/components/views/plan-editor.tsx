@@ -12,6 +12,7 @@ import { PageContainer, PageHeader, PageSection } from "@/components/common/page
 import { FormError } from "@/components/common/form-field";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import { NativeSelect } from "@/components/common/native-select";
+import { FormReveal } from "@/components/common/form-reveal";
 import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { queryKeys } from "@/lib/query-keys";
 import { useLabPlan } from "@/hooks/use-lab-project";
@@ -31,6 +32,8 @@ export function PlanEditor({ projectId }: { projectId: string }) {
   const [provider, setProvider] = useState("");
   const [milestoneTitle, setMilestoneTitle] = useState("");
   const [kind, setKind] = useState<MilestoneKind>("general");
+  const [needOpen, setNeedOpen] = useState(false);
+  const [milestoneOpen, setMilestoneOpen] = useState(false);
   const current = plan.data;
   const draftDirty = Boolean(
     title.trim() ||
@@ -96,6 +99,7 @@ export function PlanEditor({ projectId }: { projectId: string }) {
               ))}
             </ul>
           {current.canEdit ? (
+            <FormReveal label="Add a need" open={needOpen} onOpen={() => setNeedOpen(true)}>
             <form
               noValidate
               className="flex flex-col gap-4"
@@ -162,6 +166,7 @@ export function PlanEditor({ projectId }: { projectId: string }) {
                 Add need
               </Button>
             </form>
+            </FormReveal>
           ) : null}
           </PageSection>
           <PageSection title="Milestones">
@@ -174,6 +179,7 @@ export function PlanEditor({ projectId }: { projectId: string }) {
               ))}
             </ul>
             {current.canEdit ? (
+              <FormReveal label="Add a milestone" open={milestoneOpen} onOpen={() => setMilestoneOpen(true)}>
               <form
                 className="flex flex-col gap-4"
                 onSubmit={(event) => {
@@ -196,6 +202,7 @@ export function PlanEditor({ projectId }: { projectId: string }) {
                   Add milestone
                 </Button>
               </form>
+              </FormReveal>
             ) : null}
           </PageSection>
         </>

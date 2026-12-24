@@ -10,6 +10,7 @@ import { FormError, FormField, FormStatus } from "@/components/common/form-field
 import { ConfirmButton } from "@/components/common/confirm-button";
 import { NativeSelect } from "@/components/common/native-select";
 import { PageContainer, PageHeader, PageSection } from "@/components/common/page";
+import { FormReveal } from "@/components/common/form-reveal";
 import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { humanize } from "@/components/common/status-badge";
 import { useCastBoard, useProductionScript } from "@/hooks/use-production";
@@ -63,6 +64,7 @@ export function AnnounceForm({ licenseId }: { licenseId: string }) {
   const [songId, setSongId] = useState("");
   const [guardianOf, setGuardianOf] = useState("");
   const [minutes, setMinutes] = useState("60");
+  const [remindersOpen, setRemindersOpen] = useState(false);
 
   const audience = {
     ...(position ? { positions: [position] } : {}),
@@ -172,6 +174,7 @@ export function AnnounceForm({ licenseId }: { licenseId: string }) {
         </form>
       </PageSection>
       <PageSection title="Event reminders">
+        <FormReveal label="Event reminders" open={remindersOpen} onOpen={() => setRemindersOpen(true)}>
         <form
           className="flex max-w-md items-end gap-2"
           onSubmit={(event) => {
@@ -189,6 +192,7 @@ export function AnnounceForm({ licenseId }: { licenseId: string }) {
           </Button>
         </form>
         <FormError error={reminder.error} />
+        </FormReveal>
       </PageSection>
     </PageContainer>
   );

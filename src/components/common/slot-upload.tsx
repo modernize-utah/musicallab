@@ -57,6 +57,8 @@ export function SlotUpload({
   const [confirmed, setConfirmed] = useState(false);
   const [chosen, setChosen] = useState<File | null>(null);
   const [fileKey, setFileKey] = useState(0);
+  const [open, setOpen] = useState(false);
+  const saved = typeof status === "string" && status.startsWith("Saved");
   useUnsavedField(useId(), canUpload && Boolean(chosen || confirmed || tagText.trim()));
   const upload = useMutation({
     mutationFn: () => {
@@ -93,7 +95,12 @@ export function SlotUpload({
         <h3 className="font-medium">{title}</h3>
         {status ? <p className="text-sm text-muted-foreground">{status}</p> : null}
       </div>
-      {canUpload ? (
+      {canUpload && !open ? (
+        <Button type="button" variant="outline" className="w-fit" aria-expanded={false} onClick={() => setOpen(true)}>
+          {saved ? `Replace ${title}` : `Choose a file for ${title}`}
+        </Button>
+      ) : null}
+      {canUpload && open ? (
         <>
           <FormField label="Label">
             {(field) => <Input {...field} value={label} onChange={(event) => setLabel(event.target.value)} />}

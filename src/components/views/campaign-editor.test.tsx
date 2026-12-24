@@ -16,6 +16,32 @@ jest.mock("next/link", () => ({
 }));
 
 describe("CampaignEditor", () => {
+  it("keeps the package form closed until Add a package", async () => {
+    mockFetch({
+      "/api/bff/lab-projects/proj/campaign": {
+        body: {
+          campaign: {
+            canManage: true,
+            canReconcile: false,
+            canOpenDemo: false,
+            workflowPhase: "planning",
+            catalogStatus: "in_development",
+            paidCents: 0,
+            campaign: { story: "", goalCents: 0, status: "draft", providersConfirmed: false },
+            packages: [],
+            pledged: [],
+          },
+        },
+      },
+    });
+    renderWithQuery(<CampaignEditor projectId="proj" />);
+
+    expect(await screen.findByLabelText("Story")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Package name")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add a package" }));
+    expect(screen.getByLabelText("Package name")).toBeInTheDocument();
+  });
+
   it("marks an unsaved story before it is saved", async () => {
     const user = userEvent.setup();
     mockFetch({

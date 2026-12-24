@@ -42,6 +42,7 @@ test("a live program shows the sponsor and the actor, and the export names the c
   const programDesk = main(page);
   await expect(programDesk.getByText("Save the program before downloading the QR code.")).toBeVisible({ timeout: 45_000 });
   await expect(programDesk.getByRole("link", { name: "Download QR" })).toHaveCount(0);
+  await programDesk.getByRole("button", { name: "Add a sponsor" }).click();
   await programDesk.getByLabel("Sponsor name").fill("Harbor Bank");
   await page.getByRole("navigation", { name: "Production sections" }).getByRole("link", { name: "People" }).click();
   await expect(page.getByRole("heading", { name: "Discard unsaved changes?" })).toBeVisible();

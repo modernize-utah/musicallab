@@ -15,6 +15,7 @@ import { ConfirmButton } from "@/components/common/confirm-button";
 import { FormError } from "@/components/common/form-field";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { LoadingState } from "@/components/common/states";
+import { FormReveal } from "@/components/common/form-reveal";
 import { UnsavedDraftNotice } from "@/components/common/unsaved-draft";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -49,6 +50,7 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
     qa_session: "0",
   });
   const [references, setReferences] = useState<Record<string, string>>({});
+  const [packageOpen, setPackageOpen] = useState(false);
   const current = campaign.data?.campaign;
   const storyValue = story ?? current?.campaign?.story ?? "";
   const savedStory = current?.campaign?.story ?? "";
@@ -154,6 +156,7 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
                   Save story
                 </Button>
               </form>
+              <FormReveal label="Add a package" open={packageOpen} onOpen={() => setPackageOpen(true)}>
               <form
                 className="flex flex-col gap-4"
                 onSubmit={(event) => {
@@ -177,6 +180,7 @@ export function CampaignEditor({ projectId }: { projectId: string }) {
                   Add package
                 </Button>
               </form>
+              </FormReveal>
               <Button type="button" disabled={publish.isPending} onClick={() => publish.mutate()}>
                 Publish
               </Button>

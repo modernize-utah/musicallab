@@ -29,6 +29,8 @@ describe("BetaPackage", () => {
     renderWithQuery(<BetaPackage projectId="proj" />);
 
     expect(await screen.findByRole("heading", { name: "Beta materials" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Book")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Choose a file for Book" }));
     expect(screen.queryByText("You have unsaved changes.")).not.toBeInTheDocument();
     await userEvent.upload(screen.getByLabelText("Book"), new File(["x"], "book.pdf", { type: "application/pdf" }));
     expect(screen.getByText("You have unsaved changes.")).toBeInTheDocument();

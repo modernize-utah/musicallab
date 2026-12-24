@@ -8,6 +8,18 @@ import { OffersPanel } from "@/components/tickets/offers-panel";
 import { mockFetch, renderWithQuery } from "@/test/render";
 
 describe("OffersPanel", () => {
+  it("keeps the new offer form closed until Add an offer", async () => {
+    mockFetch({
+      "/api/bff/productions/lic/offers": { body: { canManage: true, offers: [] } },
+    });
+    renderWithQuery(<OffersPanel licenseId="lic" charts={[]} chartId="" onChartChange={() => undefined} />);
+
+    expect(await screen.findByText(/No offers yet/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Offer name")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add an offer" }));
+    expect(screen.getByLabelText("Offer name")).toBeInTheDocument();
+  });
+
   it("labels the static limit separately from remaining, held, and sold", async () => {
     mockFetch({
       "/api/bff/productions/lic/offers": {
@@ -45,7 +57,8 @@ describe("OffersPanel", () => {
       </UnsavedDraftProvider>,
     );
 
-    const name = await screen.findByLabelText("Offer name");
+    await userEvent.click(await screen.findByRole("button", { name: "Add an offer" }));
+    const name = screen.getByLabelText("Offer name");
     expect(screen.queryByText("You have unsaved changes.")).not.toBeInTheDocument();
     await userEvent.clear(name);
     await userEvent.type(name, "Student");

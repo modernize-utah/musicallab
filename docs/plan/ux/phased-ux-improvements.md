@@ -84,7 +84,7 @@ Phases 1–5 shipped on 2026-12-16. Later phases start from that tree, not from 
 - **Shell and home:** Grouped `AppNav`, header `CompanySwitcher`, next-actions `LabHome`. Section nav groups lab work into Overview, Writing, Planning, and Package, and production work into Script, People, and Schedule plus Casting, Communicate, and Show day.
 - **Public:** Landing hero and catalog CTA, catalog rows with status and filters, stronger public pitch type and rating controls, campaign progress, clearer payment-return copy.
 - **Pitches:** Deferred create, sectioned editor, unsaved-navigation guard, standing checklist, staff review cards with a confirmed decision save. Materials can be opened or downloaded, the file input resets, and Remove names the material. Save keeps text typed while the request is in flight. A staff decision needs an explicit score and decision. Sponsorship waits for a chosen project manager.
-- **Still uneven:** People, announcements, tickets, plan, package desks, and program still show most controls at once. Scene reading still competes with chrome. The decisions in Phases 6–10 are the remaining product-truth work.
+- **Still uneven:** Scene reading still competes with chrome. People and the scene reader miss the 2.5s LCP budget. The decisions in Phases 6–10 are the remaining product-truth work.
 
 ---
 
@@ -422,6 +422,11 @@ On a narrow viewport, the current grouped tab is scrolled into view and reachabl
    These three forms sit outside the app shell, so each now mounts the same Stay or Discard guard and shows `You have unsaved changes.` A typed referral or discount code, a changed quantity, or a changed offer on the public ticket sale; a score or comment on a public vetting review; and a typed company name on licence acceptance all count as drafts. After a placed order or a submitted review, the form compares against what was saved. Accepting terms clears the draft before the page leaves, so the successful navigation is not blocked. A hash jump on the vetting page, including `Go to the review`, does not ask. The public ticket sale now includes the public header, so Catalog and Musical Lab are leave paths the guard can catch.
    **Evidence:** Jest: `ticket-sale.test.tsx`, `vetting-review.test.tsx`, and `accept-terms.test.tsx`, written failing first (notice, Stay keeps the value, hash jump does not ask). Full suite 591 passed; typecheck clean; lint 0 errors. Playwright desktop and mobile: `e2e/tickets.spec.ts`, `e2e/vetting.spec.ts`, and `e2e/license.spec.ts` (8 passed). Each types a draft, opens a leave link, sees `Discard unsaved changes?`, chooses Stay, and keeps the value. Browser: on the licence form, Stay kept `Harbor High`; on the public ticket sale, Stay kept referral `harbor`; on the public vetting review, `Go to the review` did not ask and Stay kept `The book holds together.`; 320px pages for those three forms had no horizontal overflow. The only console error was a later licence attempt on a show that had already reached its production maximum.
    **Principle:** User Control & Forgiveness.
+
+14. **Plan, tickets, campaign, package, program, and announcement desks open on the current list** — Done (2026-12-23)
+   The first view of these desks shows the saved list or the current task. Adding a need, milestone, offer, seating chart, referral code, discount code, package, or sponsor, saving an event reminder, uploading a program file, and choosing a package file stay behind a reveal button. People already kept invite, assign, and link behind buttons, and announcements already kept cast and scene filters behind Narrow audience. A revealed form stays open, so an unsaved draft is not hidden.
+   **Evidence:** Jest disclosure cases were written failing first, then `plan-editor`, `offers-panel`, `seating-panel`, `codes-panel`, `program-desk`, `campaign-editor`, `announce-form`, `demo-package`, `beta-package`, and `ticket-desk` passed. Full suite 598 passed; typecheck clean; lint 0 errors. Playwright desktop and mobile: `e2e/fundraising.spec.ts`, `e2e/tickets.spec.ts`, `e2e/seating.spec.ts`, `e2e/program.spec.ts`, `e2e/announcements.spec.ts`, `e2e/demo-package.spec.ts`, `e2e/beta-materials.spec.ts`, `e2e/a11y.spec.ts`, and `e2e/zeffy.spec.ts`. The first combined run had 3 failures from database transaction timeouts and the intermittent seller leaderboard; after a server restart, the failed specs passed on both viewports (16 passed). Browser: the tickets desk showed `Add an offer` and no Offer name until that button was used; the program desk showed `Add a sponsor` and `Upload files` with Sponsor name hidden; an editable plan showed `Add a need` and `Add a milestone` with Need title hidden until `Add a need`. Tickets, program, and plan at 320px had no horizontal overflow.
+   **Principle:** Progressive Disclosure & Low Cognitive Load; Clarity & Visual Hierarchy.
 
 ### Verification
 
@@ -772,7 +777,7 @@ On a narrow viewport, the current grouped tab is scrolled into view and reachabl
 | 3 | Project and production section navigation | Nested nav e2e pass on a mobile viewport. Done. |
 | 4 | Public surfaces | Public, catalog, and pitch e2e pass. Done. Money words match Phase 7: Money received. |
 | 5 | Creator: pitches and sponsorship | Pitch and greenlight e2e pass. Done. Materials follow-up done. In-flight edits, explicit decision, and manager follow-up done. |
-| 6 | Creator: lab project workspace | Script, song, character, plan, and version e2e pass, including one failure path each. Done. Unsaved script, plan, asset, company, invite, campaign, polish, program, announcement, demo, beta, terms, vetting, schedule, audition, feedback, chat, people, cast, application-note, script-note, ticket desk, script order, and seat purchase follow-ups done. |
+| 6 | Creator: lab project workspace | Script, song, character, plan, and version e2e pass, including one failure path each. Done. Unsaved script, plan, asset, company, invite, campaign, polish, program, announcement, demo, beta, terms, vetting, schedule, audition, feedback, chat, people, cast, application-note, script-note, ticket desk, script order, seat purchase, and public leave-warning follow-ups done. Plan, ticket, campaign, package, program, and announcement add forms stay behind a reveal. |
 | 7 | Sponsored development desks | Demo, vetting, beta, release, and fundraising e2e pass, including the money, acceptance, listing, and release truth tests. Done. |
 | 8 | Producer operations | People, schedule, announce, chat, license, profile, and invite e2e pass. Done. |
 | 9 | Tickets, seating, door, and program | Tickets, seating, program, and Zeffy e2e pass, including door default and a real UI purchase. Done. |
@@ -782,7 +787,7 @@ On a narrow viewport, the current grouped tab is scrolled into view and reachabl
 
 Phases 6–10 may proceed in parallel after Phase 1, as long as each PR updates the tests it touches and does not fork primitives that belong in `src/components/common`. The Phase 2 cache follow-up has landed, so profile or brand work that saves tenant data can proceed. The public campaign total already uses the Phase 7 label, Money received.
 
-Highest user-harm, when choosing the next step: remaining product-truth decisions in Phases 6–10, starting with People, announcements, tickets, plan, package desks, and program still showing most controls at once.
+Highest user-harm, when choosing the next step: remaining product-truth decisions in Phases 6–10, starting with scene reading still competing with chrome.
 
 ## Implementor checklist (every PR)
 

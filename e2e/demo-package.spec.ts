@@ -73,6 +73,7 @@ test("the owner and project manager check off a complete demo package", async ({
   await expect(demo.getByRole("heading", { name: "Verse" })).toBeVisible({ timeout: 45_000 });
 
   const book = demo.locator("form").filter({ has: page.getByRole("heading", { name: "Book" }) });
+  await book.getByRole("button", { name: "Choose a file for Book" }).click();
   await book.getByLabel("Book file").setInputFiles(pdf);
   await expect(demo.getByText("You have unsaved changes.")).toBeVisible();
   await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Overview" }).click();
@@ -83,17 +84,20 @@ test("the owner and project manager check off a complete demo package", async ({
   await expect(book.getByText("Saved Book as human")).toBeVisible({ timeout: 45_000 });
 
   const melody = demo.locator("form").filter({ has: page.getByRole("heading", { name: "Melody sheet" }) });
+  await melody.getByRole("button", { name: "Choose a file for Melody sheet" }).click();
   await melody.getByLabel("Melody sheet for this song").setInputFiles(pdf);
   await melody.getByRole("button", { name: "Upload melody sheet" }).click();
   await expect(melody.getByText("Saved Melody sheet as human")).toBeVisible({ timeout: 45_000 });
 
   const recording = demo.locator("form").filter({ has: page.getByRole("heading", { name: "Demo recording" }) });
+  await recording.getByRole("button", { name: "Choose a file for Demo recording" }).click();
   await recording.getByLabel("Authorship").selectOption("ai_demo");
   await recording.getByLabel("Demo recording for this song").setInputFiles(audio);
   await recording.getByRole("button", { name: "Upload demo recording" }).click();
   await expect(recording.getByText("Saved Demo recording as AI demo")).toBeVisible({ timeout: 45_000 });
 
   const backing = demo.locator("form").filter({ has: page.getByRole("heading", { name: "Backing track" }) });
+  await backing.getByRole("button", { name: "Choose a file for Backing track" }).click();
   await backing.getByLabel("Backing track for this song").setInputFiles(audio);
   await backing.getByRole("button", { name: "Upload backing track" }).click();
   await expect(backing.getByText("Saved Backing track as human")).toBeVisible({ timeout: 45_000 });
@@ -104,6 +108,7 @@ test("the owner and project manager check off a complete demo package", async ({
   await owner.getByRole("button", { name: "Accept as owner" }).click();
   await expect(owner.getByText("Owner accepted")).toBeVisible({ timeout: 45_000 });
   const ownerBook = owner.locator("form").filter({ has: page.getByRole("heading", { name: "Book" }) });
+  await ownerBook.getByRole("button", { name: "Replace Book" }).click();
   await ownerBook.getByLabel("Book file").setInputFiles(pdf);
   await ownerBook.getByRole("button", { name: "Upload book" }).click();
   await expect(owner.getByText("Owner has not accepted")).toBeVisible({ timeout: 45_000 });

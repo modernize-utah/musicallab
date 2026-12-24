@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormError, FormField, FormStatus } from "@/components/common/form-field";
 import { PageSection } from "@/components/common/page";
+import { FormReveal } from "@/components/common/form-reveal";
 import { useUnsavedField } from "@/components/common/unsaved-draft";
 import { apiFetch } from "@/lib/api";
 import type { ChartSummary } from "@/hooks/use-tickets";
@@ -50,6 +51,7 @@ export function SeatingPanel({
   const [formError, setFormError] = useState<string | null>(null);
   // The form keeps its values after a save, so only a change from the last saved chart is a draft.
   const [savedChart, setSavedChart] = useState({ name: "House", labels: "" });
+  const [open, setOpen] = useState(false);
   useUnsavedField("chart", canManage && (name !== savedChart.name || labels !== savedChart.labels));
   const preview = useMemo(() => seatsFrom(labels), [labels]);
   const save = useMutation({
@@ -79,6 +81,7 @@ export function SeatingPanel({
       </PageSection>
       <PageSection title="New chart" description="Preview the seats, then save. Duplicate labels stay on this form.">
         {canManage ? (
+          <FormReveal label="Add a chart" open={open} onOpen={() => setOpen(true)}>
           <form
             className="flex flex-col gap-4"
             onSubmit={(event) => {
@@ -127,6 +130,7 @@ export function SeatingPanel({
               Save seats
             </Button>
           </form>
+          </FormReveal>
         ) : (
           <p className="text-sm text-muted-foreground">Only production staff can save a seating chart.</p>
         )}

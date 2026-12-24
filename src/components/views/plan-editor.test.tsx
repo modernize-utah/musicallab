@@ -48,6 +48,18 @@ function renderPlan() {
 }
 
 describe("PlanEditor", () => {
+  it("keeps the add forms closed until Add a need or Add a milestone", async () => {
+    renderPlan();
+
+    expect(await screen.findByText("Arranging paid Cash $50.00")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Need title")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Milestone title")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add a need" }));
+    expect(screen.getByLabelText("Need title")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add a milestone" }));
+    expect(screen.getByLabelText("Milestone title")).toBeInTheDocument();
+  });
+
   it("shows the paid cash line and keeps an invalid rate in the field", async () => {
     const user = userEvent.setup();
     renderPlan();
@@ -57,6 +69,7 @@ describe("PlanEditor", () => {
     expect(screen.getByRole("heading", { name: "Needs" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Milestones" })).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: "Add a need" }));
     await user.type(screen.getByLabelText("Need title"), "Lyrics");
     fireEvent.change(screen.getByLabelText("Rate (USD)"), { target: { value: "-1" } });
     await user.click(screen.getByRole("button", { name: "Add need" }));
@@ -71,7 +84,8 @@ describe("PlanEditor", () => {
     const user = userEvent.setup();
     renderPlan();
 
-    await user.type(await screen.findByLabelText("Need title"), "Lyrics");
+    await user.click(await screen.findByRole("button", { name: "Add a need" }));
+    await user.type(screen.getByLabelText("Need title"), "Lyrics");
     expect(screen.getByText("You have unsaved changes.")).toBeInTheDocument();
   });
 });
